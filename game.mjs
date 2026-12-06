@@ -5492,6 +5492,8 @@ function challengeTick(dt) {
     }
     if(ride.course.valley && challenge.index===valley.fordIndex-1 && !club)
         split+=ride.fords?' · Koń pamięta ten bród.':(ride.temperament==='energiczny'?' · Koń przyspiesza na widok wody. Skróć tempo.':ride.temperament==='odważny'?' · Koń pewnie podchodzi do wody.':' · Pierwszy bród. Poprowadź konia spokojnie.');
+    if(club?.type==='tri' && club.phase===0) ride.training.figures++;
+    if(ride.course.valley && challenge.index===valley.fordIndex) ride.training.terrainClears++;
     challenge.index++;
     if (challenge.index === challenge.points.length) ride.stage = 'finished';
     else if(challenge.delivery && challenge.index===1) showNotice('Wybierz drogę do przesyłki. Przejedź przez bramkę LAS albo ŁĄKA.',6);
@@ -5551,6 +5553,7 @@ function start(purpose = 'main') {
         return;
     }
     if (purpose === 'jump-off' && !jumpOffCourse) return;
+    finishTraining();
     ridePurpose = purpose;
     nextCoachAt = 0;
     const mode = ['valley','trail', 'pony'].find(id => el(id + '-mode').getAttribute('aria-pressed') === 'true');
@@ -5628,6 +5631,8 @@ function start(purpose = 'main') {
     const rankedTrack=club?.type==='duel'?club.board:club?.type==='week'?'week-'+club.date+'-'+club.height:
         !club && !(mode==='trail' && el('itinerary').value!=='classic') && (track==='valley'?valley.board:track);
     ride.rankRun=beginRank(rankedTrack && [rankedTrack,ride.realistic?'sim':'assist',event.surface||ground()].join(':'));
+    ride.training={seconds:0,metres:0,climb:0,clean:0,attempts:0,terrainClears:0,figures:0,transitions:0,lastGait:0,lastTransition:0};
+    el('training-feedback').hidden=true;
     const preparation = { horse: ride.horse.name, readiness: 1, jumpConfidence: 1 };
     window.dispatchEvent(new CustomEvent('parkur:start', { detail: preparation }));
     ride.readiness = club ? 1 : preparation.readiness;
@@ -5730,7 +5735,18 @@ el('ride-exit').onclick = () => {
     else if(view === 'walk') toMenu();
     else if(view === 'replay') {closeReplay();toMenu();}
 };
+function finishTraining(finished=false) {
+    if(!ride?.training)return;
+    const log=ride.training;
+    ride.training=null;
+    if(log.metres<1)return;
+    const detail={...log, horse:ride.horse.name,finished,terrain:!!ride.course.trail,course:ride.course.title,
+        time:ride.time||ride.elapsed,competition:ride.official,penalties:ride.totalPenalties,height:ride.course.obstacles[0]?.height||height};
+    window.dispatchEvent(new CustomEvent('parkur:finish',{detail}));
+}
+window.addEventListener('pagehide',event=>{if(!event.persisted)finishTraining();});
 function toMenu() {
+    finishTraining();
     club = null;
     challenge = null;
     ridePurpose = 'main';
@@ -5783,7 +5799,7 @@ function panel(isResult) {
             try{localStorage.setItem(ride.ghostKey,JSON.stringify({time,samples:ride.samples,splits:ride.splits}));}catch{}
         }
         if (finish) endRank(ride.rankRun,time,penalties);
-        window.dispatchEvent(new CustomEvent('parkur:finish',{detail:{horse:ride.horse.name,finished:finish,time,penalties,competition:!ride.warmup,course:ride.course.title,height:ride.course.obstacles[0]?.height||height}}));
+        finishTraining(finish);
         recordPose(true);
         if (finish && ridePurpose === 'main' && jumpOffCourse && penalties === 0) baseRound = {
             time,
@@ -6057,10 +6073,8 @@ function lessonTick(dt) {
     if (progress >= 1) {
         el('lesson-task').textContent = 'Zadanie ukończone. Następną lekcję wybierzesz w menu.';
         announce('Lekcja ukończona.');
-        window.dispatchEvent(new CustomEvent('parkur:finish', { detail: {
-            horse: ride.horse.name, finished: true, time: ride.elapsed, penalties: 0,
-            competition: false, course: lessons[activeLesson].title
-        } }));
+        if(ride.training)ride.training.figures++;
+        finishTraining(true);
     }
 }
 let nextCoachAt = 0;
@@ -6542,7 +6556,18 @@ function frame(stamp) {
             ...touches.values()
         ].reduce((sum, value)=>sum + value * touchScale, keyboardSteer), -1, 1);
         while(accumulator >= stepSize){
+            const x=ride.x,z=ride.z;
             ride.step(stepSize, steer);
+            const distance=Math.hypot(ride.x-x,ride.z-z), log=ride.training;
+            if(log && distance>.0001){
+                log.metres+=distance;
+                log.seconds+=stepSize;
+                if(ride.course.valley) log.climb+=Math.max(0,valley.elevation(ride.x,ride.z)-valley.elevation(x,z));
+                if(ride.gait!==log.lastGait){
+                    if(log.metres-log.lastTransition>=5){log.transitions++;log.lastTransition=log.metres;}
+                    log.lastGait=ride.gait;
+                }
+            }
             accumulator -= stepSize;
         }
         for (const event of ride.events.splice(0)){
@@ -6572,6 +6597,13 @@ function frame(stamp) {
                     ob: event.obstacle,
                     rebuild: true
                 });
+            }
+            if(event.type==='pass' && ride.training){
+                ride.training.attempts++;
+                if(!event.fault){
+                    ride.training.clean++;
+                    if(event.obstacle?.natural)ride.training.terrainClears++;
+                }
             }
             if (event.type === 'pass' && activeLesson >= 0 && event.obstacle) {
                 if (event.fault || activeLesson === 3 && event.obstacle.num === '1B' && !cleanLessonParts.has('1A')) cleanLessonParts.clear();

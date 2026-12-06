@@ -23,7 +23,8 @@
     <div id="share-message" role="status"></div>
     <input id="share-link" aria-label="Link do gry do skopiowania" readonly hidden>
     <h1>Parkur <i>Sandry</i></h1>
-    <p class="game-version">Wersja 2.3.1 · aktualizacje online</p>
+    <p id="last-training" class="horse-work" role="status" hidden></p>
+    <p class="game-version">Wersja 2.4.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
       <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -34,10 +35,15 @@
       <details hidden id="rank-secret"><summary>Mój prywatny kod odzyskiwania</summary><p>Zapisz ten kod. Pozwala otworzyć Twój profil na innym urządzeniu.</p><code id="rank-code"></code></details><p id="rank-status" role="status"></p></div></details>
     <details class="menu-card stable-card accordion" name="parkur-menu"><summary id="horse-title" aria-describedby="tip-2"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 17l2-6-2-3 5-5 2 4 5 4-2 4-4-1-2 3z"/></svg></span><span>Stajnia · wybierz konia</span><span class="menu-tip" id="tip-2" role="tooltip">Poznaj konie i wybierz jednego na przejazd.</span></summary><div class="accordion-body">
       <div id="horses" class="horses"></div>
-      <p id="horse-detail" class="horse-detail"></p></div>
+      <p id="horse-detail" class="horse-detail"></p><p id="stable-stats" class="horse-work"></p></div>
     </details>
     <details class="menu-card academy-card accordion" name="parkur-menu"><summary aria-describedby="tip-3"><span class="section-icon">★</span><span>Moja stajnia i kariera</span><span class="menu-tip" id="tip-3" role="tooltip">Nakarm konia, zadbaj o kopyta i sprawdź postępy w karierze.</span></summary><div class="accordion-body">
-      <div id="career-summary" class="career-summary"></div><div id="horse-welfare" class="welfare-grid" aria-live="polite"></div>
+      <p id="stable-status" class="mode-detail" role="status"></p><button id="stable-import" class="secondary" hidden>Przypisz stajnię z tego urządzenia do mojego profilu</button>
+      <div id="career-summary" class="career-summary"></div><label class="field horse-picker">Karta konia<select id="career-horse"></select></label>
+      <p id="horse-work" class="horse-work"></p><div id="horse-skills" class="welfare-grid"></div>
+      <details class="horse-fold"><summary>Ostatnie treningi konia</summary><ol id="horse-history"></ol></details>
+      <details class="horse-fold"><summary>Porównaj konie w stajni</summary><ul id="horse-overview"></ul></details>
+      <h3>Opieka</h3><div id="horse-welfare" class="welfare-grid" aria-live="polite"></div>
       <div class="care-actions"><button data-care="feed">Nakarm</button><button data-care="water">Napój</button><button data-care="groom">Wyczyść</button><button data-care="hooves">Kopyta</button><button data-care="tack">Osiodłaj</button></div><p id="care-message" class="mode-detail"></p>
     </div></details>
     <details class="menu-card world-card accordion" name="parkur-menu"><summary aria-describedby="tip-4"><span class="section-icon">☀</span><span>Trasy i wyprawy</span><span class="menu-tip" id="tip-4" role="tooltip">Wybierz teren, pony games lub parkur. Ustaw pogodę i porę dnia.</span></summary><div class="accordion-body">
@@ -231,7 +237,7 @@
       <h2 id="panel-title"></h2>
       <p id="rank-result" role="status"></p><button class="secondary" id="rank-retry" hidden>Ponów zapis wyniku</button>
       <p id="result-player" class="result-player" hidden></p>
-      <p id="panel-detail"></p>
+      <p id="panel-detail"></p><p id="training-feedback" role="status" hidden></p>
       <div id="stats" class="stats" hidden>
         <div><small>CZAS</small><strong id="result-time"></strong></div>
         <div><small>PUNKTY KARNE</small><strong id="result-penalty"></strong></div>

@@ -6,7 +6,7 @@ let profile;
 try { profile = JSON.parse(localStorage.getItem(key)); } catch {}
 let recent = valleyBoard+':sim:sand', page = 0, requestNumber = 0;
 
-async function api(path, body, token=profile?.token) {
+export async function api(path, body, token=profile?.token) {
     const headers = {};
     if (token) headers['X-Parkur-Session'] = 'Bearer ' + token;
     if (body) headers['Content-Type'] = 'application/json';
@@ -28,6 +28,7 @@ function showProfile() {
 function saveProfile(data) {
     profile=data;
     showProfile();
+    window.dispatchEvent(new Event("parkur:profile"));
     try { localStorage.setItem(key,JSON.stringify(data)); }
     catch { $('rank-status').textContent='Profil działa do zamknięcia gry. Zapisz kod odzyskiwania.';return; }
     $('rank-status').textContent='Grasz w rankingu jako '+data.name+'.';

@@ -1,17 +1,93 @@
+import {api,onlineName} from './rank.mjs';
+import {stableStore,rebase} from './stable-sync.mjs';
 const KEY='parkur-sandry-profile-v2';
 const horseNames=['Luna','Kasztan','Orion','Atlas','Nela','Figa'];
 const defaults=()=>({version:2,xp:0,coins:120,rides:0,wins:0,medals:[],selected:'Luna',mode:'arena',weather:'clear',daytime:'day',horses:Object.fromEntries(horseNames.map((name,i)=>[name,{hunger:82,thirst:84,grooming:75,hooves:78,tacked:false,trust:35+i*4,fitness:42+i*3,skill:30+i*5,temperament:['spokojny','zrównoważony','energiczny','cierpliwy','odważny','wesoły'][i]}])),history:[]});
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');return saved?.version===2?{...defaults(),...saved,horses:{...defaults().horses,...saved.horses}}:defaults()}catch{return defaults()}}
-const state=load();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
+function normalize(data){
+    const base=defaults();
+    const result={...base,...data,horses:{}};
+    for(const name of horseNames){
+        const h={...base.horses[name],seconds:0,metres:0,rides:0,precision:15,courage:20,recent:[],...data?.horses?.[name]};
+        if(!data?.horses?.[name]?.recent){
+            const previous=(data?.history||[]).filter(r=>r.horse===name);
+            h.recent=previous.slice(-6);h.rides=previous.length;
+        }
+        result.horses[name]=h;
+    }
+    return result;
+}
+function stored(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
+let state,store,owner;
+const save=()=>store.save();
 const $=id=>document.getElementById(id);
 const level=()=>Math.floor(state.xp/250)+1;
 const rank=()=>['Debiutant','Jeździec klubowy','Zawodnik regionalny','Zawodnik krajowy','Grand Prix'][Math.min(4,level()-1)];
 const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
 function horse(){return state.horses[state.selected]||state.horses.Luna}
-function meter(label,value){return `<div><small>${label}</small><strong>${value}%</strong><meter min="0" max="100" value="${value}"></meter></div>`}
+function meter(label,value){value=Math.round(Number(value)||0);return `<div><small>${label}</small><strong>${value}%</strong><meter min="0" max="100" value="${value}"></meter></div>`}
 function season(){const m=new Date().getMonth()+1;if(m===12)return {name:'Zimowy Festiwal',text:'Świąteczne przejazdy i podwójne doświadczenie w grudniu.',bonus:2};if(m>=6&&m<=8)return {name:'Letni Puchar',text:'Wakacyjny sezon terenowy: dodatkowe punkty za czyste przejazdy.',bonus:1.4};if(m===10)return {name:'Jesienny Rajd',text:'Jesienne dekoracje i wyzwanie odwagi konia.',bonus:1.3};return {name:'Wiosenna Akademia',text:'Sezon treningowy: szybszy rozwój zaufania.',bonus:1.2}}
-function render(){const h=horse(),need=level()*250-state.xp;$('career-summary').innerHTML=`<div><small>Poziom</small><strong>${level()}</strong></div><div><small>Ranga</small><strong>${rank()}</strong></div><div><small>Doświadczenie</small><strong>${state.xp} XP</strong></div><div><small>Monety</small><strong>${state.coins} 🟡</strong></div><div><small>Przejazdy</small><strong>${state.rides}</strong></div><div><small>Do awansu</small><strong>${need} XP</strong></div>`;$('horse-welfare').innerHTML=meter('Sytość',h.hunger)+meter('Nawodnienie',h.thirst)+meter('Czystość',h.grooming)+meter('Kopyta',h.hooves)+meter('Zaufanie',h.trust)+meter('Kondycja',h.fitness)+`<div><small>Umiejętności</small><strong>${h.skill}%</strong></div><div><small>Temperament</small><strong>${h.temperament}</strong></div>`;const ev=season();$('season-event').innerHTML=`<strong>${ev.name}</strong><br>${ev.text}`;$('career-achievements').innerHTML=`<p><strong>Medale:</strong> ${state.medals.length?state.medals.join(' · '):'Pierwszy medal czeka w zawodach.'}</p>`;renderRanking();save()}
+const trainingLabels={fitness:'Kondycja',skill:'Technika skoku',precision:'Dokładność',courage:'Pewność w terenie'};
+const fmt=n=>Number(n).toLocaleString('pl-PL',{maximumFractionDigits:1});
+const duration=sec=>sec<60?Math.floor(sec)+' s':Math.floor(sec/60)+' min';
+const picker=$('career-horse');
+picker.replaceChildren(...horseNames.map(n=>new Option(n,n)));
+function chooseHorse(name){$('horse-'+horseNames.indexOf(name))?.click();}
+picker.onchange=()=>chooseHorse(picker.value);
+function render(){
+    const h=horse();
+    picker.value=state.selected;
+    const summary=[['Poziom',level()],['Ranga',rank()],['Doświadczenie',state.xp+' XP'],['Monety',state.coins],['Przejazdy',state.rides],['Do awansu',level()*250-state.xp+' XP']];
+    $('career-summary').replaceChildren(...summary.map(([label,value])=>{
+        const cell=document.createElement('div'),small=document.createElement('small'),strong=document.createElement('strong');
+        small.textContent=label;strong.textContent=value;cell.append(small,strong);return cell;
+    }));
+    $('horse-welfare').innerHTML=meter('Sytość',h.hunger)+meter('Nawodnienie',h.thirst)+meter('Czystość',h.grooming)+meter('Kopyta',h.hooves)+meter('Zaufanie',h.trust);
+    $('horse-skills').innerHTML=Object.entries(trainingLabels).map(([key,label])=>meter(label,h[key])).join('');
+    $('horse-work').textContent=state.selected+' · '+h.temperament+' · '+duration(h.seconds)+' w ruchu · '+fmt(h.metres/1000)+' km · przejazdy: '+h.rides;
+    $('stable-stats').textContent=state.selected+' · kondycja '+fmt(h.fitness)+'% · skoki '+fmt(h.skill)+'% · teren '+fmt(h.courage)+'%';
+    $('horse-history').replaceChildren(...(h.recent.length?[...h.recent].reverse():[null]).map(row=>{
+        const li=document.createElement('li');
+        li.textContent=row?new Date(row.at).toLocaleDateString('pl-PL')+' · '+row.course+' · '+(row.note||duration(row.time)):'Pierwszy trening jeszcze przed Wami.';
+        return li;
+    }));
+    $('horse-overview').replaceChildren(...horseNames.map(name=>{
+        const li=document.createElement('li'),btn=document.createElement('button'),h=state.horses[name];
+        btn.textContent=name+' · skoki '+fmt(h.skill)+'% · teren '+fmt(h.courage)+'% · '+duration(h.seconds);
+        btn.onclick=()=>{chooseHorse(name);picker.focus();};li.append(btn);return li;
+    }));
+    $('career-achievements').textContent=state.medals.length?state.medals.join(' · '):'Pierwszy medal czeka w zawodach.';
+    $('season-event').textContent=season().name+' · '+season().text;
+    renderRanking();
+}
+function refreshState(){
+    state=store.state;
+    if(!$('menu').hidden && horseNames.includes(state.selected) && $('horse-'+horseNames.indexOf(state.selected))?.getAttribute('aria-pressed')!=='true')chooseHorse(state.selected);
+    render();
+}
+function oldStable(){return stored('parkur-stable-v3/guest')?.state || stored(KEY);}
+function importAvailable(){
+    const previous=oldStable();
+    return !!owner && !state.importedStable && !stored('parkur-stable-imported') && !!previous && (previous.rides>0 || !!stored(KEY) || previous.coins!==120);
+}
+function openStable(){
+    store?.close();owner=onlineName();$('last-training').hidden=true;$('care-message').textContent='';
+    store=stableStore({name:owner,initial:!owner && stored(KEY)?normalize(stored(KEY)):normalize(defaults()),normalize,api,onChange:refreshState,
+        onStatus:text=>{$('stable-status').textContent=text;$('stable-import').hidden=!importAvailable();}});
+    $('stable-status').textContent=owner?'Stajnia gracza '+owner:'Stajnia gościa · zapis na tym urządzeniu';
+    $('stable-import').hidden=true;refreshState();void store.sync();
+}
+$('stable-import').onclick=()=>{
+    if(!importAvailable())return;
+    const imported=rebase(normalize(defaults()),normalize(oldStable()),state);
+    Object.assign(state,imported,{importedStable:true});
+    localStorage.setItem('parkur-stable-imported',JSON.stringify(owner));
+    $('stable-import').hidden=true;refreshState();save();
+};
+window.addEventListener('parkur:profile',openStable);
+window.addEventListener('online',()=>store.sync());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)store.sync();});
+setInterval(()=>{if(!document.hidden)store.sync();},60000);
+openStable();
 function renderRanking() {
     const entries = state.history.slice().reverse().map(result => {
         const item = document.createElement('li');
@@ -21,7 +97,7 @@ function renderRanking() {
     $('ai-ranking').replaceChildren(...entries);
 }
 const costs={feed:8,water:0,groom:0,hooves:4,tack:0};
-document.querySelectorAll('[data-care]').forEach(btn=>btn.onclick=()=>{const action=btn.dataset.care,h=horse(),cost=costs[action];if(state.coins<cost){$('care-message').textContent='Brakuje monet. Zdobądź je podczas jazdy.';return}state.coins-=cost;if(action==='feed')h.hunger=clamp(h.hunger+22);if(action==='water')h.thirst=clamp(h.thirst+25);if(action==='groom')h.grooming=clamp(h.grooming+28);if(action==='hooves')h.hooves=clamp(h.hooves+30);if(action==='tack')h.tacked=!h.tacked;h.trust=clamp(h.trust+2);$('care-message').textContent=action==='tack'?(h.tacked?'Koń jest osiodłany i gotowy.':'Zdjęto sprzęt po jeździe.'):'Opieka wykonana. Zaufanie konia wzrosło.';render()});
+document.querySelectorAll('[data-care]').forEach(btn=>btn.onclick=()=>{const action=btn.dataset.care,h=horse(),cost=costs[action];if(state.coins<cost){$('care-message').textContent='Brakuje monet. Zdobądź je podczas jazdy.';return}state.coins-=cost;if(action==='feed')h.hunger=clamp(h.hunger+22);if(action==='water')h.thirst=clamp(h.thirst+25);if(action==='groom')h.grooming=clamp(h.grooming+28);if(action==='hooves')h.hooves=clamp(h.hooves+30);if(action==='tack')h.tacked=!h.tacked;h.trust=clamp(h.trust+2);$('care-message').textContent=action==='tack'?(h.tacked?'Koń jest osiodłany i gotowy.':'Zdjęto sprzęt po jeździe.'):'Opieka wykonana. Zaufanie konia wzrosło.';render();save()});
 function mode(value) {
     state.mode = value;
     for (const id of ['valley','trail', 'pony', 'arena']) {
@@ -50,7 +126,7 @@ function environment() {
     save();
 }
 $('weather').value=state.weather;$('daytime').value=state.daytime;$('weather').onchange=environment;$('daytime').onchange=environment;environment();mode(state.mode);
-window.addEventListener('parkur:horse',e=>{state.selected=e.detail.horse;render()});
+window.addEventListener('parkur:horse',e=>{if(state.selected!==e.detail.horse){state.selected=e.detail.horse;render();save();}});
 window.addEventListener('parkur:start', ({ detail }) => {
     const horse = state.horses[detail.horse];
     if (!horse) return;
@@ -60,11 +136,40 @@ window.addEventListener('parkur:start', ({ detail }) => {
     detail.temperament=horse.temperament;
     detail.readiness = 0.92 + energy * 0.10;
     detail.jumpConfidence = 0.92 + preparation * 0.16 + (horse.tacked ? 0.03 : 0);
-    horse.hunger = clamp(horse.hunger - 2);
-    horse.thirst = clamp(horse.thirst - 3);
-    render();
+
 });
-window.addEventListener('parkur:finish',e=>{const d=e.detail,h=horse(),care=(h.hunger+h.thirst+h.grooming+h.hooves)/400;const clean=d.finished&&d.penalties===0;let xp=Math.round((d.finished?35:12)+(clean?30:0)+(d.competition?25:0));xp=Math.round(xp*season().bonus*care);state.xp+=xp;state.coins+=Math.max(5,Math.round(xp/4));state.rides++;h.trust=clamp(h.trust+(d.finished?3:1));h.fitness=clamp(h.fitness+2);h.skill=clamp(h.skill+(clean?2:1));h.hunger=clamp(h.hunger-5);h.thirst=clamp(h.thirst-7);if(clean&&d.competition){state.wins++;const medal=d.height>=120?'🏆 Grand Prix':d.height>=90?'🥇 Złoto':'🥈 Rozeta';if(!state.medals.includes(medal))state.medals.push(medal)}state.history.push({horse:d.horse,time:d.time,penalties:d.penalties,course:d.course,at:Date.now()});state.history=state.history.slice(-20);render()});
+window.addEventListener('parkur:finish',({detail:d})=>{
+    const h=state.horses[d.horse];if(!h||!d.seconds)return;
+    const gains={
+        fitness:d.metres/(d.terrain?340:620)+d.climb/40,
+        skill:d.attempts*.09+d.clean*.42,
+        precision:d.transitions*.08+d.figures*.38,
+        courage:d.terrain?d.metres/950+d.terrainClears*.65:0
+    };
+    const changes=[];
+    for(const [key,amount] of Object.entries(gains)){
+        const before=h[key];h[key]=Math.min(100,before+amount);
+        if(h[key]-before>=.05)changes.push(trainingLabels[key]+' +'+fmt(h[key]-before));
+    }
+    h.seconds+=d.seconds;h.metres+=d.metres;h.rides++;
+    const clean=d.finished && !d.penalties;
+    const xp=Math.max(1,Math.round((d.seconds/12+d.clean*2+(d.finished?12:0)+(clean?6:0))*season().bonus));
+    state.xp+=xp;state.coins+=Math.max(1,Math.round(xp/4));state.rides++;
+    h.trust=Math.min(100,h.trust+d.seconds/200+(clean?.5:0));
+    h.hunger=Math.max(0,h.hunger-d.seconds/80);h.thirst=Math.max(0,h.thirst-d.seconds/60);
+    if(clean && d.competition){
+        state.wins++;
+        const medal=d.height>=120?'🏆 Grand Prix':d.height>=90?'🥇 Złoto':'🥈 Rozeta';
+        if(!state.medals.includes(medal))state.medals.push(medal);
+    }
+    const note=duration(d.seconds)+' w ruchu'+(d.attempts?' · czyste przeszkody: '+d.clean+'/'+d.attempts:'')+(changes.length?' · '+changes.join(', '):'');
+    const row={id:crypto.randomUUID(),at:Date.now(),horse:d.horse,course:d.course,time:d.time,penalties:d.penalties,note};
+    h.recent=[...h.recent,row].slice(-6);state.history=[...state.history,row].slice(-20);
+    $('training-feedback').hidden=false;$('training-feedback').textContent=d.horse+' · '+note;
+    $('care-message').textContent=d.horse+' · '+note;
+    $('last-training').textContent=d.horse+' · '+note;$('last-training').hidden=false;
+    render();save();
+});
 render();
 
 window.addEventListener('parkur:ford',({detail})=>{

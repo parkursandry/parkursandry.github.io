@@ -281,3 +281,29 @@ body{overflow:hidden}
 #special-mode-detail {min-height:2.5em}
 
 .ranking-card select{max-width:100%;min-width:0}.ranking-card summary{cursor:pointer}.league-rules,#rank-mine{margin:.6rem 0}.rank-table details ul,#rank-mine ul{padding-left:1.2rem;white-space:normal;overflow-wrap:anywhere}.rank-table details li{margin:.35rem 0}
+
+.menu .stable-card {--stable-accent:#a3d8bb}
+.menu .academy-card {--stable-accent:#f2bf82}
+.menu .world-card {--stable-accent:#9dcde1}
+.menu .ranking-card {--stable-accent:#cfb9ea}
+.menu .accordion .section-icon {color:var(--stable-accent,#d4cbac);background:#1b3531}
+.menu .accordion[open]>summary {box-shadow:inset 3px 0 var(--stable-accent,#b8be98)}
+.horse-picker {margin:14px 0 6px}
+.horse-picker select,.horse-fold summary,#stable-import {min-height:44px}
+.horse-work {margin:8px 0 12px;color:#dcebdd;font-size:.94rem;line-height:1.45}
+#horse-skills meter {accent-color:#85ccad}
+#horse-skills strong {color:#afe0cc}
+.horse-fold {border-bottom:1px solid var(--line);padding:0 3px}
+.horse-fold summary {cursor:pointer;align-content:center;color:#f0d6ae;font-weight:650}
+.horse-fold li {margin:.45rem 0;line-height:1.45}
+#horse-overview button {text-align:left;min-height:44px;width:100%;padding:8px;color:inherit;background:#203b31;border:1px solid var(--line);border-radius:7px}
+#horse-overview {list-style:none;padding:0}
+#training-feedback {color:#b6dfc7}
+.academy-card .career-summary small,.academy-card .welfare-grid small {font-size:.81rem;letter-spacing:.025em;line-height:1.35}
+#horse-skills>div {border-left:3px solid var(--skill);background:linear-gradient(105deg,color-mix(in srgb,var(--skill) 12%,#172c25),#192c26)}
+#horse-skills>div:nth-child(1){--skill:#8ad3ae}
+#horse-skills>div:nth-child(2){--skill:#efbb83}
+#horse-skills>div:nth-child(3){--skill:#a8cfe5}
+#horse-skills>div:nth-child(4){--skill:#cfb5e8}
+#horse-skills strong {color:var(--skill)}
+.horse-picker select {min-width:8rem}
