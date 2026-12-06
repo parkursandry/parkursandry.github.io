@@ -454,6 +454,8 @@ const gaits = [
     'Kłus',
     'Galop'
 ];
+const backingLimit = 8;
+const backingSpeed = 0.55; // metres per second
 const speeds = [
     0,
     1.8,
@@ -1827,20 +1829,28 @@ class Ride {
         const surface = this.realistic && this.course.surface === 'wet' ? 0.97 : 1;
         if (this.course.valley && inShallows(this)) return Math.min(2, speeds[this.gait]);
         const slopeFactor=this.course.valley?clamp(1-valley.grade(this.x,this.z,this.a)*.72,.78,1.16):1;
-        return slopeFactor * speeds[this.gait] * this.horse.pace * this.readiness * tempoMultipliers[this.tempo] * surface * (this.collected ? 0.84 : 1);
+        let approachFactor = 1;
+        if (this.temperament && !this.fords && valley.atFord(this.z)) {
+            const distance = Math.abs(this.x - valley.riverX(this.z));
+            const proximity = clamp((17-distance)/12,0,1);
+            const reaction = {energiczny:.12, odważny:0, spokojny:-.06, zrównoważony:-.08, cierpliwy:-.1, wesoły:.06};
+            approachFactor += (reaction[this.temperament] || 0)*proximity;
+        }
+        return approachFactor * slopeFactor * speeds[this.gait] * this.horse.pace * this.readiness * tempoMultipliers[this.tempo] * surface * (this.collected ? 0.84 : 1);
     }
     backRemaining = 0;
-    backBudget = 1.4;
+    backBudget = backingLimit;
     wasBacking = false;
     changeGait(by) {
         if(by<0 && this.gait===0){
+            if(this.backRemaining>0){this.backRemaining=0;return;}
             if(!this.over && !this.flight && !this.queuedJump && !this.waitingForRebuild && this.speed===0 && !this.backRemaining){
-                this.backRemaining=Math.min(.7,this.backBudget);
+                this.backRemaining=this.backBudget;
                 if(this.backRemaining<.05)this.backRemaining=0;
             }
             return;
         }
-        if(by>0)this.backRemaining=0;
+        if(by>0 && this.backRemaining>0){this.backRemaining=0;return;}
         this.gait = clamp(this.gait + by, 0, 3);
     }
     changeTempo(by) {
@@ -2283,7 +2293,7 @@ class Ride {
             this.advanceRhythm(dt);
         }
         const bounds = this.course.trail ? valley.limits : arenaLimits;
-        const distance=this.wasBacking ? -Math.min(this.backRemaining,.55*dt) : this.speed*dt;
+        const distance=this.wasBacking ? -Math.min(this.backRemaining,backingSpeed*dt) : this.speed*dt;
         this.x = clamp(this.x + Math.sin(this.a) * distance, -bounds.x, bounds.x);
         this.z = clamp(this.z - Math.cos(this.a) * distance, -bounds.z, bounds.z);
         const deepWater = this.course.valley && valley.inRiver(this.x,this.z) && !valley.atFord(this.z);
@@ -2372,8 +2382,8 @@ class Ride {
             }
         }
         if (this.over) return;
-        if(!this.wasBacking && this.backBudget<1.4){
-            this.backBudget=Math.min(1.4,this.backBudget+Math.hypot(this.x-before.x,this.z-before.z));
+        if(!this.wasBacking && this.backBudget<backingLimit){
+            this.backBudget=Math.min(backingLimit,this.backBudget+Math.hypot(this.x-before.x,this.z-before.z));
         }
         if (this.stage === 'riding' && this.allowed && this.time > this.allowed * 2) {
             this.eliminate('Przekroczony limit czasu');
@@ -4730,10 +4740,12 @@ class World {
                 }
                 return;
             }
+            if (challenge?.delivery && index===meadowLoop.length-1) return;
             const color = ride.course.trail ? 0x7d542d : 0xe9aa48;
             box(this.track, color, x - 2, 0.8, z, 0.16, 1.6, 0.16);
             box(this.track, color, x + 2, 0.8, z, 0.16, 1.6, 0.16);
-            sign(this.track, String(index + 1), x + 2, 1.8, z, 0.6, 0.45);
+            const marker=challenge?.delivery ? ({0:'BAZA',1:'LAS',4:'PACZKA',7:'ŁĄKA'}[index] || '•') : String(index+1);
+            sign(this.track, marker, x + 2, 1.8, z, 0.6, 0.45);
         });
         if (ride.course.valley && !this.valley) {
             this.valley = group(this.scene);
@@ -4858,7 +4870,7 @@ class World {
             this.companion.root.visible=!!pose;
             if(pose){this.companion.root.position.set(pose[1],(ride.course.valley?valley.elevation(pose[1],pose[2]):0)+(pose[5] || 0),pose[2]);this.companion.root.rotation.y=-pose[3];
                 const speed = escort ? ride.speed : (pose[4] || 0);
-                const gait = escort && ride.backRemaining>0 ? 2 : escort ? ride.gait : speed > 5 ? 3 : speed > 2.6 ? 2 : 1;
+                const gait = escort && ride.backRemaining>0 ? 1 : escort ? ride.gait : speed > 5 ? 3 : speed > 2.6 ? 2 : 1;
                 const offsets = legFootfalls(gait,ride.lead);
                 const amplitude = escort && ride.backRemaining>0 ? .65 : Math.min(1,speed / (gait === 1 ? 1.4 : 3));
                 if (!escort) this.ghostCycle = (this.ghostCycle + dt * speed / (gait===1?1.55:gait===2?2.1:3.45)) % 1;
@@ -4897,7 +4909,8 @@ class World {
         });
         model.tail.rotation.z = Math.sin(ride.elapsed * 4.5) * (0.045 + strength * 0.16);
         model.tail.rotation.x = -strength * 0.17 - lift * 0.21;
-        const contacts = legFootfalls(ride.backRemaining>0?2:ride.gait, ride.lead);
+        const animatedGait = ride.backRemaining>0 ? 1 : ride.gait;
+        const contacts = legFootfalls(animatedGait, ride.lead);
         for (const [i, leg] of model.legs.entries()){
             const { hip, knee, hoof, back } = leg;
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
@@ -4910,7 +4923,7 @@ class World {
                 continue;
             }
             const rise = bounce - Math.sin(model.body.rotation.x) * leg.z + Math.sin(model.body.rotation.z) * hip.position.x;
-            animateGroundLeg(leg, this.phase / (2*Math.PI), contacts[i], ride.gait, strength, rise);
+            animateGroundLeg(leg, this.phase / (2*Math.PI), contacts[i], animatedGait, strength, rise);
             hoof.rotation.x -= model.body.rotation.x;
         }
         for (const [ob, visual] of this.obstacles){
@@ -5436,6 +5449,14 @@ function challengeTick(dt) {
         ride.ghostPose=ride.time<=ride.previous.time?[ride.time,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,
             a[3]+Math.atan2(Math.sin(yaw),Math.cos(yaw))*t,a[4],(a[5] || 0)+((b[5] || 0)-(a[5] || 0))*t]:null;
     }
+    if (challenge.delivery && challenge.index===1 && !challenge.direction) {
+        const near=([x,z])=>Math.hypot(ride.x-x,ride.z-z)<2.8;
+        if (near(meadowLoop[1])) challenge.direction='przez las';
+        else if (near(meadowLoop.at(-2))) {
+            challenge.direction='skrajem łąki';
+            challenge.points=[...meadowLoop].reverse();
+        } else return;
+    }
     const [x, z] = challenge.points[challenge.index];
     if(ride.course.valley){
         const gate={x,z,a:valley.gates[challenge.index].angle};
@@ -5467,12 +5488,14 @@ function challengeTick(dt) {
         const old=ride.previous?.splits?.[challenge.index];
         if(Number.isFinite(old)) split=' · '+(ride.time>=old?'+':'−')+Math.abs(ride.time-old).toFixed(1)+' s';
         ride.splits.push(ride.time);
-        if(challenge.index===valley.fordIndex) window.dispatchEvent(new CustomEvent('parkur:ford',{detail:{horse:ride.horse.name}}));
+        if(challenge.index===valley.fordIndex) { ride.fords++; window.dispatchEvent(new CustomEvent('parkur:ford',{detail:{horse:ride.horse.name}})); }
     }
     if(ride.course.valley && challenge.index===valley.fordIndex-1 && !club)
         split+=ride.fords?' · Koń pamięta ten bród.':(ride.temperament==='energiczny'?' · Koń przyspiesza na widok wody. Skróć tempo.':ride.temperament==='odważny'?' · Koń pewnie podchodzi do wody.':' · Pierwszy bród. Poprowadź konia spokojnie.');
     challenge.index++;
     if (challenge.index === challenge.points.length) ride.stage = 'finished';
+    else if(challenge.delivery && challenge.index===1) showNotice('Wybierz drogę do przesyłki. Przejedź przez bramkę LAS albo ŁĄKA.',6);
+    else if(challenge.delivery && challenge.index===5) showNotice('Przesyłka odebrana. Wróć drugą stroną polany.',5);
     else showNotice('Punkt ' + challenge.index + ' z ' + challenge.points.length + ' zaliczony'+split);
 }
 function showGuides() {
@@ -5534,6 +5557,8 @@ function start(purpose = 'main') {
     let route = mode && purpose === 'main' && !competition ? challengeRoutes[mode] : null;
     if (mode==='trail' && route && el('itinerary').value!=='classic')
         route={title:el('itinerary').value==='escort'?'Spacer z kucykiem':'Przez polanę',points:meadowLoop};
+    if (route && mode==='trail' && el('itinerary').value==='delivery')
+        route={title:'Przesyłka na polanę',points:meadowLoop,delivery:true};
     if (club?.type==='tri' && club.phase===0) route={title:'Trójbój · ujeżdżenie',points:[[0,23],[8,14],[0,6],[-8,14],[0,23],[0,12]]};
     challenge = route ? { ...route, index: 0 } : null;
     activeLesson = !club && !competition && !challenge ? lessonIndex() : -1;
@@ -5643,11 +5668,11 @@ function updateHud() {
     };
     const slowButton=el('gait-down');
     const canBack=ride.gait===0 && ride.speed===0;
-    write('gait-down',canBack?'Cofnij':'Chód −');
-    slowButton.disabled=canBack && (ride.backRemaining>0 || ride.backBudget<.05);
-    slowButton.setAttribute('aria-label',canBack?'Cofnij konia o krok':'Zwolnij chód');
-    write('gait', (ride.backRemaining>0?'Cofanie':gaits[ride.gait]) + (ride.speed > 0.1 ? ' · ' + (ride.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h' : ''));
-    el('speed-meter').value = ride.speed * 3.6;
+    write('gait-down',ride.backRemaining>0?'Zatrzymaj':canBack?'Cofnij':'Chód −');
+    slowButton.disabled=canBack && !ride.backRemaining && ride.backBudget<.05;
+    slowButton.setAttribute('aria-label',ride.backRemaining>0?'Zatrzymaj cofanie':canBack?'Cofnij powoli do ośmiu metrów':'Zwolnij chód');
+    write('gait', (ride.backRemaining>0?'Cofanie · 2 km/h':gaits[ride.gait]) + (ride.speed > 0.1 ? ' · ' + (ride.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h' : ''));
+    el('speed-meter').value = (ride.backRemaining>0 ? backingSpeed : ride.speed) * 3.6;
     write('pace', ride.gait ? ride.pacePerMinute + ' m/min · ' + tempos[ride.tempo].toLowerCase() + (ride.strideLength ? ' · foula ' + ride.strideLength.toFixed(1).replace('.', ',') + ' m' : '') : '');
     const next = ride.next;
     write('next', !ride.warmup && !ride.startedGate ? 'Start' : next ? next.num + ' · ' + specs[next.kind].name : ride.warmup ? 'Swobodna jazda' : ride.atPhaseLine ? 'Meta fazy I' : 'Meta');
@@ -5658,7 +5683,8 @@ function updateHud() {
         const dz = z - ride.z;
         cue = { angle: Math.atan2(dx, -dz) - ride.a, distance: Math.hypot(dx, dz) };
     }
-    el('route-cue').hidden = !cue;
+    const choosingRoad=challenge?.delivery && challenge.index===1 && !challenge.direction;
+    el('route-cue').hidden = !cue || choosingRoad;
     if (cue) {
         el('route-arrow').style.transform = 'rotate(' + cue.angle + 'rad)';
         write('route-distance', (cue.correction ? 'Najazd · ' : '') + Math.round(cue.distance) + ' m');
@@ -5669,6 +5695,7 @@ function updateHud() {
     write('penalty', ride.totalPenalties + ' pkt');
     if (challenge) {
         write('next', Math.min(challenge.index + 1, challenge.points.length) + ' / ' + challenge.points.length + ' · ' + (ride.course.valley ? valley.stopNames[Math.min(challenge.index,challenge.points.length-1)] : challenge.title==='Spacer z kucykiem'?'prowadź stępem':club?.type==='tri' && club.phase===0?(challenge.index===valley.fordIndex?'zatrzymanie':'koło stępem'):'punkt trasy'));
+        if(challenge.delivery) write('next',choosingRoad?'Wybierz bramkę: LAS lub ŁĄKA':challenge.index===0?'Start w bazie':challenge.index<=4?'Odbierz przesyłkę · '+challenge.direction:'Zawieź przesyłkę do bazy');
         write('clock-label', 'CZAS');
     }
     el('balance').hidden = !ride.realistic || ride.gait < 2;
@@ -5687,6 +5714,7 @@ function updateMap() {
         ctx.strokeStyle='#e8c783';ctx.lineWidth=2;ctx.stroke();
         const dot=(x,z,color)=>{ctx.beginPath();ctx.arc(x,z,3,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();};
         if(challenge && !ride.over) dot(...challenge.points[challenge.index],'#ffce3d');
+        if (challenge?.delivery && challenge.index===1 && !challenge.direction) dot(...meadowLoop.at(-2),'#ffce3d');
         if (ride.ghostPose) dot(ride.ghostPose[1],ride.ghostPose[2],'#8cedff');
         dot(ride.x,ride.z,'white');ctx.restore();return;
     }
