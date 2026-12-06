@@ -6281,6 +6281,12 @@ function configureEditor() {
 }
 function configureTouch() {
     const actions = {
+        stats: ()=>{
+            const expanded=hud.classList.toggle('expanded');
+            const button=touch.querySelector('[data-action="stats"]');
+            button.setAttribute('aria-expanded',String(expanded));
+            button.setAttribute('aria-label',expanded?'Zwiń statystyki przejazdu':'Rozwiń statystyki przejazdu');
+        },
         faster: ()=>ride.changeGait(1),
         slower: ()=>ride.changeGait(-1),
         jump: ()=>ride.jump(),
