@@ -399,3 +399,22 @@ body{overflow:hidden}
 @media(orientation:landscape) and (pointer:coarse){
  .ride-head .lesson-progress{position:absolute;grid-area:auto;top:84px;right:0;left:auto;width:min(23vw,158px)}
 }
+
+@media (any-pointer: coarse) {
+  html {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea, select, [contenteditable="true"], #rank-code {
+    -webkit-touch-callout: default;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  #rank-code {
+    -webkit-user-select: all;
+    user-select: all;
+  }
+}
