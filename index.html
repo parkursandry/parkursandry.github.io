@@ -15,7 +15,6 @@
   <link rel="stylesheet" href="./game.css">
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#152c24"><link rel="apple-touch-icon" href="./icon-192.png"></head>
 <body>
-  <button id="ride-exit" type="button" hidden>Wyjdź z jazdy</button>
   <canvas id="arena" aria-label="Widok padoku w 3D"></canvas>
   <main id="menu" class="menu">
     <canvas id="menu-view" class="menu-view" width="640" height="270" aria-hidden="true"></canvas>
@@ -24,7 +23,7 @@
     <div id="share-message" role="status"></div>
     <input id="share-link" aria-label="Link do gry do skopiowania" readonly hidden>
     <h1>Parkur <i>Sandry</i></h1>
-    <p class="game-version">Wersja 2.2.1 · aktualizacje online</p>
+    <p class="game-version">Wersja 2.2.2 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
       <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -120,6 +119,8 @@
     </details>
     <div class="menu-footer"><button id="play" class="primary"><span id="play-label">Wjedź na padok</span><span aria-hidden="true">→</span></button></div>
   </main>
+  <div class="ride-head">
+    <button id="ride-exit" type="button" aria-label="Wyjdź z jazdy" title="Wyjdź z jazdy" hidden><span>Wyjdź</span></button>
   <div id="hud" class="hud" hidden>
     <div><small>CHÓD I TEMPO</small><strong id="gait">Stój</strong><span id="pace"></span><span id="balance" hidden></span><meter id="speed-meter" min="0" max="35" value="0" aria-label="Prędkość w kilometrach na godzinę"></meter></div>
     <div><small>NASTĘPNA</small><strong id="next"></strong><span id="route-cue" hidden><span id="route-arrow" aria-hidden="true">↑</span><span id="route-distance"></span></span></div>
@@ -129,10 +130,6 @@
   <div id="ride-map-wrap" class="ride-map" hidden>
     <canvas id="ride-map" width="224" height="252" aria-label="Plan parkuru"></canvas>
   </div>
-  <div id="phone-help" class="phone-help" hidden>
-    Lewy kciuk kieruje. Prawy zmienia chód i naciska Skok.
-  </div>
-  <div id="notice" role="status" class="notice" hidden></div>
   <div id="lesson-progress" class="lesson-progress" hidden><strong id="lesson-name"></strong><p id="lesson-task"></p><progress id="lesson-meter" min="0" max="1" value="0"></progress></div>
   <nav id="touch" class="touch" aria-label="Sterowanie jazdą na telefonie" hidden>
     <div class="touch-tools">
@@ -160,6 +157,12 @@
       <button class="touch-jump" data-action="jump">↑ Skok</button>
     </div>
   </nav>
+  </div>
+  <div id="phone-help" class="phone-help" hidden>
+    Lewy kciuk kieruje. Prawy zmienia chód i naciska Skok.
+  </div>
+  <div id="notice" role="status" class="notice" hidden></div>
+
   <div id="editor" class="overlay editor" hidden>
     <section class="panel editor-panel" role="dialog" aria-modal="true" aria-labelledby="editor-title">
       <h2 id="editor-title">Ułóż parkur treningowy</h2>
