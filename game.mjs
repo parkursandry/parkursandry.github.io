@@ -1,3 +1,4 @@
+import { onlineName, beginRank, endRank } from './rank.mjs';
 import * as valley from './cross-country.mjs';
 import { trailGates, trailPath, makeWoodland, hitsTrunk } from './woodland.mjs';
 
@@ -5054,7 +5055,7 @@ function savePlayerName() {
     return name;
 }
 try {
-    playerNameInput.value = cleanPlayerName(localStorage.getItem(playerNameKey) ?? '');
+    playerNameInput.value = onlineName() || cleanPlayerName(localStorage.getItem(playerNameKey) ?? '');
 } catch  {}
 playerNameInput.addEventListener('change', savePlayerName);
 try {
@@ -5301,8 +5302,9 @@ function start(purpose = 'main') {
         el('lesson-task').textContent = lessons[activeLesson].task;
         el('lesson-meter').value = 0;
     }
-    activePlayerName = savePlayerName() || 'Gość';
+    activePlayerName = onlineName() || savePlayerName() || 'Gość';
     view = 'ride';
+    el('ride-exit').hidden=false;
     syncSound();
     soundscape.start();
     soundscape.reset();
@@ -5340,6 +5342,11 @@ function start(purpose = 'main') {
         official: competition && purpose !== 'warmup',
         realistic: drivingSimulation() || activeLesson >= 0
     });
+    const format = activeCupRound >= 0 ? 'cup' : purpose === 'jump-off' ? 'final' : chosenFormat();
+    const track = challenge ? mode : competition && purpose !== 'warmup'
+        ? ['arena',activeCupRound >= 0 ? activeCupRound : format === 'special' ? 0 : courseIndex,
+           event.obstacles.find(ob=>ob.height)?.height || height,event.layout ?? 0,format].join('-') : null;
+    ride.rankRun = beginRank(track && [track,ride.realistic?'sim':'assist',event.surface||ground()].join(':'));
     const preparation = { horse: ride.horse.name, readiness: 1, jumpConfidence: 1 };
     window.dispatchEvent(new CustomEvent('parkur:start', { detail: preparation }));
     ride.readiness = preparation.readiness;
@@ -5421,6 +5428,12 @@ function updateMap() {
         route: showGuides()
     });
 }
+el('ride-exit').onclick = () => {
+    clearControls();
+    if(view === 'ride') panel(false);
+    else if(view === 'walk') toMenu();
+    else if(view === 'replay') {closeReplay();toMenu();}
+};
 function toMenu() {
     challenge = null;
     ridePurpose = 'main';
@@ -5429,6 +5442,7 @@ function toMenu() {
     el('lesson-progress').hidden = true;
     window.speechSynthesis?.cancel();
     view = 'menu';
+    el('ride-exit').hidden=true;
     syncSound();
     overlay.hidden = true;
     hud.hidden = true;
@@ -5447,6 +5461,7 @@ function panel(isResult) {
     el('warmup-start').hidden = ridePurpose !== 'warmup' || isResult;
     el('judge-report').hidden = !isResult;
     view = isResult ? 'result' : 'pause';
+    el('ride-exit').hidden=true;
     syncSound();
     clearControls();
     overlay.hidden = false;
@@ -5461,10 +5476,13 @@ function panel(isResult) {
     el('panel-retry').hidden = isResult;
     el('preferences').hidden = isResult;
     el('aid-label').hidden = !ride.warmup;
+    if (isResult) el('panel').append(el('panel-menu'));
+    else el('panel-title').after(el('panel-menu'));
     el('panel-label').textContent = ride.course.title.toLocaleUpperCase('pl');
     if (isResult) {
         const finish = ride.stage === 'finished';
         const time = ride.time, penalties = ride.totalPenalties;
+        if (finish) endRank(ride.rankRun,time,penalties);
         window.dispatchEvent(new CustomEvent('parkur:finish',{detail:{horse:ride.horse.name,finished:finish,time,penalties,competition:!ride.warmup,course:ride.course.title,height:ride.course.obstacles[0]?.height||height}}));
         recordPose(true);
         if (finish && ridePurpose === 'main' && jumpOffCourse && penalties === 0) baseRound = {
@@ -5524,6 +5542,7 @@ function panel(isResult) {
 function resume() {
     el('lesson-progress').hidden = activeLesson < 0;
     view = 'ride';
+    el('ride-exit').hidden=false;
     syncSound();
     soundscape.start();
     overlay.hidden = true;
@@ -5623,6 +5642,7 @@ function openReplay() {
     if (recording.length < 2 || view !== 'result' && view !== 'pause') return;
     replayReturn = view;
     view = 'replay';
+    el('ride-exit').hidden=false;
     replayRide = new Ride(ride.horse, -1, {
         event: ride.course,
         warmup: ride.warmup,
@@ -5653,6 +5673,7 @@ function closeReplay() {
     toggleReplay(false);
     replayRide = null;
     view = replayReturn;
+    el('ride-exit').hidden=true;
     el('replay-panel').hidden = true;
     overlay.hidden = hud.hidden = false;
     world.setRide(ride, selectedEquipment());
@@ -5693,6 +5714,7 @@ function moveWalker(distance, turn, dt) {
 function openWalk() {
     if (!competition || cupMode && cupHistory.length >= cupEvents.length) return;
     view = 'walk';
+    el('ride-exit').hidden=false;
     clearControls();
     walkMark = null;
     walkMeters = 0;
@@ -5827,6 +5849,7 @@ function closeEditor(save) {
         backdrop();
     }
     view = 'menu';
+    el('ride-exit').hidden=true;
     editor.hidden = true;
     menu.inert = false;
     el('open-editor').focus();

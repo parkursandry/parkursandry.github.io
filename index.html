@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./game.css">
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#152c24"><link rel="apple-touch-icon" href="./icon-192.png"></head>
 <body>
+  <button id="ride-exit" type="button" hidden>Wyjdź z jazdy</button>
   <canvas id="arena" aria-label="Widok padoku w 3D"></canvas>
   <main id="menu" class="menu">
     <canvas id="menu-view" class="menu-view" width="640" height="270" aria-hidden="true"></canvas>
@@ -23,11 +24,15 @@
     <div id="share-message" role="status"></div>
     <input id="share-link" aria-label="Link do gry do skopiowania" readonly hidden>
     <h1>Parkur <i>Sandry</i></h1>
-    <p class="game-version">Wersja 2.1.0 · aktualizacje online</p>
+    <p class="game-version">Wersja 2.2.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
-    <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Imię gracza
-      <input id="player-name" type="text" maxlength="28" placeholder="Wpisz imię lub pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
-    </label></div></details>
+    <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
+      <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
+    </label>
+      <button class="secondary" id="rank-register">Zarezerwuj pseudonim</button>
+      <p>W rankingu inni gracze zobaczą Twój pseudonim i wynik.</p>
+      <details id="rank-restore"><summary>Mam już profil</summary><label>Kod odzyskiwania <input id="rank-input-code" type="password" autocomplete="off"></label><button class="secondary" id="rank-recover">Odzyskaj profil</button></details>
+      <details hidden id="rank-secret"><summary>Mój prywatny kod odzyskiwania</summary><p>Zapisz ten kod. Pozwala otworzyć Twój profil na innym urządzeniu.</p><code id="rank-code"></code></details><p id="rank-status" role="status"></p></div></details>
     <details class="menu-card stable-card accordion" name="parkur-menu"><summary id="horse-title" aria-describedby="tip-2"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 17l2-6-2-3 5-5 2 4 5 4-2 4-4-1-2 3z"/></svg></span><span>Stajnia · wybierz konia</span><span class="menu-tip" id="tip-2" role="tooltip">Poznaj konie i wybierz jednego na przejazd.</span></summary><div class="accordion-body">
       <div id="horses" class="horses"></div>
       <p id="horse-detail" class="horse-detail"></p></div>
@@ -42,7 +47,8 @@
       <div class="ride-options world-options"><label>Pogoda<select id="weather"><option value="clear">Słonecznie</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option><option value="wind">Wiatr</option></select></label><label>Pora dnia<select id="daytime"><option value="day">Dzień</option><option value="sunset">Zachód słońca</option><option value="night">Wieczór przy światłach</option></select></label></div>
       <div id="season-event" class="season-event"></div><p id="special-mode-detail" class="mode-detail">Klasyczny parkur i trening.</p>
     </div></details>
-    <details class="menu-card ranking-card accordion" name="parkur-menu"><summary aria-describedby="tip-5"><span class="section-icon">♛</span><span>Osiągnięcia i ostatnie przejazdy</span><span class="menu-tip" id="tip-5" role="tooltip">Zobacz zdobyte osiągnięcia i wyniki ostatnich przejazdów.</span></summary><div class="accordion-body"><div id="career-achievements"></div><ol id="ai-ranking" class="ai-ranking"></ol></div></details>
+    <details class="menu-card ranking-card accordion" name="parkur-menu"><summary aria-describedby="tip-5"><span class="section-icon">♛</span><span>Ranking graczy i osiągnięcia</span><span class="menu-tip" id="tip-5" role="tooltip">Zobacz zdobyte osiągnięcia i wyniki ostatnich przejazdów.</span></summary><div class="accordion-body"><h3>Ranking graczy online</h3><label>Trasa i poziom <select id="rank-board"></select></label><button class="secondary" id="rank-refresh">Odśwież ranking</button>
+      <table class="rank-table"><thead><tr><th>Miejsce</th><th>Gracz</th><th>Kary</th><th>Czas</th></tr></thead><tbody id="rank-rows"></tbody></table><p id="rank-note" role="status"></p><div class="rank-pages"><button id="rank-prev" disabled>Wstecz</button><button id="rank-next" disabled>Dalej</button></div><h3>Moje osiągnięcia</h3><div id="career-achievements"></div><ol id="ai-ranking" class="ai-ranking"></ol></div></details>
     <details class="menu-card contest-card accordion" name="parkur-menu"><summary id="mode-title" aria-describedby="tip-6"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v8a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 15v5M8 21h8"/></svg></span><span>Jazda i zawody</span><span class="menu-tip" id="tip-6" role="tooltip">Wybierz trening, konkurs lub puchar. Możesz też ułożyć własny parkur.</span></summary><div class="accordion-body">
       <div class="modes" role="group" aria-label="Tryb gry">
         <button id="training" aria-pressed="true">Trening</button>
@@ -213,6 +219,7 @@
     <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
       <p id="panel-label" class="eyebrow"></p>
       <h2 id="panel-title"></h2>
+      <p id="rank-result" role="status"></p><button class="secondary" id="rank-retry" hidden>Ponów zapis wyniku</button>
       <p id="result-player" class="result-player" hidden></p>
       <p id="panel-detail"></p>
       <div id="stats" class="stats" hidden>
@@ -233,7 +240,7 @@
       </div>
       <button id="panel-primary" class="primary"></button>
       <button id="panel-retry" class="secondary">Rozpocznij od nowa</button>
-      <button id="panel-menu" class="secondary">Wróć do wyboru konia</button>
+      <button id="panel-menu" class="secondary">Wyjdź do menu</button>
     </section>
   </div>
   <noscript>Do uruchomienia gry potrzebny jest JavaScript.</noscript>

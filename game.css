@@ -250,3 +250,10 @@ body{overflow:hidden}
 .accordion>summary:focus-visible .menu-tip{display:block}
 @media(hover:hover){.accordion>summary:hover .menu-tip{display:block}}
 @media(any-pointer:coarse){.accordion[open]>summary .menu-tip{display:block}}
+
+#ride-exit{position:fixed;z-index:7;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));min-height:44px;padding:0 12px;background:#19392f;color:#fff3da;border:1px solid #e5c27d;border-radius:10px;font-weight:650;touch-action:manipulation}
+@media(max-width:850px),(pointer:coarse){#ride-exit{top:max(63px,calc(env(safe-area-inset-top) + 59px))}body:has(#ride-exit:not([hidden])) .lesson-progress{top:max(112px,calc(env(safe-area-inset-top) + 108px))}}
+.rank-table{width:100%;border-collapse:collapse;margin-top:12px}.rank-table th,.rank-table td{text-align:left;padding:5px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#rank-board,#rank-input-code{max-width:100%;width:100%;font-size:1rem}#rank-code{overflow-wrap:anywhere;user-select:all}.rank-pages{display:flex;gap:8px}.rank-pages button{min-height:44px}#rank-result:empty,#rank-status:empty{display:none}
+#overlay{z-index:8}
+.notice,.phone-help{pointer-events:none}
