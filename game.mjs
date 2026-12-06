@@ -1829,7 +1829,18 @@ class Ride {
         const slopeFactor=this.course.valley?clamp(1-valley.grade(this.x,this.z,this.a)*.72,.78,1.16):1;
         return slopeFactor * speeds[this.gait] * this.horse.pace * this.readiness * tempoMultipliers[this.tempo] * surface * (this.collected ? 0.84 : 1);
     }
+    backRemaining = 0;
+    backBudget = 1.4;
+    wasBacking = false;
     changeGait(by) {
+        if(by<0 && this.gait===0){
+            if(!this.over && !this.flight && !this.queuedJump && !this.waitingForRebuild && this.speed===0 && !this.backRemaining){
+                this.backRemaining=Math.min(.7,this.backBudget);
+                if(this.backRemaining<.05)this.backRemaining=0;
+            }
+            return;
+        }
+        if(by>0)this.backRemaining=0;
         this.gait = clamp(this.gait + by, 0, 3);
     }
     changeTempo(by) {
@@ -1988,7 +1999,7 @@ class Ride {
         this.tryJump(false);
     }
     tryJump(fromQueue) {
-        if (this.flight || this.over) return;
+        if (this.flight || this.over || this.backRemaining>0) return;
         const candidates = this.course.obstacles.filter((ob)=>{
             const p = local(this, ob);
             const facing = Math.cos(this.a - ob.a);
@@ -2234,6 +2245,7 @@ class Ride {
                 return;
             }
         }
+        this.wasBacking=this.backRemaining>0;
         const before = {
             x: this.x,
             z: this.z
@@ -2248,7 +2260,7 @@ class Ride {
             const phase = flight.t / flight.duration;
             this.y = jumpShape(phase) * flight.arc;
             this.pitch = Math.sin(phase * Math.PI * 2) * 0.36;
-        } else {
+        } else if(!this.wasBacking) {
             const target = this.targetSpeed;
             this.speed += clamp(target - this.speed, -7 * dt, this.horse.accel * dt);
             const turnRate = this.horse.turn / (1 + this.speed * 0.086);
@@ -2271,14 +2283,29 @@ class Ride {
             this.advanceRhythm(dt);
         }
         const bounds = this.course.trail ? valley.limits : arenaLimits;
-        this.x = clamp(this.x + Math.sin(this.a) * this.speed * dt, -bounds.x, bounds.x);
-        this.z = clamp(this.z - Math.cos(this.a) * this.speed * dt, -bounds.z, bounds.z);
+        const distance=this.wasBacking ? -Math.min(this.backRemaining,.55*dt) : this.speed*dt;
+        this.x = clamp(this.x + Math.sin(this.a) * distance, -bounds.x, bounds.x);
+        this.z = clamp(this.z - Math.cos(this.a) * distance, -bounds.z, bounds.z);
         const deepWater = this.course.valley && valley.inRiver(this.x,this.z) && !valley.atFord(this.z);
         if (deepWater || (this.course.trail && hitsTrunk(before.x, before.z, this.x, this.z, this.course.valley ? valleyTrees : woodlandTrees))) {
             this.x = before.x;
             this.z = before.z;
             this.speed = 0;
             this.gait = 0;
+        }
+        if(this.wasBacking){
+            const stopped=this.course.obstacles.some(ob=>{
+                const spec=specFor(ob), p=local(this,ob), old=local(before,ob);
+                const clearance=q=>Math.max(Math.abs(q.side)-spec.width/2-.3,Math.abs(q.along)-spec.depth/2-.72);
+                return clearance(p)<=0 && clearance(p)<clearance(old);
+            });
+            if(stopped){this.x=before.x;this.z=before.z;}
+            const moved=Math.hypot(this.x-before.x,this.z-before.z);
+            this.backBudget=Math.max(0,this.backBudget-moved);
+            this.backRemaining=moved<.00001?0:Math.max(0,this.backRemaining+distance);
+            this.rhythm=(1+this.rhythm-moved/.8)%1;
+            // A backward step cannot cross a scoring line or clear a rail.
+            before.x=this.x;before.z=this.z;
         }
         if (this.blocked) {
             const p = local(this, this.blocked);
@@ -2345,6 +2372,9 @@ class Ride {
             }
         }
         if (this.over) return;
+        if(!this.wasBacking && this.backBudget<1.4){
+            this.backBudget=Math.min(1.4,this.backBudget+Math.hypot(this.x-before.x,this.z-before.z));
+        }
         if (this.stage === 'riding' && this.allowed && this.time > this.allowed * 2) {
             this.eliminate('Przekroczony limit czasu');
             return;
@@ -4820,7 +4850,7 @@ class World {
         this.camera.aspect = width / Math.max(1,height);
         this.camera.updateProjectionMatrix();
         this.phase = ride.rhythm * 2 * Math.PI;
-        const strength = Math.min(1, ride.speed / (ride.gait === 1 ? 1.4 : 3));
+        const strength = ride.backRemaining>0 ? .65 : Math.min(1, ride.speed / (ride.gait === 1 ? 1.4 : 3));
         const bounce = ride.flight ? 0 : Math.cos(this.phase * 2) * strength * (ride.gait === 3 ? 0.09 : 0.04);
         if(this.companion){
             const escort=challenge?.title==='Spacer z kucykiem';
@@ -4828,9 +4858,9 @@ class World {
             this.companion.root.visible=!!pose;
             if(pose){this.companion.root.position.set(pose[1],(ride.course.valley?valley.elevation(pose[1],pose[2]):0)+(pose[5] || 0),pose[2]);this.companion.root.rotation.y=-pose[3];
                 const speed = escort ? ride.speed : (pose[4] || 0);
-                const gait = escort ? ride.gait : speed > 5 ? 3 : speed > 2.6 ? 2 : 1;
+                const gait = escort && ride.backRemaining>0 ? 2 : escort ? ride.gait : speed > 5 ? 3 : speed > 2.6 ? 2 : 1;
                 const offsets = legFootfalls(gait,ride.lead);
-                const amplitude = Math.min(1,speed / (gait === 1 ? 1.4 : 3));
+                const amplitude = escort && ride.backRemaining>0 ? .65 : Math.min(1,speed / (gait === 1 ? 1.4 : 3));
                 if (!escort) this.ghostCycle = (this.ghostCycle + dt * speed / (gait===1?1.55:gait===2?2.1:3.45)) % 1;
                 const cycle = escort ? ride.rhythm + .18 : this.ghostCycle;
                 this.companion.legs.forEach((leg,i)=>animateGroundLeg(leg,cycle,offsets[i],gait,amplitude,0));}
@@ -4867,7 +4897,7 @@ class World {
         });
         model.tail.rotation.z = Math.sin(ride.elapsed * 4.5) * (0.045 + strength * 0.16);
         model.tail.rotation.x = -strength * 0.17 - lift * 0.21;
-        const contacts = legFootfalls(ride.gait, ride.lead);
+        const contacts = legFootfalls(ride.backRemaining>0?2:ride.gait, ride.lead);
         for (const [i, leg] of model.legs.entries()){
             const { hip, knee, hoof, back } = leg;
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
@@ -5067,7 +5097,8 @@ const replayFields = [
     'lead',
     'rhythm',
     'recovery',
-    'bend'
+    'bend',
+    'backRemaining'
 ];
 let recording = [], railRecording = [];
 let replayRide = null, replayAt = 0, replayIndex = 0, replayPlaying = false, replaySide = true;
@@ -5111,6 +5142,7 @@ const resultKey = (layout)=>[
         ] : []
     ].join('/');
 const clearControls = ()=>{
+    if(ride)ride.backRemaining=0;
     keys.clear();
     touches.clear();
     touch.querySelectorAll('.held').forEach((button)=>button.classList.remove('held'));
@@ -5387,6 +5419,7 @@ let challenge = null;
 function challengeTick(dt) {
     if (!challenge || ride.over) return;
     ride.time += dt;
+    if(ride.wasBacking){challenge.previous={x:ride.x,z:ride.z};return;}
     if (ride.course.trail && Math.max(Math.abs(ride.x),Math.abs(ride.z))>210 && !ride.edgeWarned) {
         showNotice('Skraj lasu. Zawróć w stronę strzałki.',4);ride.edgeWarned=true;
     }
@@ -5608,7 +5641,12 @@ function updateHud() {
         const node = el(id);
         if (node.textContent !== value) node.textContent = value;
     };
-    write('gait', gaits[ride.gait] + (ride.speed > 0.1 ? ' · ' + (ride.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h' : ''));
+    const slowButton=el('gait-down');
+    const canBack=ride.gait===0 && ride.speed===0;
+    write('gait-down',canBack?'Cofnij':'Chód −');
+    slowButton.disabled=canBack && (ride.backRemaining>0 || ride.backBudget<.05);
+    slowButton.setAttribute('aria-label',canBack?'Cofnij konia o krok':'Zwolnij chód');
+    write('gait', (ride.backRemaining>0?'Cofanie':gaits[ride.gait]) + (ride.speed > 0.1 ? ' · ' + (ride.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h' : ''));
     el('speed-meter').value = ride.speed * 3.6;
     write('pace', ride.gait ? ride.pacePerMinute + ' m/min · ' + tempos[ride.tempo].toLowerCase() + (ride.strideLength ? ' · foula ' + ride.strideLength.toFixed(1).replace('.', ',') + ' m' : '') : '');
     const next = ride.next;
@@ -5766,7 +5804,7 @@ function panel(isResult) {
         announce(activePlayerName + '. ' + outcome + ' Czas w sekundach: ' + spokenTime + '. ' + (penalties === 0 ? 'Bez punktów karnych.' : 'Punkty karne: ' + penalties + '.'));
     } else {
         el('panel-title').textContent = 'Pauza';
-        el('panel-detail').textContent = touchDevice ? 'Przytrzymaj strzałkę, żeby skręcać. Drugim kciukiem zmień chód i naciśnij Skok.' : 'W / S lub ↑ / ↓ — chód · A / D lub ← / → — skręt · Q / E — tempo · spacja — skok · C — kamera · M — mapa';
+        el('panel-detail').textContent = touchDevice ? 'Przytrzymaj strzałkę, żeby skręcać. Po zatrzymaniu dotknij Cofnij, aby zrobić krok w tył.' : 'W / S lub ↑ / ↓ — chód · S lub ↓ ze stójki — krok w tył · A / D lub ← / → — skręt · Q / E — tempo · spacja — skok · C — kamera · M — mapa';
         primary.textContent = 'Wróć do jazdy';
     }
     clubPanel(isResult);
@@ -5843,7 +5881,7 @@ function drawReplay(dt = 0) {
     const mix = next.at === base.at ? 0 : (replayAt - base.at) / (next.at - base.at);
     for (const [i, key] of replayFields.entries()){
         const delta = next.pose[i] - base.pose[i];
-        replayRide[key] = key === 'gait' || key === 'tempo' || key === 'lead' ? base.pose[i] : key === 'rhythm' ? (base.pose[i] + (delta + 1) % 1 * mix) % 1 : base.pose[i] + delta * mix;
+        replayRide[key] = key === 'gait' || key === 'tempo' || key === 'lead' ? base.pose[i] : key === 'rhythm' ? (1 + base.pose[i] + (base.pose[replayFields.indexOf('backRemaining')]>0 ? -((1-delta)%1) : (delta+1)%1)*mix) % 1 : base.pose[i] + delta * mix;
     }
     replayRide.flight = base.flight;
     positionReplayRails(replayAt);
