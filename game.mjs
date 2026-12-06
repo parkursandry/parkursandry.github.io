@@ -4979,15 +4979,22 @@ class World {
         const distance = (wide ? 12 : 8.5) + (narrow ? 3 : 0);
         const cameraPosition = v(ride.x - sin * distance, (wide ? 7.8 : 4.8) + ride.y * 0.85, ride.z + cos * distance);
         const cameraTarget = v(ride.x + sin * (wide ? 3.5 : 2.7), 1.5 + ride.y * 0.65, ride.z - cos * (wide ? 3.5 : 2.7));
+        const mobileRide=touchDevice && view==='ride';
+        if(mobileRide && !fromSaddle && cameraMode!=='side'){
+            const behind=distance+(narrow?1:1.8), ahead=(wide?6:4.4)+Math.min(2,ride.speed*.2);
+            cameraPosition.set(ride.x-sin*behind,(wide?8.1:5.4)+ride.y*.8,ride.z+cos*behind);
+            cameraTarget.set(ride.x+sin*ahead,1.95+ride.y*.6,ride.z-cos*ahead);
+        }
         if (fromSaddle) {
             const eyeHeight = ride.y + model.standingHeight * ride.horse.size + 1.15;
             const bob = Math.sin(this.phase) * strength * 0.045;
             cameraPosition.set(ride.x, eyeHeight + bob, ride.z);
-            cameraTarget.set(ride.x + sin * 12, eyeHeight + ride.pitch * 2 - 1.6, ride.z - cos * 12);
+            cameraTarget.set(ride.x + sin * 12, eyeHeight + ride.pitch * 2 - (mobileRide ? .95 : 1.6), ride.z - cos * 12);
             if(cameraMode==='hooves'){
                 const side=.58*ride.horse.size;
                 cameraPosition.x+=cos*side;cameraPosition.z+=sin*side;
-                cameraTarget.set(ride.x+sin*.95+cos*side*.5,ride.y+.25,ride.z-cos*.95+sin*side*.5);
+                const ahead=mobileRide?(narrow?4.4:5.4):.95;
+                cameraTarget.set(ride.x+sin*ahead+cos*side*.5,ride.y+.25,ride.z-cos*ahead+sin*side*.5);
             }
             if (this.shadow) this.shadow.visible = true;
         } else if (cameraMode === 'walk') {
@@ -4997,8 +5004,10 @@ class World {
         } else {
             if (this.shadow) this.shadow.visible = true;
             if (cameraMode === 'side') {
-                cameraPosition.set(ride.x + cos * 9 - sin, 3.3 + ride.y * 0.4, ride.z + sin * 9 + cos);
-                cameraTarget.set(ride.x + sin * 1.5, 1.1 + ride.y * 0.3, ride.z - cos * 1.5);
+                const behind=mobileRide?6:1, side=mobileRide && narrow?6.5:9;
+                cameraPosition.set(ride.x+cos*side-sin*behind,(mobileRide?4.6:3.3)+ride.y*.4,ride.z+sin*side+cos*behind);
+                const ahead=mobileRide?(narrow?1.9:4):1.5;
+                cameraTarget.set(ride.x+sin*ahead,1.1+ride.y*.3,ride.z-cos*ahead);
             }
         }
         cameraPosition.y+=baseY;
@@ -5018,6 +5027,25 @@ class World {
         }
         this.lastView=cameraMode;
         this.camera.position.lerp(cameraPosition, blend);
+        if (mobileRide && !fromSaddle && ride.course.trail) {
+            // Pull the camera toward the horse before a canopy blocks the view.
+            const camera = this.camera.position;
+            const dx = camera.x - ride.x, dz = camera.z - ride.z;
+            const distance = Math.hypot(dx, dz);
+            if (distance > 1) {
+                let clear = distance;
+                for (const tree of (ride.course.valley ? valleyTrees : woodlandTrees)) {
+                    const tx = tree.x - ride.x, tz = tree.z - ride.z;
+                    const along = (tx * dx + tz * dz) / distance;
+                    const across = Math.abs(tx * dz - tz * dx) / distance;
+                    const radius = tree.height * .26 + .65;
+                    if (along <= 0 || along > distance + radius || across >= radius) continue;
+                    clear = Math.min(clear, Math.max(1, along - Math.sqrt(radius * radius - across * across)));
+                }
+                camera.x = ride.x + dx * clear / distance;
+                camera.z = ride.z + dz * clear / distance;
+            }
+        }
         this.target.lerp(cameraTarget, blend);
         this.camera.lookAt(this.target);
         this.renderer.render(this.scene, this.camera);
@@ -5503,6 +5531,23 @@ function challengeTick(dt) {
 function showGuides() {
     return routeToggle.checked && (!ride.realistic || ride.warmup);
 }
+function selectedTerrain(){
+    return ['valley','trail','pony'].find(id=>el(id+'-mode').getAttribute('aria-pressed')==='true');
+}
+function updateStartLabel(){
+    let label='Wjedź na padok';
+    if(cupMode) label=cupHistory.length>=cupEvents.length?'Puchar zakończony':'Jedź rundę '+(cupHistory.length+1)+' z '+cupEvents.length;
+    else if(competition) label='Wystartuj w konkursie';
+    else {
+        const terrain=selectedTerrain();
+        if(terrain==='valley') label='Wyjedź nad Wisłok';
+        else if(terrain==='pony') label='Rozpocznij slalom';
+        else if(terrain==='trail') label=({classic:'Wyjedź w teren',meadow:'Rusz przez polanę',delivery:'Jedź po przesyłkę',escort:'Wyrusz z kucykiem'})[el('itinerary').value];
+        else if(lessonIndex()>=0) label='Rozpocznij lekcję';
+        else if(practice?.length) label='Przejedź własny parkur';
+    }
+    el('play-label').textContent=label;
+}
 function selection() {
     for(let i = 0; i < horses.length; i++)pressed('horse-' + i, horseIndex === i);
     for(let i = 0; i < courses.length; i++)pressed('course-' + i, courseIndex === i);
@@ -5528,7 +5573,7 @@ function selection() {
     el('courses').hidden = !competition || cupMode || chosenFormat() === 'special';
     const play = el('play');
     play.disabled = cupMode && cupHistory.length >= cupEvents.length;
-    el('play-label').textContent = cupMode ? play.disabled ? 'Puchar zakończony' : 'Jedź rundę ' + (cupHistory.length + 1) + ' z ' + cupEvents.length : 'Wjedź na padok';
+    updateStartLabel();
     if (cupMode) updateCupBoard();
     const layout = nextLayout();
     const course = selectedCourse(layout);
@@ -5556,7 +5601,7 @@ function start(purpose = 'main') {
     finishTraining();
     ridePurpose = purpose;
     nextCoachAt = 0;
-    const mode = ['valley','trail', 'pony'].find(id => el(id + '-mode').getAttribute('aria-pressed') === 'true');
+    const mode = selectedTerrain();
     let route = mode && purpose === 'main' && !competition ? challengeRoutes[mode] : null;
     if (mode==='trail' && route && el('itinerary').value!=='classic')
         route={title:el('itinerary').value==='escort'?'Spacer z kucykiem':'Przez polanę',points:meadowLoop};
@@ -6281,12 +6326,6 @@ function configureEditor() {
 }
 function configureTouch() {
     const actions = {
-        stats: ()=>{
-            const expanded=hud.classList.toggle('expanded');
-            const button=touch.querySelector('[data-action="stats"]');
-            button.setAttribute('aria-expanded',String(expanded));
-            button.setAttribute('aria-label',expanded?'Zwiń statystyki przejazdu':'Rozwiń statystyki przejazdu');
-        },
         faster: ()=>ride.changeGait(1),
         slower: ()=>ride.changeGait(-1),
         jump: ()=>ride.jump(),
@@ -6428,6 +6467,9 @@ santaButton.addEventListener('click',()=>{if(!santaToday())return;santaMode=!san
         selection();
         backdrop();
     };
+    el('itinerary').addEventListener('change',updateStartLabel);
+    window.addEventListener('parkur:terrain',updateStartLabel);
+    lessonSelect.addEventListener('change',()=>{if(lessonIndex()>=0)el('arena-mode').click();});
     el('play').onclick = ()=>start();
     el('panel-retry').onclick = ()=>start(ridePurpose);
     el('panel-menu').onclick = toMenu;

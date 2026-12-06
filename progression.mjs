@@ -113,6 +113,7 @@ function mode(value) {
     $('trail-choice').hidden = value !== 'trail';
     $('ghost-option').hidden = value !== 'valley';
     if (value !== 'arena') $('training').click();
+    window.dispatchEvent(new Event('parkur:terrain'));
     if (value === 'pony') $('horse-5')?.click();
     save();
 }

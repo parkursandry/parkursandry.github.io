@@ -332,12 +332,9 @@ body{overflow:hidden}
  .ride-head .hud>div{padding:4px 6px}
  .ride-head .hud small{font:650 10px/1.15 system-ui;letter-spacing:.02em}
  .ride-head .hud strong{font:650 12px/1.18 system-ui;margin-top:2px}
- .ride-head .hud:not(.expanded) :is(#pace,#balance,#speed-meter){display:none}
- .ride-head .hud:not(.expanded) #next{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  .ride-head .hud:not(.expanded) #route-cue{font-size:11px;line-height:1;margin-top:1px}
  .ride-head .touch-tools{gap:2px}
  .ride-head .touch-tools button{min-height:40px;min-width:40px;padding:0 6px}
- .ride-head .touch-tools [aria-expanded=true]{background:#776039;color:#fff}
  .touch-wheel:before,.touch-ride:before{display:none}
 }
 @media(orientation:portrait) and (max-width:720px){
@@ -355,9 +352,7 @@ body{overflow:hidden}
  .ride-head .hud>div+div{border-top:1px solid #ffffff25}
  .ride-head .hud .contest-only{display:flex;justify-content:space-between;align-items:center;gap:2px}
  .ride-head .hud .contest-only strong{margin:0}
- .ride-head .hud:not(.expanded)>div:first-child small{display:none}
  .ride-head .hud:not(.expanded) #route-cue{display:inline-flex}
- .ride-head .hud.expanded{pointer-events:auto;max-height:43dvh;overflow:auto}
  .ride-head .touch-tools{grid-area:1/3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-self:end}
  .ride-head .touch-tools button{min-width:0;min-height:40px;padding:0 4px}
  .ride-head .ride-map{grid-area:2/3;width:clamp(48px,15dvh,74px)}
@@ -370,4 +365,37 @@ body{overflow:hidden}
 @media(orientation:portrait) and (max-width:360px){
  .ride-head .touch-wheel,.ride-head .touch-ride{width:calc(50% - 12px);padding:4px}
  .ride-head .touch-pair button{min-width:0;flex:1;padding:0 2px}
+}
+
+/* Interior fittings above the controls, never behind their labels. */
+.menu>.accordion[open]>.accordion-body::before,.menu>.instructions[open]>summary::after{
+ content:"";display:block;pointer-events:none;width:100%;aspect-ratio:10.5;margin:0 0 12px;border:1px solid #a7835c80;border-radius:5px;
+ background:#54463c url('./tack-room.webp') center var(--fittings,0%)/100% 300% no-repeat
+}
+.menu>.instructions[open]>summary::after{order:3;flex:0 0 100%;height:auto;transform:none;margin:4px 0 0}
+.menu>.profile-card,.menu>.world-card,.menu>.equipment{--fittings:50%}
+.menu>.contest-card,.menu>.ranking-card{--fittings:100%}
+@media(pointer:coarse),(max-width:720px){
+ .ride-head .hud #pace,.ride-head .hud #balance{font:500 10px/1.15 system-ui;margin:1px 0 0;color:#e3e5d8}
+ .ride-head .hud #speed-meter{height:4px;margin-top:2px}
+ .ride-head .hud #next{white-space:normal;overflow-wrap:break-word}
+ .ride-head .hud strong{font-size:clamp(11px,2.7vw,12px)}
+ .ride-head .hud>div{padding:2px 4px}
+ .ride-head .touch-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-height:500px) and (max-width:720px){
+ .ride-head{grid-template-columns:minmax(0,clamp(108px,15.6vw,136px)) 1fr minmax(0,min(23vw,158px))}
+ .ride-head .hud{margin-left:0;grid-row:2;align-self:start}
+ .ride-head #ride-exit{height:40px}
+ .ride-head .touch-tools{grid-row:1/3;align-self:start}
+ .ride-head .ride-map{position:absolute;top:84px;right:0;grid-area:auto;width:min(15dvh,68px)}
+ .ride-head .lesson-progress{grid-column:3;grid-row:3;justify-self:end;max-width:100%}
+ .ride-head:has(.lesson-progress:not([hidden])) .ride-map{right:min(24vw,166px);top:0}
+}
+@media(orientation:portrait) and (max-width:720px){
+ .ride-head .hud{justify-self:start;width:min(100%,clamp(210px,66vw,300px));grid-template-columns:1fr 1fr}
+ .ride-head .hud .contest-only{flex-wrap:wrap}
+}
+@media(orientation:landscape) and (pointer:coarse){
+ .ride-head .lesson-progress{position:absolute;grid-area:auto;top:84px;right:0;left:auto;width:min(23vw,158px)}
 }
