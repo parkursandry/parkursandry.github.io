@@ -1,0 +1,1 @@
+Wersja PWA. Publikuj katalog na hostingu HTTPS. Przy każdej zmianie zmień identyfikator CACHE w sw.js (najlepiej hash plików). Zachowaj adres i klucze localStorage. Testuj na osobnym adresie. Aktualizacja wymaga zatwierdzenia w menu lub zamknięcia wszystkich kart. Dane z lokalnego HTML nie migrują automatycznie.
