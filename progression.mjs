@@ -34,6 +34,11 @@ picker.replaceChildren(...horseNames.map(n=>new Option(n,n)));
 function chooseHorse(name){$('horse-'+horseNames.indexOf(name))?.click();}
 picker.onchange=()=>chooseHorse(picker.value);
 function render(){
+    const summaryBox=$('career-summary'), xp=String(state.xp);
+    if(summaryBox.dataset.xp!==xp){
+        summaryBox.dataset.xp=xp;
+        window.dispatchEvent(new Event('parkur:xp'));
+    }
     const h=horse();
     picker.value=state.selected;
     const summary=[['Poziom',level()],['Ranga',rank()],['Doświadczenie',state.xp+' XP'],['Monety',state.coins],['Przejazdy',state.rides],['Do awansu',level()*250-state.xp+' XP']];

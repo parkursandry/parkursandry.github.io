@@ -5345,6 +5345,51 @@ const challengeRoutes = {
     trail: { title: 'Leśna pętla', points: trailGates },
     pony: { title: 'Slalom pony games', points: [[0, 29], [-5, 19], [5, 9], [-5, -1], [5, -11], [-5, -21], [0, -32]] }
 };
+// One rider level (250 XP) opens the next competition height.
+const riderXP = () => Number(el('career-summary').dataset.xp) || 0;
+const requiredXP = cm => Math.max(0, (cm - 60) / 10 * 250);
+const lockedHeight = cm => requiredXP(cm) > riderXP();
+const heightHint = cm => cm + ' cm od ' + requiredXP(cm) + ' XP · brakuje ' + (requiredXP(cm) - riderXP()) + ' XP';
+const duelHeight = rows => Math.max(0, ...rows.filter(([kind]) => kind !== 'poles' && kind !== 'water').map(row => row[4]));
+
+function contestHeight() {
+    if (cupMode) return cupEvents[Math.min(cupHistory.length, cupEvents.length - 1)].height;
+    return chosenFormat() === 'special' ? cupEvents[3].height : height;
+}
+
+function refreshLicences() {
+    const next = heights.find(lockedHeight);
+    el('rider-licence').textContent = 'Doświadczenie jeźdźca: ' + riderXP() + ' XP. ' +
+        (next ? 'Kolejna wysokość: ' + heightHint(next) + '.' : 'Wszystkie wysokości odblokowane.');
+    for (const option of heightSelect.options) {
+        const cm = Number(option.value);
+        option.disabled = lockedHeight(cm);
+        option.textContent = cm + ' cm' + (option.disabled ? ' · od ' + requiredXP(cm) + ' XP' : '');
+    }
+    const special = formatSelect.querySelector('[value="special"]');
+    special.disabled = lockedHeight(cupEvents[3].height);
+    special.textContent = 'Dwufazowy specjalny · 90 cm' + (special.disabled ? ' · od 750 XP' : '');
+    for (const cm of [60,90]) {
+        const button = el('week' + cm);
+        button.disabled = !weekendInfo().open || lockedHeight(cm);
+        button.textContent = 'Weekend · ' + cm + ' cm' + (lockedHeight(cm) ? ' · od ' + requiredXP(cm) + ' XP' : '');
+    }
+    const locked = competition && lockedHeight(contestHeight());
+    if (locked) {
+        el('play').disabled = true;
+        el('play-label').textContent = heightHint(contestHeight());
+    }
+    el('open-warmup').disabled = locked;
+    el('walk-warmup').disabled = locked;
+    el('walk-start').disabled = locked;
+    const invite = el('club-invite');
+    if (invite) {
+        const cm = Number(invite.dataset.height);
+        invite.disabled = lockedHeight(cm);
+        invite.textContent = invite.disabled ? heightHint(cm) : 'Przyjmij wyzwanie znajomych';
+    }
+}
+
 let club=null;
 function weekendInfo() {
     const date=new Date(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new Date())+'T00:00:00Z');
@@ -5361,6 +5406,9 @@ function clubCourse() {
         title:club.type==='week'?'Puchar weekendowy · '+club.height+' cm':'Trójbój · skoki'};
 }
 function launchClub(event){
+    const cm = event.type === 'duel' ? duelHeight(event.rows) : event.height || 60;
+    if (lockedHeight(cm)) return;
+    event.riderHorse ??= horseIndex;
     const terrain=event.type==='tri' && event.phase===1;
     el(terrain?'valley-mode':'arena-mode').click();
     el('training').click();
@@ -5404,6 +5452,11 @@ function clubPanel(result){
     out.hidden=false;
 }
 function configureClub(){
+    const picker = el('club-horse');
+    horses.forEach((horse, i) => picker.add(new Option(horse.name, String(i))));
+    picker.value = String(horseIndex);
+    picker.onchange = () => el('horse-' + picker.value).click();
+    window.addEventListener('parkur:xp', () => { if (world) selection(); });
     for(const h of [60,90]){
         const info=weekendInfo(),button=el('week'+h);
         button.disabled=!info.open;
@@ -5432,6 +5485,7 @@ function configureClub(){
     el('editor-play-duel').onclick=()=>{
         const duel=parseDuel(packCourse());
         if(!duel){editorRefresh('Dodaj co najmniej jedną przeszkodę.');return;}
+        if(lockedHeight(duelHeight(duel.rows))){editorRefresh(heightHint(duelHeight(duel.rows)));return;}
         closeEditor(false);void playDuel(duel);
     };
     el('editor-share').onclick=async()=>{
@@ -5445,8 +5499,13 @@ function configureClub(){
     const duel=parseDuel(new URLSearchParams(location.search).get('wyzwanie'));
     if(duel){
         const btn=document.createElement('button');btn.className='primary';btn.textContent='Przyjmij wyzwanie · '+duel.rows.length+' przeszkód';
-        el('play').before(btn);btn.onclick=()=>playDuel(duel);
+        btn.id='club-invite';btn.dataset.height=String(duelHeight(duel.rows));
+        el('club-note').before(btn);
+        el('club-horse').closest('details').open=true;
+        el('mode-title').closest('details').open=true;
+        btn.onclick=()=>playDuel(duel);
     }
+    refreshLicences();
 }
 
 let challenge = null;
@@ -5567,6 +5626,8 @@ function selection() {
     const play = el('play');
     play.disabled = cupMode && cupHistory.length >= cupEvents.length;
     updateStartLabel();
+    el('club-horse').value=String(horseIndex);
+    refreshLicences();
     if (cupMode) updateCupBoard();
     const layout = nextLayout();
     const course = selectedCourse(layout);
@@ -5595,6 +5656,7 @@ function start(purpose = 'main') {
         return;
     }
     if (purpose === 'jump-off' && !jumpOffCourse) return;
+    if (competition && lockedHeight(contestHeight())) { toMenu(); return; }
     finishTraining();
     ridePurpose = purpose;
     nextCoachAt = 0;
@@ -5660,7 +5722,7 @@ function start(purpose = 'main') {
         baseRound = null;
         jumpOffCourse = event.jumpOff;
     }
-    ride = new Ride(club?.type === "duel" ? horses[club.horse] : club?.type === "week" ? horses[0] : horses[horseIndex], competition ? courseIndex : -1, {
+    ride = new Ride(horses[club?.riderHorse ?? horseIndex], competition ? courseIndex : -1, {
         event,
         warmup: purpose === 'warmup' || (!competition && (!club || !!challenge)),
         official: (!!club && !challenge || competition) && purpose !== 'warmup',
@@ -5882,6 +5944,10 @@ function panel(isResult) {
         if (isCup) {
             el('cup-result').textContent = 'Runda ' + (activeCupRound + 1) + ' z ' + cupEvents.length + (finish ? ' · faza I 0 pkt · faza II ' + penalties + ' pkt' : ' · ukończ obie fazy, aby odblokować dalszą rundę');
             primary.textContent = !finish ? 'Powtórz rundę' : cupHistory.length < cupEvents.length ? 'Jedź kolejną rundę' : 'Zobacz klasyfikację';
+            if (finish && cupHistory.length < cupEvents.length && lockedHeight(contestHeight())) {
+                el('cup-result').textContent += ' · ' + heightHint(contestHeight());
+                primary.textContent = 'Wróć do menu';
+            }
         } else primary.textContent = baseRound && ridePurpose === 'main' ? 'Wjedź do rozgrywki' : 'Jedź nowy układ';
         el('judge-notes').replaceChildren(...judgeReport());
         if (finish) soundscape.play('applause', penalties === 0 ? 0.64 : 0.39);
