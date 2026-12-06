@@ -1,3 +1,4 @@
+import { trailGates, trailPath, makeWoodland, hitsTrunk } from './woodland.mjs';
 
 const T = (() => {
 // Small WebGL renderer used when the Three.js package is unavailable at build time.
@@ -1720,6 +1721,7 @@ function clearanceRows(ob) {
             ];
     }
 }
+const woodlandTrees = makeWoodland(seeded(41));
 class Ride {
     readiness = 1;
     jumpConfidence = 1;
@@ -2260,6 +2262,12 @@ class Ride {
         }
         this.x = clamp(this.x + Math.sin(this.a) * this.speed * dt, -bounds.x, bounds.x);
         this.z = clamp(this.z - Math.cos(this.a) * this.speed * dt, -bounds.z, bounds.z);
+        if (this.course.trail && hitsTrunk(before.x, before.z, this.x, this.z, woodlandTrees)) {
+            this.x = before.x;
+            this.z = before.z;
+            this.speed = 0;
+            this.gait = 0;
+        }
         if (this.blocked) {
             const p = local(this, this.blocked);
             if (Math.abs(p.side) > 3.7 || p.along < -6) this.blocked = null;
@@ -4181,6 +4189,48 @@ function dressArena(parent, random) {
         ])box(parent, 0x796846, x + tie, 0.45, z, 0.035, 0.93, 0.94);
     }
 }
+function buildWoodland(scene) {
+    const random = seeded(97);
+    const size = 180;
+    const floor = document.createElement('canvas');
+    floor.width = floor.height = 1024;
+    const ctx = floor.getContext('2d');
+    ctx.scale(floor.width / size, floor.height / size);
+    ctx.translate(size / 2, size / 2);
+    ctx.fillStyle = '#56613b';
+    ctx.fillRect(-90, -90, size, size);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.beginPath();
+    trailPath.forEach(([x,z], i) => i ? ctx.lineTo(x,z) : ctx.moveTo(x,z));
+    for (const [width,color] of [[6.5,'#777344'],[4.7,'#99845d'],[3.2,'#a58c65']]) {
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+    }
+    for (let i=0; i<26000; i++) {
+        ctx.fillStyle = i % 2 ? '#3a332c42' : '#d9c79a42';
+        ctx.fillRect(random()*size-90, random()*size-90, .12+random()*.48, .12);
+    }
+    const ground = new T.Mesh(new T.PlaneGeometry(size,size),
+        new T.MeshStandardMaterial({ map: new T.CanvasTexture(floor) }));
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+    const pine = new T.CylinderGeometry(0.08,1,1,8);
+    for (const {x,z,height:h,radius:r,birch} of woodlandTrees) {
+        mesh(scene,tube,birch ? 0xbfb59b : 0x674e39,x,h*.37,z,r,h*.74,r);
+        if (birch) {
+            for (let i=0; i<3; i++) {
+                const a=random()*Math.PI*2;
+                oval(scene,i%2 ? 0x75934c : 0x648548,x+Math.cos(a)*.85,h*(.64+i*.12),z+Math.sin(a)*.85,h*.21,h*.23,h*.2);
+            }
+        } else {
+            for (let i=0; i<3; i++) {
+                const spread=h*(.26-i*.048);
+                mesh(scene,pine,i%2 ? 0x456d4d : 0x345c43,x,h*(.52+i*.17),z,spread,h*.46,spread);
+            }
+        }
+    }
+}
 function buildArena(scene) {
     const random = seeded(562);
     box(scene, 0x76935b, 0, -0.29, 0, 470, 0.45, 470).castShadow = false;
@@ -4482,9 +4532,10 @@ class World {
         this.scene.background = new T.Color(0xc5dcd5);
         this.scene.fog = new T.Fog(0xc5dcd5, 77, 220);
         lighting(this.scene);
-        const scenery = group(this.scene);
+        const scenery = this.arenaScenery = group(this.scene);
         buildArena(scenery);
         this.renderer.bakeScenery?.(scenery);
+        this.spectators = group(this.scene);
         this.crowdArms = [
             [
                 -18,
@@ -4498,7 +4549,7 @@ class World {
                 30,
                 0xb68253
             ]
-        ].map(([z, color])=>animatedSpectator(this.scene, z, color));
+        ].map(([z, color])=>animatedSpectator(this.spectators, z, color));
         this.scene.add(this.track);
     }
     portraits(canvases) {
@@ -4569,17 +4620,14 @@ class World {
             box(this.track, color, x + 2, 0.8, z, 0.16, 1.6, 0.16);
             sign(this.track, String(index + 1), x + 2, 1.8, z, 0.6, 0.45);
         });
-        if (ride.course.trail) {
-            const random = seeded(41);
-            for (let index = 0; index < 38; index++) {
-                const side = index % 2 ? 1 : -1;
-                const x = side * (29 + random() * 11);
-                const z = -45 + random() * 90;
-                box(this.track, 0x61482d, x, 1.2, z, 0.34, 2.4, 0.34);
-                oval(this.track, 0x345943, x, 3.2, z, 1.4, 2.0, 1.4);
-            }
+        if (ride.course.trail && !this.woodland) {
+            this.woodland = group(this.scene);
+            buildWoodland(this.woodland);
+            this.renderer.bakeScenery(this.woodland);
         }
-        if (ride.course.surface && ride.course.surface !== 'sand') {
+        if (this.woodland) this.woodland.visible = Boolean(ride.course.trail);
+        this.spectators.visible = this.arenaScenery.visible = !ride.course.trail;
+        if (!ride.course.trail && ride.course.surface && ride.course.surface !== 'sand') {
             const wet = ride.course.surface === 'wet';
             box(this.track, wet ? 0x9e785b : 0xaf9675, 0, -0.023, 0, 87.6, 0.052, 105.5).castShadow = false;
             if (wet) for (const [x, z] of [
@@ -5115,7 +5163,7 @@ function selectedCourse(layout) {
     return chosenFormat() === 'special' ? fitCourse(formatted, horse, surface) : formatted;
 }
 const challengeRoutes = {
-    trail: { title: 'Leśna pętla', points: [[0, 29], [-17, 15], [-25, -9], [-10, -32], [18, -29], [24, -5], [12, 21]] },
+    trail: { title: 'Leśna pętla', points: trailGates },
     pony: { title: 'Slalom pony games', points: [[0, 29], [-5, 19], [5, 9], [-5, -1], [5, -11], [-5, -21], [0, -32]] }
 };
 let challenge = null;
@@ -6153,7 +6201,7 @@ function frame(stamp) {
                 world.hoofEffect(ride, surface, true);
             }
         }
-        const standDistance = Math.hypot(ride.x - 50, Math.max(0, Math.abs(ride.z) - 26));
+        const standDistance = ride.course.trail ? Infinity : Math.hypot(ride.x - 50, Math.max(0, Math.abs(ride.z) - 26));
         soundscape.update(dt, ride.speed, ride.gait, ride.strideLength, !!ride.flight, standDistance, ride.warmup, ride.realistic, ride.course.surface);
         recordPose();
         lessonTick(dt);
