@@ -272,3 +272,10 @@ body{overflow:hidden}
 #rank-board,#rank-input-code{max-width:100%;width:100%;font-size:1rem}#rank-code{overflow-wrap:anywhere;user-select:all}.rank-pages{display:flex;gap:8px}.rank-pages button{min-height:44px}#rank-result:empty,#rank-status:empty{display:none}
 #overlay{z-index:8}
 .notice,.phone-help{pointer-events:none}
+
+.club-events {margin:.65rem 0;padding:.65rem .8rem;border:1px solid #778c7870;border-radius:.7rem}
+.club-events summary {cursor:pointer;font-weight:650}
+.club-events>div,.editor-actions {display:flex;flex-wrap:wrap;gap:.45rem}
+.club-events button,.editor-actions button {flex:1 1 8rem}
+#duel-url {width:100%;min-width:0}
+#special-mode-detail {min-height:2.5em}

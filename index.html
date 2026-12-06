@@ -23,9 +23,7 @@
     <div id="share-message" role="status"></div>
     <input id="share-link" aria-label="Link do gry do skopiowania" readonly hidden>
     <h1>Parkur <i>Sandry</i></h1>
-    <aside id="noon-release" hidden aria-label="Zapowiedź aktualizacji" style="background:#ffdc86;color:#302312;padding:12px 16px;border-radius:12px;margin:8px 0"><strong>Dziś o 12:00 · Nowości w Parkurze Sandry</strong><br>Więcej miejsca na leśną wyprawę i nowe wyzwania jeździeckie.</aside>
-    <script>(()=>{const banner=document.getElementById('noon-release'), until=Date.parse('2026-12-06T12:00:00+01:00');function sync(){banner.hidden=Date.now()>=until;}sync();if(!banner.hidden)setTimeout(sync,Math.max(0,until-Date.now())+1);document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',sync);})();</script>
-    <p class="game-version">Wersja 2.2.4 · aktualizacje online</p>
+    <p class="game-version">Wersja 2.3.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
       <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -42,10 +40,13 @@
       <div id="career-summary" class="career-summary"></div><div id="horse-welfare" class="welfare-grid" aria-live="polite"></div>
       <div class="care-actions"><button data-care="feed">Nakarm</button><button data-care="water">Napój</button><button data-care="groom">Wyczyść</button><button data-care="hooves">Kopyta</button><button data-care="tack">Osiodłaj</button></div><p id="care-message" class="mode-detail"></p>
     </div></details>
-    <details class="menu-card world-card accordion" name="parkur-menu"><summary aria-describedby="tip-4"><span class="section-icon">☀</span><span>Świat i nowe tryby</span><span class="menu-tip" id="tip-4" role="tooltip">Wybierz teren, pony games lub parkur. Ustaw pogodę i porę dnia.</span></summary><div class="accordion-body">
+    <details class="menu-card world-card accordion" name="parkur-menu"><summary aria-describedby="tip-4"><span class="section-icon">☀</span><span>Trasy i wyprawy</span><span class="menu-tip" id="tip-4" role="tooltip">Wybierz teren, pony games lub parkur. Ustaw pogodę i porę dnia.</span></summary><div class="accordion-body">
       <div class="feature-modes"><button id="trail-mode">Jazda terenowa</button><button id="valley-mode">Dolina Wisłoka</button><button id="pony-mode">Pony games</button><button id="arena-mode" aria-pressed="true">Parkur</button></div>
+      <p id="special-mode-detail" class="mode-detail"></p>
+      <label class="field" id="trail-choice" hidden>Wariant wyprawy<select id="itinerary"><option value="classic">Leśna pętla</option><option value="meadow">Przez polanę</option><option value="escort">Spacer z kucykiem</option></select></label>
+      <label id="ghost-option" hidden><input type="checkbox" id="ghost" checked> Pokaż mój rekordowy przejazd</label>
       <div class="ride-options world-options"><label>Pogoda<select id="weather"><option value="clear">Słonecznie</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option><option value="wind">Wiatr</option></select></label><label>Pora dnia<select id="daytime"><option value="day">Dzień</option><option value="sunset">Zachód słońca</option><option value="night">Wieczór przy światłach</option></select></label></div>
-      <div id="season-event" class="season-event"></div><p id="special-mode-detail" class="mode-detail">Klasyczny parkur i trening.</p>
+      <div id="season-event" class="season-event"></div>
     </div></details>
     <details class="menu-card ranking-card accordion" name="parkur-menu"><summary aria-describedby="tip-5"><span class="section-icon">♛</span><span>Ranking graczy i osiągnięcia</span><span class="menu-tip" id="tip-5" role="tooltip">Zobacz zdobyte osiągnięcia i wyniki ostatnich przejazdów.</span></summary><div class="accordion-body"><h3>Ranking graczy online</h3><label>Trasa i poziom <select id="rank-board"></select></label><button class="secondary" id="rank-refresh">Odśwież ranking</button>
       <table class="rank-table"><thead><tr><th>Miejsce</th><th>Gracz</th><th>Kary</th><th>Czas</th></tr></thead><tbody id="rank-rows"></tbody></table><p id="rank-note" role="status"></p><div class="rank-pages"><button id="rank-prev" disabled>Wstecz</button><button id="rank-next" disabled>Dalej</button></div><h3>Moje osiągnięcia</h3><div id="career-achievements"></div><ol id="ai-ranking" class="ai-ranking"></ol></div></details>
@@ -55,6 +56,9 @@
         <button id="competition" aria-pressed="false">Konkurs</button>
         <button id="cup" aria-pressed="false">Puchar</button>
       </div>
+      <details class="club-events"><summary>Wyzwania klubowe</summary><div>
+      <button class="secondary" id="week60">Weekend · 60 cm</button><button class="secondary" id="week90">Weekend · 90 cm</button>
+      <button class="secondary" id="three-phase">Trójbój jeździecki</button></div><p class="mode-detail" id="club-note"></p></details>
       <div id="courses" class="courses" hidden></div>
       <section id="cup-board" class="cup-board" aria-label="Terminarz Pucharu Sandry" hidden>
         <div class="cup-head"><h3>Puchar Sandry</h3><span id="cup-points"></span></div>
@@ -194,6 +198,7 @@
         </div>
       </div>
       <div class="editor-actions">
+        <button class="secondary" id="editor-play-duel">Jedź swoje wyzwanie</button><button class="secondary" id="editor-share">Rzucam Ci wyzwanie</button><input id="duel-url" aria-label="Link do wyzwania" readonly hidden>
         <button id="editor-save" class="primary">Zapisz układ</button>
         <button id="editor-cancel" class="secondary">Wróć</button>
       </div>
@@ -244,6 +249,8 @@
         <label id="aid-label"><input id="aids" type="checkbox" checked> Podpowiedzi treningowe</label>
       </div>
       <button id="panel-primary" class="primary"></button>
+      <button id="retry-obstacle" class="secondary" hidden>Powtórz ostatni skok</button>
+      <button id="next-phase" class="primary" hidden>Kolejna próba</button><p id="club-result" role="status" hidden></p>
       <button id="panel-retry" class="secondary">Rozpocznij od nowa</button>
       <button id="panel-menu" class="secondary">Wyjdź do menu</button>
     </section>

@@ -7,11 +7,11 @@ export const stopNames = ['Leśny dukt','Najazd na pień','Przeskocz pień','Skr
 export const riverX = z => -30 + 2*Math.sin((z-54)*0.055);
 export const inRiver = (x,z) => Math.abs(x-riverX(z)) < 3.4;
 export const atFord = z => Math.abs(z-54) <= 4;
-export const size = 230;
-export const limits = {x:97,z:98};
+export const size = 480;
+export const limits = {x:220,z:220};
 
 export function paintValley(ctx,random) {
-    ctx.fillStyle='#799450';ctx.fillRect(-115,-115,size,size);
+    ctx.fillStyle='#799450';ctx.fillRect(-size/2,-size/2,size,size);
     ctx.fillStyle='#536941';ctx.fillRect(-115,-115,86,147);
     for(let row=0;row<5;row++) {
         const z=-109+row*45;
@@ -27,7 +27,7 @@ export function paintValley(ctx,random) {
 }
 export function paintRiver(ctx) {
     ctx.beginPath();
-    for(let z=-116;z<=116;z++) z===-116?ctx.moveTo(riverX(z),z):ctx.lineTo(riverX(z),z);
+    for(let z=-240;z<=240;z++) z===-240?ctx.moveTo(riverX(z),z):ctx.lineTo(riverX(z),z);
     for(const [width,color] of [[8.4,'#887e5b'],[6.8,'#4d8891'],[3.5,'#477c87']]) {
         ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
     }

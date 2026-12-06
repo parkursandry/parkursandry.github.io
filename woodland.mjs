@@ -2,6 +2,8 @@
 export const trailGates = [[0,29],[-17,15],[-25,-9],[-10,-32],[18,-29],[24,-5],[12,21]];
 export const trailPath = [[0,41], ...trailGates, trailGates[0]];
 
+export const meadowLoop = [[0,29],[-26,15],[-48,-1],[-92,-33],[-118,-4],[-94,32],[-54,47],[-17,38],[0,29]];
+
 function projection(x, z, ax, az, bx, bz) {
     const dx = bx - ax, dz = bz - az;
     const length2 = dx * dx + dz * dz;
@@ -10,15 +12,21 @@ function projection(x, z, ax, az, bx, bz) {
 
 export function makeWoodland(random, path = trailPath, valley = false) {
     const trees = [];
-    for (let i = 0; i < 520; i++) {
-        const x = random() * 144 - 72, z = random() * 156 - 78;
+    for (let i = 0; i < 1450; i++) {
+        const inner = i < 440;
+        const x = (random() - .5) * (inner ? 144 : 476);
+        const z = (random() - .5) * (inner ? 156 : 476);
         if (valley && (x > -36 || z > 31)) continue;
         const onPath = path.slice(1).some(([bx, bz], index) => {
             const [ax, az] = path[index];
             const t = projection(x, z, ax, az, bx, bz);
             return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < 4.7;
         });
-        if (onPath || trees.some(tree => Math.hypot(x - tree.x, z - tree.z) < 4.4)) continue;
+        const onLoop = !valley && meadowLoop.slice(1).some(([bx,bz], j) => {
+            const [ax,az] = meadowLoop[j], t = projection(x,z,ax,az,bx,bz);
+            return Math.hypot(x-ax-t*(bx-ax), z-az-t*(bz-az)) < 5;
+        });
+        if (onLoop || onPath || trees.some(tree => Math.hypot(x - tree.x, z - tree.z) < 4.4)) continue;
         const height = 5 + random() * 5;
         trees.push({ x, z, height, radius: height * 0.045, birch: random() < 0.35 });
     }

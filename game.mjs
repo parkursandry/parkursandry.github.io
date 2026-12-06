@@ -1,6 +1,6 @@
 import { onlineName, beginRank, endRank } from './rank.mjs';
 import * as valley from './cross-country.mjs';
-import { trailGates, trailPath, makeWoodland, hitsTrunk } from './woodland.mjs';
+import { trailGates, trailPath, meadowLoop, makeWoodland, hitsTrunk } from './woodland.mjs';
 
 const T = (() => {
 // Small WebGL renderer used when the Three.js package is unavailable at build time.
@@ -1877,6 +1877,7 @@ class Ride {
         });
     }
     refuse(ob, reason, displaced = false, faultType = 'Odmowa skoku') {
+        this.retryObstacle=ob;
         const previousTrace = this.traces.at(-1);
         if (previousTrace?.at !== this.elapsed || previousTrace.obstacle !== ob) {
             const angle = Math.acos(clamp(Math.cos(this.a - ob.a), -1, 1));
@@ -1941,6 +1942,7 @@ class Ride {
         if (this.next !== ob) this.notice('Powtórz cały szereg od ' + this.next?.num);
     }
     pass(ob, fault, message, reported = false) {
+        this.retryObstacle=ob;
         if (ob.natural && !fault) this.clearedNatural.add(ob.natural);
         this.events.push({
             type: 'pass',
@@ -2267,7 +2269,7 @@ class Ride {
             } else this.a += steer * turnRate * dt * (this.speed > 0.15 ? 1 : 0.6);
             this.advanceRhythm(dt);
         }
-        const bounds = this.course.valley ? valley.limits : arenaLimits;
+        const bounds = this.course.trail ? valley.limits : arenaLimits;
         this.x = clamp(this.x + Math.sin(this.a) * this.speed * dt, -bounds.x, bounds.x);
         this.z = clamp(this.z - Math.cos(this.a) * this.speed * dt, -bounds.z, bounds.z);
         const deepWater = this.course.valley && valley.inRiver(this.x,this.z) && !valley.atFord(this.z);
@@ -4200,7 +4202,7 @@ function dressArena(parent, random) {
 }
 function buildWoodland(scene, countryside = false) {
     const random = seeded(97);
-    const size = countryside ? valley.size : 180;
+    const size = valley.size;
     const floor = document.createElement('canvas');
     floor.width = floor.height = 1024;
     const ctx = floor.getContext('2d');
@@ -4222,6 +4224,11 @@ function buildWoodland(scene, countryside = false) {
         ctx.fillRect(random()*size-size/2, random()*size-size/2, .12+random()*.48, .12);
     }
     if (countryside) valley.paintRiver(ctx);
+    else {
+        ctx.beginPath();
+        meadowLoop.forEach(([x,z],i)=>i ? ctx.lineTo(x,z) : ctx.moveTo(x,z));
+        ctx.strokeStyle='#93905d';ctx.lineWidth=3.4;ctx.stroke();
+    }
     const ground = new T.Mesh(new T.PlaneGeometry(size,size),
         new T.MeshStandardMaterial({ map: new T.CanvasTexture(floor) }));
     ground.rotation.x = -Math.PI / 2;
@@ -4648,6 +4655,11 @@ class World {
         this.particles = [];
         this.obstacles.clear();
         this.horse = horseModel(this.track, ride.horse, clothing);
+        this.companion = (ride.previous?.samples?.length && el('ghost').checked || challenge?.title==='Spacer z kucykiem') ? horseModel(this.track, ride.previous ? ride.horse : horses[5], clothing) : null;
+        if(this.companion) {
+            this.companion.root.visible=false;
+            if(ride.previous) sign(this.companion.root,'REKORD',0,3,0,.9,.32);
+        }
         ride.course.checkpoints?.forEach(([x, z], index) => {
             const color = ride.course.trail ? 0x7d542d : 0xe9aa48;
             box(this.track, color, x - 2, 0.8, z, 0.16, 1.6, 0.16);
@@ -4772,6 +4784,17 @@ class World {
         else this.phase += ride.speed * dt * (ride.gait === 3 ? Math.PI * 2 / ride.strideLength : (ride.gait === 1 ? 3.8 : 2.5) / ride.horse.stride);
         const strength = Math.min(1, ride.speed / 3);
         const bounce = ride.flight ? 0 : Math.cos(this.phase * 2) * strength * (ride.gait === 3 ? 0.09 : 0.04);
+        if(this.companion){
+            const escort=challenge?.title==='Spacer z kucykiem';
+            const pose=escort?[0,ride.x-2.6*Math.sin(ride.a)+1.3*Math.cos(ride.a),ride.z+2.6*Math.cos(ride.a)+1.3*Math.sin(ride.a),ride.a]:ride.ghostPose;
+            this.companion.root.visible=!!pose;
+            if(pose){this.companion.root.position.set(pose[1],pose[5] || 0,pose[2]);this.companion.root.rotation.y=-pose[3];
+                this.companion.legs.forEach((leg,i)=>{
+                    const phase=ride.elapsed*5+i*Math.PI*.5;
+                    const amplitude=escort?strength:Math.min(1,(pose[4] || 0)/3);
+                    poseGroundLeg(leg, Math.sin(phase)*.17*amplitude, Math.max(0,Math.cos(phase))*.12*amplitude,0);
+                });}
+        }
         model.root.position.set(ride.x, ride.y, ride.z);
         model.root.visible = cameraMode !== 'walk' && cameraMode !== 'rider';
         model.root.rotation.y = -ride.a;
@@ -5211,10 +5234,130 @@ const challengeRoutes = {
     trail: { title: 'Leśna pętla', points: trailGates },
     pony: { title: 'Slalom pony games', points: [[0, 29], [-5, 19], [5, 9], [-5, -1], [5, -11], [-5, -21], [0, -32]] }
 };
+let club=null;
+function weekendInfo() {
+    const date=new Date(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new Date())+'T00:00:00Z');
+    const day=date.getUTCDay();
+    date.setUTCDate(date.getUTCDate()-(day+2)%7);
+    return {open:[0,5,6].includes(day),date:date.toISOString().slice(0,10),seed:Math.floor(date.getTime()/604800000)};
+}
+function clubCourse() {
+    if(club.type==='duel'){
+        const obs=club.rows.map(([kind,x,z,a,h],i)=>({...obstacle(kind,String(i+1),x,z,a),height:h}));
+        return {...practiceCourse(obs),title:'Wyzwanie znajomych',surface:club.surface};
+    }
+    return {...makeCourse(0,club.height || 60,club.seed%8,true),surface:'sand',
+        title:club.type==='week'?'Puchar weekendowy · '+club.height+' cm':'Trójbój · skoki'};
+}
+function launchClub(event){
+    const terrain=event.type==='tri' && event.phase===1;
+    el(terrain?'valley-mode':'arena-mode').click();
+    el('training').click();
+    club=event;
+    start();
+}
+function parseDuel(token){
+    if(!token || token.length>7000) return;
+    try{
+        const [rows,surface,sim,horse]=JSON.parse(atob(token));
+        if(!Array.isArray(rows)||!rows.length||rows.length>20||!['sand','wet','indoor'].includes(surface)||
+           typeof sim!=='boolean'||!Number.isInteger(horse)||!horses[horse])return;
+        if(rows.some(r=>!Array.isArray(r)||r.length!==5||!Object.hasOwn(specs,r[0])||!r.slice(1).every(Number.isFinite)||
+            Math.abs(r[1])>=bounds.x||Math.abs(r[2])>=bounds.z||!heights.includes(r[4])))return;
+        return {type:'duel',rows,surface,sim,horse,token};
+    }catch{}
+}
+function clubPanel(result){
+    const retry=el('retry-obstacle');
+    retry.hidden=result || !ride.warmup || !!challenge || !!club || !ride.retryObstacle;
+    el('next-phase').hidden=true;
+    const out=el('club-result');
+    out.hidden=true;
+    if(!result || !club || ride.stage!=='finished')return;
+    const score={time:ride.time,faults:ride.totalPenalties};
+    if(club.type==='tri'){
+        club.scores[club.phase]=score;
+        const sum=club.scores.reduce((a,b)=>({time:a.time+b.time,faults:a.faults+b.faults}),{time:0,faults:0});
+        out.textContent='Próba '+(club.phase+1)+' z 3 · łącznie '+sum.faults+' pkt karnych · '+timeText(sum.time);
+        if(club.phase<2){el('next-phase').hidden=false;el('next-phase').textContent=club.phase===0?'Jedź w teren':'Jedź na parkur';}
+    }else{
+        const key='parkur-club-'+(club.type==='week'?club.date+'-'+club.height:club.token);
+        let best=score;
+        try{
+            const old=JSON.parse(localStorage.getItem(key));
+            if(old && (old.faults<score.faults||old.faults===score.faults&&old.time<score.time))best=old;
+            localStorage.setItem(key,JSON.stringify(best));
+        }catch{}
+        out.textContent=(club.type==='week' && score.faults===0?'Rozeta za czysty przejazd. ':'')+'Twój rekord na tej trasie · '+best.faults+' pkt · '+timeText(best.time);
+    }
+    out.hidden=false;
+}
+function configureClub(){
+    for(const h of [60,90]){
+        const info=weekendInfo(),button=el('week'+h);
+        button.disabled=!info.open;
+        button.onclick=()=>{
+            const w=weekendInfo();if(!w.open)return;
+            launchClub({type:'week',height:h,...w});
+        };
+    }
+    el('club-note').textContent='Od piątku do niedzieli wszyscy jadą ten sam parkur. W trójboju jeden koń przechodzi ujeżdżenie, teren i skoki.';
+    el('three-phase').onclick=()=>launchClub({type:'tri',phase:0,scores:[],seed:0});
+    el('next-phase').onclick=()=>{if(club?.type==='tri' && club.phase<2)launchClub({...club,phase:club.phase+1});};
+    el('retry-obstacle').onclick=()=>{
+        const ob=ride.retryObstacle;
+        if(!ob || !ride.warmup || challenge || club)return;
+        const pos=atDistance(ob,-13);
+        Object.assign(ride,{x:clamp(pos.x,-bounds.x,bounds.x),z:clamp(pos.z,-bounds.z,bounds.z),a:ob.a,gait:0,speed:0,flight:null,y:0,pitch:0,blocked:null,queuedJump:false});
+        ride.dropped.delete(ob);world.rebuild(ob);resume();
+        showNotice('Najedź prosto. '+(ob.kind==='poles'?'Utrzymaj równy kłus.':'Ustal galop przed przeszkodą.'),4);
+    };
+    const packCourse=()=>btoa(JSON.stringify([draft.map(o=>[o.kind,o.x,o.z,o.a,o.height||60]),ground(),drivingSimulation(),horseIndex]));
+    async function playDuel(duel){
+        const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(duel.token)));
+        duel.board='duel-'+Array.from(digest.slice(0,16),x=>x.toString(16).padStart(2,'0')).join('');
+        launchClub(duel);
+    }
+    el('editor-play-duel').onclick=()=>{
+        const duel=parseDuel(packCourse());
+        if(!duel){editorRefresh('Dodaj co najmniej jedną przeszkodę.');return;}
+        closeEditor(false);void playDuel(duel);
+    };
+    el('editor-share').onclick=async()=>{
+        if(!draft.length){editorRefresh('Dodaj co najmniej jedną przeszkodę.');return;}
+        const token=packCourse();
+        const url=new URL('https://parkursandry.github.io/');url.searchParams.set('wyzwanie',token);
+        const input=el('duel-url');input.hidden=false;input.value=url.href;input.select();
+        try{if(navigator.share)await navigator.share({title:'Wyzwanie w Parkurze Sandry',url:url.href});else await navigator.clipboard.writeText(url.href);}
+        catch{}editorRefresh('Link do Twojej trasy jest gotowy.');
+    };
+    const duel=parseDuel(new URLSearchParams(location.search).get('wyzwanie'));
+    if(duel){
+        const btn=document.createElement('button');btn.className='primary';btn.textContent='Przyjmij wyzwanie · '+duel.rows.length+' przeszkód';
+        el('play').before(btn);btn.onclick=()=>playDuel(duel);
+    }
+}
+
 let challenge = null;
 function challengeTick(dt) {
     if (!challenge || ride.over) return;
     ride.time += dt;
+    if (ride.course.trail && Math.max(Math.abs(ride.x),Math.abs(ride.z))>210 && !ride.edgeWarned) {
+        showNotice('Skraj lasu. Zawróć w stronę strzałki.',4);ride.edgeWarned=true;
+    }
+    if (Math.max(Math.abs(ride.x),Math.abs(ride.z))<198) ride.edgeWarned=false;
+    if (ride.samples && (!ride.samples.length || ride.time-ride.samples.at(-1)[0]>=.5) && ride.samples.length<14400)
+        ride.samples.push([+ride.time.toFixed(2),+ride.x.toFixed(2),+ride.z.toFixed(2),+ride.a.toFixed(2),+ride.speed.toFixed(2),+ride.y.toFixed(2)]);
+    if (ride.previous?.samples?.length && el('ghost').checked) {
+        const samples=ride.previous.samples;
+        let i=ride.ghostIndex || 0;
+        while(i+1<samples.length && samples[i+1][0]<=ride.time)i++;
+        ride.ghostIndex=i;
+        const a=samples[i], b=samples[i+1] || a;
+        const t=clamp((ride.time-a[0])/(b[0]-a[0] || 1),0,1), yaw=b[3]-a[3];
+        ride.ghostPose=ride.time<=ride.previous.time?[ride.time,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,
+            a[3]+Math.atan2(Math.sin(yaw),Math.cos(yaw))*t,a[4],(a[5] || 0)+((b[5] || 0)-(a[5] || 0))*t]:null;
+    }
     const [x, z] = challenge.points[challenge.index];
     if (Math.hypot(ride.x - x, ride.z - z) > 2.8) return;
     if (ride.course.valley) {
@@ -5224,9 +5367,30 @@ function challengeTick(dt) {
             return;
         }
     }
+    if (club?.type==='tri' && club.phase===0) {
+        const target=challenge.index===challenge.points.length-1?0:1;
+        if (ride.gait!==target || (!target && ride.speed>.15)) {
+            if(ride.gait>target+1 && challenge.faultAt!==challenge.index){
+                ride.penalties+=1;challenge.faultAt=challenge.index;
+                showNotice('Za szybki chód · 1 pkt karny');
+            }
+            return;
+        }
+    }
+    if (ride.course.valley && challenge.index===5 && !club && ride.gait>2){if(hintTime<=0)showNotice('Przejazd przez bród. Zwolnij do kłusa lub stępa.');return;}
+    if (challenge.title==='Spacer z kucykiem' && ride.gait>1) return;
+    let split='';
+    if(ride.splits){
+        const old=ride.previous?.splits?.[challenge.index];
+        if(Number.isFinite(old)) split=' · '+(ride.time>=old?'+':'−')+Math.abs(ride.time-old).toFixed(1)+' s';
+        ride.splits.push(ride.time);
+        if(challenge.index===5) window.dispatchEvent(new CustomEvent('parkur:ford',{detail:{horse:ride.horse.name}}));
+    }
+    if(ride.course.valley && challenge.index===4 && !club)
+        split+=ride.fords?' · Koń pamięta ten bród.':(ride.temperament==='energiczny'?' · Koń przyspiesza na widok wody. Skróć tempo.':ride.temperament==='odważny'?' · Koń pewnie podchodzi do wody.':' · Pierwszy bród. Poprowadź konia spokojnie.');
     challenge.index++;
     if (challenge.index === challenge.points.length) ride.stage = 'finished';
-    else showNotice('Punkt ' + challenge.index + ' z ' + challenge.points.length + ' zaliczony');
+    else showNotice('Punkt ' + challenge.index + ' z ' + challenge.points.length + ' zaliczony'+split);
 }
 function showGuides() {
     return routeToggle.checked && (!ride.realistic || ride.warmup);
@@ -5284,9 +5448,12 @@ function start(purpose = 'main') {
     ridePurpose = purpose;
     nextCoachAt = 0;
     const mode = ['valley','trail', 'pony'].find(id => el(id + '-mode').getAttribute('aria-pressed') === 'true');
-    const route = mode && purpose === 'main' && !competition ? challengeRoutes[mode] : null;
+    let route = mode && purpose === 'main' && !competition ? challengeRoutes[mode] : null;
+    if (mode==='trail' && route && el('itinerary').value!=='classic')
+        route={title:el('itinerary').value==='escort'?'Spacer z kucykiem':'Przez polanę',points:meadowLoop};
+    if (club?.type==='tri' && club.phase===0) route={title:'Trójbój · ujeżdżenie',points:[[0,23],[8,14],[0,6],[-8,14],[0,23],[0,12]]};
     challenge = route ? { ...route, index: 0 } : null;
-    activeLesson = !competition && !challenge ? lessonIndex() : -1;
+    activeLesson = !club && !competition && !challenge ? lessonIndex() : -1;
     lessonProgress = [
         0,
         0
@@ -5324,8 +5491,9 @@ function start(purpose = 'main') {
         } catch  {}
     }
     activeCupRound = cupMode && purpose === 'main' ? cupHistory.length : -1;
-    const event = challenge ? { ...practiceCourse([]), title: challenge.title, start: gate(0, 35), checkpoints: challenge.points, trail: mode === 'trail', surface: ground() } :
+    const event = club && !challenge ? {} : challenge ? { ...practiceCourse([]), title: challenge.title, start: gate(0, 35), checkpoints: challenge.points, trail: mode === 'trail', surface: ground() } :
         purpose === 'warmup' ? warmupCourse(horses[horseIndex], ground()) : purpose === 'jump-off' ? jumpOffCourse : selectedCourse(layouts[courseIndex]);
+    if (club && !challenge) Object.assign(event,clubCourse());
     if (challenge && mode === 'valley') {
         event.trail = event.valley = true;
         const [[x,z],[nx,nz]] = valley.route;
@@ -5336,21 +5504,28 @@ function start(purpose = 'main') {
         baseRound = null;
         jumpOffCourse = event.jumpOff;
     }
-    ride = new Ride(horses[horseIndex], competition ? courseIndex : -1, {
+    ride = new Ride(club?.type === "duel" ? horses[club.horse] : club?.type === "week" ? horses[0] : horses[horseIndex], competition ? courseIndex : -1, {
         event,
-        warmup: purpose === 'warmup' || !competition,
-        official: competition && purpose !== 'warmup',
-        realistic: drivingSimulation() || activeLesson >= 0
+        warmup: purpose === 'warmup' || (!competition && (!club || !!challenge)),
+        official: (!!club && !challenge || competition) && purpose !== 'warmup',
+        realistic: club ? (club.sim ?? true) : drivingSimulation() || activeLesson >= 0
     });
     const format = activeCupRound >= 0 ? 'cup' : purpose === 'jump-off' ? 'final' : chosenFormat();
     const track = challenge ? mode : competition && purpose !== 'warmup'
         ? ['arena',activeCupRound >= 0 ? activeCupRound : format === 'special' ? 0 : courseIndex,
            event.obstacles.find(ob=>ob.height)?.height || height,event.layout ?? 0,format].join('-') : null;
-    ride.rankRun = beginRank(track && [track,ride.realistic?'sim':'assist',event.surface||ground()].join(':'));
+    const rankedTrack=club?.type==='duel'?club.board:club?.type==='week'?'week-'+club.date+'-'+club.height:
+        !club && !(mode==='trail' && el('itinerary').value!=='classic') && track;
+    ride.rankRun=beginRank(rankedTrack && [rankedTrack,ride.realistic?'sim':'assist',event.surface||ground()].join(':'));
     const preparation = { horse: ride.horse.name, readiness: 1, jumpConfidence: 1 };
     window.dispatchEvent(new CustomEvent('parkur:start', { detail: preparation }));
-    ride.readiness = preparation.readiness;
-    ride.jumpConfidence = preparation.jumpConfidence;
+    ride.readiness = club ? 1 : preparation.readiness;
+    ride.jumpConfidence = club ? 1 : preparation.jumpConfidence;
+    if (ride.course.valley && !club) {
+        ride.ghostKey='parkur-valley-best-'+horseIndex+'-'+ride.realistic+'-'+event.surface;
+        try { ride.previous=JSON.parse(localStorage.getItem(ride.ghostKey)); } catch {}
+        ride.samples=[];ride.splits=[];ride.fords=preparation.fords || 0;ride.temperament=preparation.temperament;
+    }
     recordPose(true);
     document.querySelectorAll('.contest-only').forEach((cell)=>{
         cell.hidden = ride.warmup && !challenge;
@@ -5402,7 +5577,7 @@ function updateHud() {
     el('time').classList.toggle('over-time', ride.timeFaults > 0);
     write('penalty', ride.totalPenalties + ' pkt');
     if (challenge) {
-        write('next', Math.min(challenge.index + 1, challenge.points.length) + ' / ' + challenge.points.length + ' · ' + (ride.course.valley ? valley.stopNames[Math.min(challenge.index,challenge.points.length-1)] : 'punkt trasy'));
+        write('next', Math.min(challenge.index + 1, challenge.points.length) + ' / ' + challenge.points.length + ' · ' + (ride.course.valley ? valley.stopNames[Math.min(challenge.index,challenge.points.length-1)] : challenge.title==='Spacer z kucykiem'?'prowadź stępem':club?.type==='tri' && club.phase===0?(challenge.index===5?'zatrzymanie':'koło stępem'):'punkt trasy'));
         write('clock-label', 'CZAS');
     }
     el('balance').hidden = !ride.realistic || ride.gait < 2;
@@ -5411,15 +5586,17 @@ function updateHud() {
 function updateMap() {
     const wrap = el('ride-map-wrap');
     wrap.hidden = view !== 'ride' || !showMap;
-    if (!wrap.hidden && ride.course.valley) {
-        const ctx=map.getContext('2d'), scale=Math.min(map.width,map.height)/205;
+    if (!wrap.hidden && ride.course.trail) {
+        const span=Math.max(110,Math.abs(ride.x)+12,Math.abs(ride.z)+12, ...(challenge?.points || []).flat().map(n=>Math.abs(n)+10));
+        const ctx=map.getContext('2d'), scale=Math.min(map.width,map.height)/(2*span);
         ctx.save();ctx.fillStyle='#596f48';ctx.fillRect(0,0,map.width,map.height);
         ctx.translate(map.width/2,map.height/2);ctx.scale(scale,scale);
-        valley.paintRiver(ctx);ctx.beginPath();
-        valley.route.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
+        if(ride.course.valley) valley.paintRiver(ctx);ctx.beginPath();
+        (ride.course.valley ? valley.route : challenge?.points || trailPath).forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
         ctx.strokeStyle='#e8c783';ctx.lineWidth=2;ctx.stroke();
         const dot=(x,z,color)=>{ctx.beginPath();ctx.arc(x,z,3,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();};
         if(challenge && !ride.over) dot(...challenge.points[challenge.index],'#ffce3d');
+        if (ride.ghostPose) dot(ride.ghostPose[1],ride.ghostPose[2],'#8cedff');
         dot(ride.x,ride.z,'white');ctx.restore();return;
     }
     if (!wrap.hidden) drawMap(map, ride.course, {
@@ -5435,6 +5612,7 @@ el('ride-exit').onclick = () => {
     else if(view === 'replay') {closeReplay();toMenu();}
 };
 function toMenu() {
+    club = null;
     challenge = null;
     ridePurpose = 'main';
     el('walk-panel').hidden = true;
@@ -5482,6 +5660,9 @@ function panel(isResult) {
     if (isResult) {
         const finish = ride.stage === 'finished';
         const time = ride.time, penalties = ride.totalPenalties;
+        if(finish && !club && ride.samples?.length && (!ride.previous || time<ride.previous.time)){
+            try{localStorage.setItem(ride.ghostKey,JSON.stringify({time,samples:ride.samples,splits:ride.splits}));}catch{}
+        }
         if (finish) endRank(ride.rankRun,time,penalties);
         window.dispatchEvent(new CustomEvent('parkur:finish',{detail:{horse:ride.horse.name,finished:finish,time,penalties,competition:!ride.warmup,course:ride.course.title,height:ride.course.obstacles[0]?.height||height}}));
         recordPose(true);
@@ -5490,7 +5671,7 @@ function panel(isResult) {
             penalties
         };
         const key = resultKey(ride.course.layout ?? 0), previous = records[key];
-        const best = !challenge && !isCup && finish && (!previous || penalties < previous.penalties || penalties === previous.penalties && time < previous.time);
+        const best = !club && !challenge && !isCup && finish && (!previous || penalties < previous.penalties || penalties === previous.penalties && time < previous.time);
         const cupScore = {
             time,
             penalties
@@ -5512,7 +5693,7 @@ function panel(isResult) {
         el('result-player').textContent = activePlayerName + ' · ' + ride.horse.name;
         el('panel-title').textContent = finish ? 'Parkur ukończony' : ride.stage === 'not-qualified' ? 'Bez awansu do fazy II' : 'Eliminacja';
         el('panel-detail').textContent = finish ? (isCup ? cupEvents[activeCupRound].height : ride.course.obstacles[0]?.height ?? height) + ' cm' : ride.stage === 'not-qualified' ? 'Punkty karne w pierwszej fazie kończą przejazd na pierwszej mecie.' : ride.lastFault + '.';
-        el('result-time').textContent = timeText(time) + ' / ' + timeText(ride.allowed);
+        el('result-time').textContent = timeText(time) + (ride.allowed ? ' / ' + timeText(ride.allowed) : '');
         el('result-penalty').textContent = penalties + ' pkt' + (ride.timeFaults ? ' · ' + ride.timeFaults + ' za czas' : '');
         if (challenge) {
             el('panel-title').textContent = 'Trasa ukończona';
@@ -5535,6 +5716,7 @@ function panel(isResult) {
         el('panel-detail').textContent = touchDevice ? 'Przytrzymaj strzałkę, żeby skręcać. Drugim kciukiem zmień chód i naciśnij Skok.' : 'W / S lub ↑ / ↓ — chód · A / D lub ← / → — skręt · Q / E — tempo · spacja — skok · C — kamera · M — mapa';
         primary.textContent = 'Wróć do jazdy';
     }
+    clubPanel(isResult);
     primary.focus({
         preventScroll: true
     });
@@ -6320,6 +6502,7 @@ function frame(stamp) {
     requestAnimationFrame(frame);
 }
 init();
+configureClub();
 
 
 if ('serviceWorker' in navigator) {

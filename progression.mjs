@@ -30,10 +30,12 @@ function mode(value) {
     const descriptions = {
         arena: 'Klasyczny parkur, lekcje i zawody.',
         valley: 'Jedź gruntową drogą przez las i łąki, przejedź przez bród i przeskocz powalony pień oraz rów.',
-        trail: 'Leśna pętla. Przejedź przez ponumerowane bramki po kolei.',
+        trail: 'Między bramkami możesz zjechać w las. Strzałka prowadzi z powrotem na szlak.',
         pony: 'Slalom na czas. Przejedź między słupkami każdej bramki po kolei.'
     };
     $('special-mode-detail').textContent = descriptions[value];
+    $('trail-choice').hidden = value !== 'trail';
+    $('ghost-option').hidden = value !== 'valley';
     if (value !== 'arena') $('training').click();
     if (value === 'pony') $('horse-5')?.click();
     save();
@@ -54,6 +56,8 @@ window.addEventListener('parkur:start', ({ detail }) => {
     if (!horse) return;
     const energy = (horse.hunger + horse.thirst + horse.fitness) / 300;
     const preparation = (horse.trust + horse.skill + horse.hooves + horse.grooming) / 400;
+    detail.fords=horse.fords || 0;
+    detail.temperament=horse.temperament;
     detail.readiness = 0.92 + energy * 0.10;
     detail.jumpConfidence = 0.92 + preparation * 0.16 + (horse.tacked ? 0.03 : 0);
     horse.hunger = clamp(horse.hunger - 2);
@@ -62,3 +66,8 @@ window.addEventListener('parkur:start', ({ detail }) => {
 });
 window.addEventListener('parkur:finish',e=>{const d=e.detail,h=horse(),care=(h.hunger+h.thirst+h.grooming+h.hooves)/400;const clean=d.finished&&d.penalties===0;let xp=Math.round((d.finished?35:12)+(clean?30:0)+(d.competition?25:0));xp=Math.round(xp*season().bonus*care);state.xp+=xp;state.coins+=Math.max(5,Math.round(xp/4));state.rides++;h.trust=clamp(h.trust+(d.finished?3:1));h.fitness=clamp(h.fitness+2);h.skill=clamp(h.skill+(clean?2:1));h.hunger=clamp(h.hunger-5);h.thirst=clamp(h.thirst-7);if(clean&&d.competition){state.wins++;const medal=d.height>=120?'🏆 Grand Prix':d.height>=90?'🥇 Złoto':'🥈 Rozeta';if(!state.medals.includes(medal))state.medals.push(medal)}state.history.push({horse:d.horse,time:d.time,penalties:d.penalties,course:d.course,at:Date.now()});state.history=state.history.slice(-20);render()});
 render();
+
+window.addEventListener('parkur:ford',({detail})=>{
+    const h=state.horses[detail.horse];
+    if(h){h.fords=(h.fords || 0)+1;save();}
+});

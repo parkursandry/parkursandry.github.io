@@ -54,7 +54,7 @@ function label(board) {
     const [,idx,height,layout,format]=route.split('-');
     const kind=route.slice(('arena-'+idx+'-'+height+'-'+layout+'-').length);
     const cup=['Otwarcie sezonu','Puchar Stajni','Memoriał Podków','Próba Galopu','Półfinał Pucharu','Finał Pucharu Sandry'];
-    const name=routeNames[route] || ((format==='cup'?cup[idx]:['Pierwsze skoki','Rytm i zakręty','Wielki parkur'][idx])||'Konkurs')+' · '+height+' cm · układ '+(+layout+1)+' · '+({cup:'puchar',final:'rozgrywka',special:'dwie fazy','jump-off':'kwalifikacje',standard:'konkurs'}[kind]||'konkurs');
+    const name=route.startsWith("week-")?"Weekend "+route.slice(5,15)+" · "+route.split("-").at(-1)+" cm":route.startsWith("duel-")?"Wyzwanie znajomych · "+route.slice(5,11):routeNames[route] || ((format==='cup'?cup[idx]:['Pierwsze skoki','Rytm i zakręty','Wielki parkur'][idx])||'Konkurs')+' · '+height+' cm · układ '+(+layout+1)+' · '+({cup:'puchar',final:'rozgrywka',special:'dwie fazy','jump-off':'kwalifikacje',standard:'konkurs'}[kind]||'konkurs');
     return name+' · '+(style==='sim'?'symulacja':'asysta')+' · '+({sand:'piasek',wet:'mokre',indoor:'hala'}[surface]);
 }
 const seconds=ms=>(ms/1000).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' s';
