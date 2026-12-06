@@ -6083,13 +6083,31 @@ init();
 
 
 if ('serviceWorker' in navigator) {
- const badge=document.createElement('button'); badge.textContent='Aktualizacja gotowa — uruchom ponownie'; badge.hidden=true; badge.style.cssText='position:fixed;bottom:12px;right:12px;z-index:9999;background:#e5c27d;color:#152c24;padding:12px;border:0;border-radius:8px'; document.body.append(badge);
- navigator.serviceWorker.register('./sw.js').then(reg=>{
- const show=()=>{if(reg.waiting && navigator.serviceWorker.controller) badge.hidden=view!=='menu' && view!=='result';};
- reg.addEventListener('updatefound',()=>{const w=reg.installing; w?.addEventListener('statechange',show);});
- setInterval(show,1000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
- badge.onclick=()=>{if(view==='menu'||view==='result')reg.waiting?.postMessage('activate');};
- let controlled=!!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled)location.reload(); controlled=true;});
- reg.update().catch(()=>{});
- }).catch(console.warn);
+    const workers = navigator.serviceWorker;
+    const safeToReload = () => view === 'menu' || view === 'result';
+    let controller = workers.controller;
+    let reloadPending = false;
+    workers.addEventListener('controllerchange', () => {
+        reloadPending ||= Boolean(controller && workers.controller !== controller);
+        controller = workers.controller;
+    });
+    workers.register('./sw.js', { updateViaCache: 'none' }).then(registration => {
+        const applyUpdate = () => {
+            if (!safeToReload()) return;
+            if (reloadPending) {
+                reloadPending = false;
+                location.reload();
+                return;
+            }
+            if (workers.controller) registration.waiting?.postMessage('activate');
+        };
+        const checkForUpdate = () => {
+            if (!document.hidden) registration.update().catch(() => {});
+        };
+        setInterval(applyUpdate, 500);
+        setInterval(checkForUpdate, 60_000);
+        document.addEventListener('visibilitychange', checkForUpdate);
+        applyUpdate();
+        checkForUpdate();
+    }).catch(console.warn);
 }
