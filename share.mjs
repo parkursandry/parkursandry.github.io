@@ -1,7 +1,7 @@
 const shareButton = document.querySelector('#share-game');
 const message = document.querySelector('#share-message');
 const link = document.querySelector('#share-link');
-const url = new URL('./', window.location.href).href;
+const url = 'https://parkursandry.github.io/';
 
 shareButton.addEventListener('click', async () => {
     message.textContent = '';
