@@ -3952,7 +3952,7 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     oval(rider, 0xd8a987, 0, 0.82, -0.055, 0.128, 0.155, 0.13);
     if(festive){
 oval(rider,0xfff6e5,0,.91,-.067,.16,.045,.16);
-const hat=new T.Mesh(new T.ConeGeometry(.145,.28,24),new T.MeshStandardMaterial({color:0xb51d29,roughness:.85}));hat.position.set(.035,1.055,-.055);hat.rotation.z=-.28;rider.add(hat);
+const hat=new T.Mesh(new T.CylinderGeometry(0,.145,.28,24),new T.MeshStandardMaterial({color:0xb51d29,roughness:.85}));hat.position.set(.035,1.055,-.055);hat.rotation.z=-.28;rider.add(hat);
 oval(rider,0xfff6e5,.074,1.19,-.055,.055,.055,.055);oval(rider,0xfff6e5,0,.73,-.155,.10,.105,.055);
 oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.075,.065,.022);
 }else{oval(rider,0x222b30,0,.91,-.067,.15,.12,.15);oval(rider,0x222b30,0,.88,-.164,.128,.029,.142);}
@@ -4656,6 +4656,8 @@ class World {
             this.camera.aspect = width / height;
             this.camera.updateProjectionMatrix();
         }
+        this.camera.aspect = width / Math.max(1,height);
+        this.camera.updateProjectionMatrix();
         if (ride.realistic) this.phase = ride.rhythm * Math.PI * 2;
         else this.phase += ride.speed * dt * (ride.gait === 3 ? Math.PI * 2 / ride.strideLength : (ride.gait === 1 ? 3.8 : 2.5) / ride.horse.stride);
         const strength = Math.min(1, ride.speed / 3);
@@ -4759,9 +4761,9 @@ class World {
         });
         const sin = Math.sin(ride.a), cos = Math.cos(ride.a);
         const narrow = width < height;
-        const distance = (wide ? 10.8 : 6.7) + (narrow ? 2 : 0);
-        const cameraPosition = v(ride.x - sin * distance, (wide ? 8.7 : 4.35) + ride.y * 0.37, ride.z + cos * distance);
-        const cameraTarget = v(ride.x + sin * (wide ? 6.7 : 6), wide ? 0.7 : 1.5 + ride.y * 0.22, ride.z - cos * (wide ? 6.7 : 6));
+        const distance = (wide ? 12 : 8.5) + (narrow ? 3 : 0);
+        const cameraPosition = v(ride.x - sin * distance, (wide ? 7.8 : 4.8) + ride.y * 0.85, ride.z + cos * distance);
+        const cameraTarget = v(ride.x + sin * (wide ? 3.5 : 2.7), 1.5 + ride.y * 0.65, ride.z - cos * (wide ? 3.5 : 2.7));
         if (cameraMode === 'walk') {
             cameraPosition.set(ride.x, 1.67 + Math.sin(ride.elapsed * 9) * (ride.speed > 0 ? 0.025 : 0), ride.z);
             cameraTarget.set(ride.x + sin * 12, 1.55, ride.z - cos * 12);
@@ -4774,7 +4776,7 @@ class World {
             }
         }
         const blend = snap ? 1 : 1 - Math.exp(-dt * 8);
-        if (snap && ride.warmup && !aids && cameraMode === 'ride') cameraPosition.x -= 5;
+
         if (this.takeoff) {
             const ob = ride.next;
             this.takeoff.visible = Boolean(aids && ride.warmup && ob && ob.kind !== 'poles' && local(ride, ob).along < 0);
@@ -5184,6 +5186,7 @@ function start(purpose = 'main') {
         cell.hidden = ride.warmup;
     });
     world.setRide(ride, selectedEquipment());
+    world.draw(ride, 0, wide, true, aidToggle.checked, showGuides());
     updateHud();
     updateMap();
     if (ride.warmup && aidToggle.checked) showNotice(touchDevice ? 'Chód + rusza konia · Skok daje sygnał do wybicia' : 'W lub ↑ zmienia chód · spacja rozpoczyna skok', 4);
