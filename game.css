@@ -279,3 +279,5 @@ body{overflow:hidden}
 .club-events button,.editor-actions button {flex:1 1 8rem}
 #duel-url {width:100%;min-width:0}
 #special-mode-detail {min-height:2.5em}
+
+.ranking-card select{max-width:100%;min-width:0}.ranking-card summary{cursor:pointer}.league-rules,#rank-mine{margin:.6rem 0}.rank-table details ul,#rank-mine ul{padding-left:1.2rem;white-space:normal;overflow-wrap:anywhere}.rank-table details li{margin:.35rem 0}

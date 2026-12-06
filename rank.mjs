@@ -66,31 +66,75 @@ function place(data) {
     if(a) msg+=a.faults===m.faults?' Do miejsca wyżej brakuje '+seconds(m.ms-a.ms)+'.':' Zawodnik wyżej ma o '+(m.faults-a.faults)+' pkt karnych mniej.';
     return msg;
 }
-async function refresh(list=false) {
-    const n=++requestNumber, sel=$('rank-board');
-    try {
-        if(list) {
-            const {boards}=await api('/boards');if(n!==requestNumber)return;
-            const choice=sel.value||recent;
-            sel.replaceChildren(...[...new Set([choice,recent,valleyBoard+':sim:sand','valley:sim:sand','trail:sim:sand','pony:sim:sand','arena-0-60-0-standard:sim:sand',...boards])].map(b=>new Option(label(b),b)));
-            sel.value=choice;
-        }
-        const data=await api('/table?board='+encodeURIComponent(sel.value)+'&page='+page);
-        if(n!==requestNumber)return;
-        $('rank-rows').replaceChildren(...data.rows.map(r=>{
-            const tr=document.createElement('tr');
-            for(const val of [r.place,r.name,r.faults,seconds(r.ms)]){const cell=document.createElement('td');cell.textContent=val;tr.append(cell);}
-            return tr;
-        }));
-        $('rank-note').textContent=data.total?(place(data)||'Liczba graczy: '+data.total):'Jeszcze nikt nie ukończył tej trasy w tej kategorii.';
-        $('rank-prev').disabled=page===0;$('rank-next').disabled=(page+1)*25>=data.total;
-    } catch(e){if(n===requestNumber){$('rank-rows').replaceChildren();$('rank-note').textContent=errorText(e);}}
+const venueNames={valley:'Dolina Wisłoka',trail:'Leśna pętla',pony:'Pony games',arena:'Parkur',week:'Puchar weekendowy',duel:'Wyzwania znajomych'};
+function venueOf(board){
+    const route=board.split(':')[0];
+    return route===valleyBoard?'valley':route.split('-')[0];
 }
-$('rank-board').onchange=()=>{page=0;refresh();};
+const venues=$('rank-venue'),boards=$('rank-board');
+venues.replaceChildren(new Option('Ranking ogólny','all'),...Object.entries(venueNames).map(([id,name])=>new Option(name,id)));
+let known=[];
+function setBoards(){
+    const previous=boards.value,venue=venues.value;
+    const available=[...new Set([recent,valleyBoard+':sim:sand','valley:sim:sand','trail:sim:sand','pony:sim:sand','arena-0-60-0-standard:sim:sand',...known])].filter(b=>venueOf(b)===venue);
+    $('rank-variant').hidden=venue==='all';
+    boards.replaceChildren(new Option('Wszystkie warianty · punkty',''),...available.map(b=>new Option(label(b),b)));
+    if(available.includes(previous))boards.value=previous;
+}
+function scoreDetails(row){
+    const detail=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent=row.name;detail.append(summary);
+    const list=document.createElement('ul');
+    for(const p of row.parts){
+        const item=document.createElement('li');
+        item.textContent=label(p.board)+' · '+p.points+' pkt';
+        list.append(item);
+    }
+    detail.append(list);return detail;
+}
+async function refresh(list=false){
+    const n=++requestNumber,venue=venues.value;
+    const note=$('rank-note'),body=$('rank-rows'),head=$('rank-columns');
+    const ranked=()=>venue==='all'||!boards.value;
+    const heading=()=>{
+        head.replaceChildren(...(ranked()?['Miejsce','Gracz i jego wyniki','Punkty']:['Miejsce','Gracz','Kary','Czas']).map(name=>{
+            const h=document.createElement('th');h.textContent=name;return h;
+        }));
+    };
+    body.replaceChildren();$('rank-mine').replaceChildren();note.textContent='Pobieranie wyników…';heading();
+    $('rank-prev').disabled=$('rank-next').disabled=true;
+    try{
+        if(list && venue!=='all'){
+            const result=await api('/boards');if(n!==requestNumber)return;
+            known=result.boards;setBoards();heading();
+        }
+        const aggregate=ranked();
+        const data=await api(aggregate?'/league?venue='+venue+'&page='+page:'/table?board='+encodeURIComponent(boards.value)+'&page='+page);
+        if(n!==requestNumber)return;
+        for(const r of data.rows){
+            const tr=document.createElement('tr');
+            for(const value of aggregate?[r.place,scoreDetails(r),r.points]:[r.place,r.name,r.faults,seconds(r.ms)]){
+                const td=document.createElement('td');td.append(value instanceof Node?value:document.createTextNode(String(value)));tr.append(td);
+            }
+            body.append(tr);
+        }
+        note.textContent=!data.total?'Jeszcze nikt nie ukończył przejazdu w tej klasyfikacji.':aggregate?
+            (data.mine?'Twoje miejsce: '+data.mine.place+' z '+data.total+' · '+data.mine.points+' pkt. ':'')+'Dotknij pseudonimu, żeby zobaczyć źródła punktów.':
+            (place(data)||'Liczba graczy: '+data.total);
+        if(aggregate && data.mine){
+            const mine=scoreDetails(data.mine);mine.firstChild.textContent='Moje punkty · '+data.mine.points;
+            $('rank-mine').append(mine);
+        }
+        $('rank-prev').disabled=page===0;$('rank-next').disabled=(page+1)*25>=data.total;
+    }catch(e){if(n===requestNumber){note.textContent=errorText(e);$('rank-prev').disabled=page===0;}}
+}
+venues.onchange=()=>{page=0;setBoards();refresh(true);};
+boards.onchange=()=>{page=0;refresh();};
 $('rank-refresh').onclick=()=>refresh(true);
 $('rank-prev').onclick=()=>{if(page){page--;refresh();}};
 $('rank-next').onclick=()=>{page++;refresh();};
 document.querySelector('.ranking-card').addEventListener('toggle',e=>{if(e.target.open){page=0;refresh(true);}});
+setBoards();
 let activeRun;
 export function beginRank(board) {
     activeRun=null;
