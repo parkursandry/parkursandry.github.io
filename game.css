@@ -240,3 +240,13 @@ body{overflow:hidden}
 .world-options{margin-top:10px!important}.season-event{padding:10px;border-left:3px solid var(--gold);background:#ffffff09;border-radius:6px;font-size:.82rem}.ai-ranking{padding-left:25px;margin:0}.ai-ranking li{padding:5px;border-bottom:1px solid var(--line)}.ai-ranking .player{color:#f2d394;font-weight:700}
 .weather-rain #arena{filter:saturate(.75) brightness(.76) contrast(1.08)}.weather-fog #arena{filter:saturate(.55) brightness(1.06) contrast(.72)}.weather-snow #arena{filter:saturate(.5) brightness(1.18)}.weather-wind #arena{filter:saturate(.9)}.daytime-sunset #arena{filter:sepia(.25) saturate(1.25) brightness(.88)}.daytime-night #arena{filter:brightness(.47) saturate(.72) contrast(1.16)}
 @media(max-width:560px){.career-summary{grid-template-columns:1fr 1fr}.welfare-grid{grid-template-columns:1fr 1fr}.care-actions button{min-width:72px}}
+
+#share-game{margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:4px 9px;border:1px solid #e5c27d66;border-radius:10px;background:#203d31;color:#f5e8d0;font:600 .78rem system-ui;cursor:pointer}
+#share-message:not(:empty),#share-link:not([hidden]){position:relative;margin:6px 0;color:var(--gold);font-size:.85rem}
+#share-link:not([hidden]){width:100%;background:#203d31}
+.accordion>summary{flex-wrap:wrap}
+.accordion>summary:after{order:1}
+.menu-tip{display:none;order:2;flex-basis:100%;background:#142c23;color:#f5e8d0;border-left:2px solid #e5c27d;padding:6px 10px;border-radius:4px;font:400 .82rem/1.4 system-ui}
+.accordion>summary:focus-visible .menu-tip{display:block}
+@media(hover:hover){.accordion>summary:hover .menu-tip{display:block}}
+@media(any-pointer:coarse){.accordion[open]>summary .menu-tip{display:block}}
