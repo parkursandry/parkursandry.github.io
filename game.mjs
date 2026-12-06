@@ -1,3 +1,4 @@
+import * as valley from './cross-country.mjs';
 import { trailGates, trailPath, makeWoodland, hitsTrunk } from './woodland.mjs';
 
 const T = (() => {
@@ -1722,7 +1723,10 @@ function clearanceRows(ob) {
     }
 }
 const woodlandTrees = makeWoodland(seeded(41));
+const valleyTrees = makeWoodland(seeded(19), valley.clearPath, true);
+function inShallows(point) { return valley.inRiver(point.x, point.z) && valley.atFord(point.z); }
 class Ride {
+    clearedNatural = new Set();
     readiness = 1;
     jumpConfidence = 1;
     horse;
@@ -1820,6 +1824,7 @@ class Ride {
     }
     get targetSpeed() {
         const surface = this.realistic && this.course.surface === 'wet' ? 0.97 : 1;
+        if (this.course.valley && inShallows(this)) return Math.min(2, speeds[this.gait]);
         return speeds[this.gait] * this.horse.pace * this.readiness * tempoMultipliers[this.tempo] * surface * (this.collected ? 0.84 : 1);
     }
     changeGait(by) {
@@ -1935,6 +1940,7 @@ class Ride {
         if (this.next !== ob) this.notice('Powtórz cały szereg od ' + this.next?.num);
     }
     pass(ob, fault, message, reported = false) {
+        if (ob.natural && !fault) this.clearedNatural.add(ob.natural);
         this.events.push({
             type: 'pass',
             obstacle: ob,
@@ -2260,9 +2266,11 @@ class Ride {
             } else this.a += steer * turnRate * dt * (this.speed > 0.15 ? 1 : 0.6);
             this.advanceRhythm(dt);
         }
+        const bounds = this.course.valley ? valley.limits : arenaLimits;
         this.x = clamp(this.x + Math.sin(this.a) * this.speed * dt, -bounds.x, bounds.x);
         this.z = clamp(this.z - Math.cos(this.a) * this.speed * dt, -bounds.z, bounds.z);
-        if (this.course.trail && hitsTrunk(before.x, before.z, this.x, this.z, woodlandTrees)) {
+        const deepWater = this.course.valley && valley.inRiver(this.x,this.z) && !valley.atFord(this.z);
+        if (deepWater || (this.course.trail && hitsTrunk(before.x, before.z, this.x, this.z, this.course.valley ? valleyTrees : woodlandTrees))) {
             this.x = before.x;
             this.z = before.z;
             this.speed = 0;
@@ -4189,19 +4197,20 @@ function dressArena(parent, random) {
         ])box(parent, 0x796846, x + tie, 0.45, z, 0.035, 0.93, 0.94);
     }
 }
-function buildWoodland(scene) {
+function buildWoodland(scene, countryside = false) {
     const random = seeded(97);
-    const size = 180;
+    const size = countryside ? valley.size : 180;
     const floor = document.createElement('canvas');
     floor.width = floor.height = 1024;
     const ctx = floor.getContext('2d');
     ctx.scale(floor.width / size, floor.height / size);
     ctx.translate(size / 2, size / 2);
     ctx.fillStyle = '#56613b';
-    ctx.fillRect(-90, -90, size, size);
+    ctx.fillRect(-size/2, -size/2, size, size);
+    if (countryside) valley.paintValley(ctx, random);
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.beginPath();
-    trailPath.forEach(([x,z], i) => i ? ctx.lineTo(x,z) : ctx.moveTo(x,z));
+    (countryside ? valley.route : trailPath).forEach(([x,z], i) => i ? ctx.lineTo(x,z) : ctx.moveTo(x,z));
     for (const [width,color] of [[6.5,'#777344'],[4.7,'#99845d'],[3.2,'#a58c65']]) {
         ctx.lineWidth = width;
         ctx.strokeStyle = color;
@@ -4209,14 +4218,27 @@ function buildWoodland(scene) {
     }
     for (let i=0; i<26000; i++) {
         ctx.fillStyle = i % 2 ? '#3a332c42' : '#d9c79a42';
-        ctx.fillRect(random()*size-90, random()*size-90, .12+random()*.48, .12);
+        ctx.fillRect(random()*size-size/2, random()*size-size/2, .12+random()*.48, .12);
     }
+    if (countryside) valley.paintRiver(ctx);
     const ground = new T.Mesh(new T.PlaneGeometry(size,size),
         new T.MeshStandardMaterial({ map: new T.CanvasTexture(floor) }));
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
+    if (countryside) {
+        for(let i=0; i<600; i++) {
+            const x=random()*93+2, z=random()*145-65;
+            if(valley.route.some(([ax,az],j) => {
+                if (!j) return false;
+                const [bx,bz]=valley.route[j-1], dx=bx-ax, dz=bz-az;
+                const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+                return Math.hypot(x-ax-t*dx,z-az-t*dz)<4;
+            })) continue;
+            box(scene,i%3 ? 0xc4a65f : 0xa38e49,x,.22,z,.12,.44,.13);
+        }
+    }
     const pine = new T.CylinderGeometry(0.08,1,1,8);
-    for (const {x,z,height:h,radius:r,birch} of woodlandTrees) {
+    for (const {x,z,height:h,radius:r,birch} of (countryside ? valleyTrees : woodlandTrees)) {
         mesh(scene,tube,birch ? 0xbfb59b : 0x674e39,x,h*.37,z,r,h*.74,r);
         if (birch) {
             for (let i=0; i<3; i++) {
@@ -4396,6 +4418,17 @@ function obstacleAt(parent, ob) {
     const spec = specFor(ob), color = obstacleColors[ob.kind];
     const root = group(parent, ob.x, 0, ob.z);
     root.rotation.y = -ob.a;
+    if (ob.natural) {
+        if (ob.natural === 'log') {
+            beam(root,0x63492e,v(-spec.width/2,.29,0),v(spec.width/2,.29,0),.29);
+            beam(root,0x8a7148,v(-.8,.38,0),v(-1.2,.58,.3),.08);
+        } else {
+            box(root,0x4f4434,0,.022,0,spec.width,.045,spec.depth);
+            for(const side of [-1,1]) box(root,0x947c55,0,.044,side*spec.depth/2,spec.width,.08,.21);
+        }
+        for(const side of [-1,1]) box(root,side<0?0xf3e8c9:0xbd4c37,side*(spec.width/2+.2),.47,0,.12,.94,.12);
+        return {root,halo:group(root),bars:[]};
+    }
     const railGroups = [];
     function rail(y, z, angle = 0) {
         const bar = group(root, 0, y, z);
@@ -4620,12 +4653,18 @@ class World {
             box(this.track, color, x + 2, 0.8, z, 0.16, 1.6, 0.16);
             sign(this.track, String(index + 1), x + 2, 1.8, z, 0.6, 0.45);
         });
-        if (ride.course.trail && !this.woodland) {
+        if (ride.course.valley && !this.valley) {
+            this.valley = group(this.scene);
+            buildWoodland(this.valley, true);
+            this.renderer.bakeScenery(this.valley);
+        }
+        if (this.valley) this.valley.visible = Boolean(ride.course.valley);
+        if (ride.course.trail && !ride.course.valley && !this.woodland) {
             this.woodland = group(this.scene);
             buildWoodland(this.woodland);
             this.renderer.bakeScenery(this.woodland);
         }
-        if (this.woodland) this.woodland.visible = Boolean(ride.course.trail);
+        if (this.woodland) this.woodland.visible = Boolean(ride.course.trail && !ride.course.valley);
         this.spectators.visible = this.arenaScenery.visible = !ride.course.trail;
         if (!ride.course.trail && ride.course.surface && ride.course.surface !== 'sand') {
             const wet = ride.course.surface === 'wet';
@@ -4697,7 +4736,7 @@ class World {
     }
     hoofEffect(ride, surface, heavy = false, foot = 0) {
         if (surface === 'indoor') return;
-        const wet = surface === 'wet';
+        const wet = surface === 'wet' || (ride.course.valley && inShallows(ride));
         const count = heavy ? 7 : 2;
         const side = (foot % 2 ? 0.29 : -0.29) * ride.horse.size;
         const fore = (foot < 2 ? 0.56 : -0.56) * ride.horse.size;
@@ -5162,7 +5201,12 @@ function selectedCourse(layout) {
     const formatted = competitionFormat(course, chosenFormat());
     return chosenFormat() === 'special' ? fitCourse(formatted, horse, surface) : formatted;
 }
+function valleyObstacle(kind, name, num, from, to, fraction) {
+    const [x,z]=valley.route[from], [endX,endZ]=valley.route[to];
+    return {...obstacle(kind,num,x+(endX-x)*fraction,z+(endZ-z)*fraction,Math.atan2(endX-x,z-endZ)),natural:name,height:60};
+}
 const challengeRoutes = {
+    valley: {title:'Dolina Wisłoka', points:valley.stops},
     trail: { title: 'Leśna pętla', points: trailGates },
     pony: { title: 'Slalom pony games', points: [[0, 29], [-5, 19], [5, 9], [-5, -1], [5, -11], [-5, -21], [0, -32]] }
 };
@@ -5172,6 +5216,13 @@ function challengeTick(dt) {
     ride.time += dt;
     const [x, z] = challenge.points[challenge.index];
     if (Math.hypot(ride.x - x, ride.z - z) > 2.8) return;
+    if (ride.course.valley) {
+        const required = {2:'log',7:'ditch'}[challenge.index];
+        if (required && !ride.clearedNatural.has(required)) {
+            if (hintTime <= 0) showNotice('Wróć przed przeszkodę i przeskocz ją czysto.');
+            return;
+        }
+    }
     challenge.index++;
     if (challenge.index === challenge.points.length) ride.stage = 'finished';
     else showNotice('Punkt ' + challenge.index + ' z ' + challenge.points.length + ' zaliczony');
@@ -5231,7 +5282,7 @@ function start(purpose = 'main') {
     if (purpose === 'jump-off' && !jumpOffCourse) return;
     ridePurpose = purpose;
     nextCoachAt = 0;
-    const mode = ['trail', 'pony'].find(id => el(id + '-mode').getAttribute('aria-pressed') === 'true');
+    const mode = ['valley','trail', 'pony'].find(id => el(id + '-mode').getAttribute('aria-pressed') === 'true');
     const route = mode && purpose === 'main' && !competition ? challengeRoutes[mode] : null;
     challenge = route ? { ...route, index: 0 } : null;
     activeLesson = !competition && !challenge ? lessonIndex() : -1;
@@ -5273,6 +5324,12 @@ function start(purpose = 'main') {
     activeCupRound = cupMode && purpose === 'main' ? cupHistory.length : -1;
     const event = challenge ? { ...practiceCourse([]), title: challenge.title, start: gate(0, 35), checkpoints: challenge.points, trail: mode === 'trail', surface: ground() } :
         purpose === 'warmup' ? warmupCourse(horses[horseIndex], ground()) : purpose === 'jump-off' ? jumpOffCourse : selectedCourse(layouts[courseIndex]);
+    if (challenge && mode === 'valley') {
+        event.trail = event.valley = true;
+        const [[x,z],[nx,nz]] = valley.route;
+        event.start = gate(x,z,Math.atan2(nx-x,z-nz));
+        event.obstacles = [valleyObstacle('vertical','log','1',5,6,.5),valleyObstacle('water','ditch','2',10,11,.5)];
+    }
     if (purpose === 'main') {
         baseRound = null;
         jumpOffCourse = event.jumpOff;
@@ -5338,7 +5395,7 @@ function updateHud() {
     el('time').classList.toggle('over-time', ride.timeFaults > 0);
     write('penalty', ride.totalPenalties + ' pkt');
     if (challenge) {
-        write('next', Math.min(challenge.index + 1, challenge.points.length) + ' / ' + challenge.points.length + ' · punkt trasy');
+        write('next', Math.min(challenge.index + 1, challenge.points.length) + ' / ' + challenge.points.length + ' · ' + (ride.course.valley ? valley.stopNames[Math.min(challenge.index,challenge.points.length-1)] : 'punkt trasy'));
         write('clock-label', 'CZAS');
     }
     el('balance').hidden = !ride.realistic || ride.gait < 2;
@@ -5347,6 +5404,17 @@ function updateHud() {
 function updateMap() {
     const wrap = el('ride-map-wrap');
     wrap.hidden = view !== 'ride' || !showMap;
+    if (!wrap.hidden && ride.course.valley) {
+        const ctx=map.getContext('2d'), scale=Math.min(map.width,map.height)/205;
+        ctx.save();ctx.fillStyle='#596f48';ctx.fillRect(0,0,map.width,map.height);
+        ctx.translate(map.width/2,map.height/2);ctx.scale(scale,scale);
+        valley.paintRiver(ctx);ctx.beginPath();
+        valley.route.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
+        ctx.strokeStyle='#e8c783';ctx.lineWidth=2;ctx.stroke();
+        const dot=(x,z,color)=>{ctx.beginPath();ctx.arc(x,z,3,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();};
+        if(challenge && !ride.over) dot(...challenge.points[challenge.index],'#ffce3d');
+        dot(ride.x,ride.z,'white');ctx.restore();return;
+    }
     if (!wrap.hidden) drawMap(map, ride.course, {
         next: showGuides() ? ride.next : undefined,
         player: ride,

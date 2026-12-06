@@ -24,11 +24,13 @@ const costs={feed:8,water:0,groom:0,hooves:4,tack:0};
 document.querySelectorAll('[data-care]').forEach(btn=>btn.onclick=()=>{const action=btn.dataset.care,h=horse(),cost=costs[action];if(state.coins<cost){$('care-message').textContent='Brakuje monet. Zdobądź je podczas jazdy.';return}state.coins-=cost;if(action==='feed')h.hunger=clamp(h.hunger+22);if(action==='water')h.thirst=clamp(h.thirst+25);if(action==='groom')h.grooming=clamp(h.grooming+28);if(action==='hooves')h.hooves=clamp(h.hooves+30);if(action==='tack')h.tacked=!h.tacked;h.trust=clamp(h.trust+2);$('care-message').textContent=action==='tack'?(h.tacked?'Koń jest osiodłany i gotowy.':'Zdjęto sprzęt po jeździe.'):'Opieka wykonana. Zaufanie konia wzrosło.';render()});
 function mode(value) {
     state.mode = value;
-    for (const id of ['trail', 'pony', 'arena']) {
+    $('valley-source').hidden = value !== 'valley';
+    for (const id of ['valley','trail', 'pony', 'arena']) {
         $(id + '-mode').setAttribute('aria-pressed', String(id === value));
     }
     const descriptions = {
         arena: 'Klasyczny parkur, lekcje i zawody.',
+        valley: 'Dolina Wisłoka. Jedź za strzałką, przeskocz pień i rów, a rzekę pokonaj przez jasny bród.',
         trail: 'Leśna pętla. Przejedź przez ponumerowane bramki po kolei.',
         pony: 'Slalom na czas. Przejedź między słupkami każdej bramki po kolei.'
     };
@@ -37,7 +39,7 @@ function mode(value) {
     if (value === 'pony') $('horse-5')?.click();
     save();
 }
-['trail','pony','arena'].forEach(x=>$(x+'-mode').onclick=()=>mode(x));
+['valley','trail','pony','arena'].forEach(x=>$(x+'-mode').onclick=()=>mode(x));
 function environment() {
     document.body.classList.remove(`weather-${state.weather}`, `daytime-${state.daytime}`);
     state.weather = $('weather').value;

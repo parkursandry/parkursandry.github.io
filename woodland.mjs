@@ -8,12 +8,13 @@ function projection(x, z, ax, az, bx, bz) {
     return length2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length2)) : 0;
 }
 
-export function makeWoodland(random) {
+export function makeWoodland(random, path = trailPath, valley = false) {
     const trees = [];
     for (let i = 0; i < 520; i++) {
         const x = random() * 144 - 72, z = random() * 156 - 78;
-        const onPath = trailPath.slice(1).some(([bx, bz], index) => {
-            const [ax, az] = trailPath[index];
+        if (valley && (x > -36 || z > 31)) continue;
+        const onPath = path.slice(1).some(([bx, bz], index) => {
+            const [ax, az] = path[index];
             const t = projection(x, z, ax, az, bx, bz);
             return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < 4.7;
         });
