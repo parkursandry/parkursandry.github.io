@@ -1519,19 +1519,12 @@ function practiceCourse(obstacles) {
             }))
     };
 }
-function warmupCourse(horse, surface) {
-    const scale = horse.name === 'Figa' ? 0.79 : 1;
-    return {
-        ...practiceCourse([
-            obstacle('vertical', '1', -11, 12),
-            obstacle('oxer', '2', 12, 4)
-        ].map((ob)=>({
-                ...ob,
-                height: Math.round(70 * scale)
-            }))),
-        title: 'Rozprężalnia',
-        surface
-    };
+function warmupCourse(course) {
+    const obstacles = course.obstacles.slice(0, 2).map((ob, index) => ({
+        ...ob,
+        ...gate(index === 0 ? -11 : 12, index === 0 ? 12 : 4)
+    }));
+    return { ...practiceCourse(obstacles), title: 'Rozprężalnia', surface: course.surface };
 }
 const lessons = [
     {
@@ -5577,6 +5570,10 @@ function selection() {
     if (cupMode) updateCupBoard();
     const layout = nextLayout();
     const course = selectedCourse(layout);
+    if (competition) {
+        const preview = course.obstacles.slice(0, 2).map(ob => specs[ob.kind].name + ' ' + Math.round(specFor(ob).height * 100) + ' cm');
+        el('warmup-preview').textContent = 'Na rozprężalni: ' + preview.join(' i ') + '.';
+    }
     const record = records[resultKey(layout)];
     el('mode-detail').textContent = cupMode ? 'Tabela A. Do drugiej fazy przechodzisz tylko po czystej pierwszej. W drugiej liczą się punkty karne i czas.' : competition ? (chosenFormat() === 'special' ? 'Punkty obu faz i czas drugiej fazy. ' : chosenFormat() === 'jump-off' ? 'Czysty przejazd otwiera rozgrywkę. ' : '') + course.distance + ' m · ' + course.speed + ' m/min · norma ' + timeText(course.phase?.allowed[0] ?? course.allowed) + (record ? ' · rekord ' + record.penalties + ' pkt / ' + timeText(record.time) : '') : lessonIndex() >= 0 ? lessons[lessonIndex()].task : practice ? 'Własny układ · ' + practice.length + ' przeszkód' : 'Zacznij od drągów i krzyżaka. Ćwicz we własnym tempie.';
 }
@@ -5648,7 +5645,7 @@ function start(purpose = 'main') {
     }
     activeCupRound = cupMode && purpose === 'main' ? cupHistory.length : -1;
     const event = club && !challenge ? {} : challenge ? { ...practiceCourse([]), title: challenge.title, start: gate(0, 35), checkpoints: challenge.points, trail: mode === 'trail', surface: ground() } :
-        purpose === 'warmup' ? warmupCourse(horses[horseIndex], ground()) : purpose === 'jump-off' ? jumpOffCourse : selectedCourse(layouts[courseIndex]);
+        purpose === 'warmup' ? warmupCourse(selectedCourse(nextLayout())) : purpose === 'jump-off' ? jumpOffCourse : selectedCourse(layouts[courseIndex]);
     if (club && !challenge) Object.assign(event,clubCourse());
     if (challenge && mode === 'valley') {
         event.trail = event.valley = true;
