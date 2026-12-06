@@ -3809,7 +3809,7 @@ function poseReins(model) {
     }
 }
 let santaMode=false;
-function santaToday(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())==='2026-12-06';}
+function santaToday(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()) .endsWith('-12-06');}
 function horseModel(parent, horse, clothing = defaultEquipment) {
 const festive=santaMode&&santaToday();
     const build = horseBuilds[horses.indexOf(horse)] ?? horseBuilds[1];
