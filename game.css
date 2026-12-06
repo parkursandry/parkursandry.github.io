@@ -230,3 +230,5 @@ body{overflow:hidden}
 .menu>.accordion .section-icon{width:34px;height:34px}
 .menu-footer{margin-top:auto;flex:none}
 @media(max-width:560px){.menu>.accordion>summary{min-height:56px;padding:8px 10px}.menu>.accordion>.accordion-body{padding:10px}}
+
+.santa-event{flex:none;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:linear-gradient(125deg,#a51d2d,#681a26);color:#fff4df;border:1px solid #e8c27d;border-radius:12px;padding:12px;margin:0 0 12px}.santa-event[hidden]{display:none!important}.santa-event strong,.santa-event small{display:block}.santa-event small{font-size:.72rem;margin-top:4px;color:#f4d8bd}.santa-event>span:first-child{font-size:1.6rem}.santa-event[aria-pressed=true]{outline:2px solid #f6d69b;outline-offset:-3px}
