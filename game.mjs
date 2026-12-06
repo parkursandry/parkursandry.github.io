@@ -3808,6 +3808,15 @@ function poseGroundLeg(leg, reach, lift, rise) {
     knee.rotation.x = kneeAngle;
     hoof.rotation.x = -hip.rotation.x - kneeAngle + lift * (leg.back ? -0.5 : 0.8);
 }
+function animateGroundLeg(leg, cycle, contact, gait, strength, rise) {
+    const phase = ((cycle - contact) % 1 + 1) % 1;
+    const planted = gait === 3 ? .47 : gait === 2 ? .54 : .64;
+    const amplitude = strength * (gait === 3 ? .35 : gait === 2 ? .31 : .27);
+    const swing = Math.max(0, (phase - planted) / (1 - planted));
+    const reach = phase <= planted ? amplitude * (2 * phase / planted - 1) : amplitude * Math.cos(Math.PI * swing);
+    const lift = Math.sin(Math.PI * swing) * strength * (gait === 3 ? .26 : gait === 2 ? .21 : .15);
+    poseGroundLeg(leg, reach, lift, rise);
+}
 function parentPoint(node, point) {
     const { x, y, z } = node.rotation;
     const sx = point.x * node.scale.x, sy = point.y * node.scale.y, sz = point.z * node.scale.z;
@@ -4656,6 +4665,7 @@ class World {
         this.obstacles.clear();
         this.horse = horseModel(this.track, ride.horse, clothing);
         this.companion = (ride.previous?.samples?.length && el('ghost').checked || challenge?.title==='Spacer z kucykiem') ? horseModel(this.track, ride.previous ? ride.horse : horses[5], clothing) : null;
+        this.ghostCycle = 0;
         if(this.companion) {
             this.companion.root.visible=false;
             if(ride.previous) sign(this.companion.root,'REKORD',0,3,0,.9,.32);
@@ -4780,20 +4790,21 @@ class World {
         }
         this.camera.aspect = width / Math.max(1,height);
         this.camera.updateProjectionMatrix();
-        if (ride.realistic) this.phase = ride.rhythm * Math.PI * 2;
-        else this.phase += ride.speed * dt * (ride.gait === 3 ? Math.PI * 2 / ride.strideLength : (ride.gait === 1 ? 3.8 : 2.5) / ride.horse.stride);
-        const strength = Math.min(1, ride.speed / 3);
+        this.phase = ride.rhythm * 2 * Math.PI;
+        const strength = Math.min(1, ride.speed / (ride.gait === 1 ? 1.4 : 3));
         const bounce = ride.flight ? 0 : Math.cos(this.phase * 2) * strength * (ride.gait === 3 ? 0.09 : 0.04);
         if(this.companion){
             const escort=challenge?.title==='Spacer z kucykiem';
             const pose=escort?[0,ride.x-2.6*Math.sin(ride.a)+1.3*Math.cos(ride.a),ride.z+2.6*Math.cos(ride.a)+1.3*Math.sin(ride.a),ride.a]:ride.ghostPose;
             this.companion.root.visible=!!pose;
             if(pose){this.companion.root.position.set(pose[1],pose[5] || 0,pose[2]);this.companion.root.rotation.y=-pose[3];
-                this.companion.legs.forEach((leg,i)=>{
-                    const phase=ride.elapsed*5+i*Math.PI*.5;
-                    const amplitude=escort?strength:Math.min(1,(pose[4] || 0)/3);
-                    poseGroundLeg(leg, Math.sin(phase)*.17*amplitude, Math.max(0,Math.cos(phase))*.12*amplitude,0);
-                });}
+                const speed = escort ? ride.speed : (pose[4] || 0);
+                const gait = escort ? ride.gait : speed > 5 ? 3 : speed > 2.6 ? 2 : 1;
+                const offsets = legFootfalls(gait,ride.lead);
+                const amplitude = Math.min(1,speed / (gait === 1 ? 1.4 : 3));
+                if (!escort) this.ghostCycle = (this.ghostCycle + dt * speed / (gait===1?1.55:gait===2?2.1:3.45)) % 1;
+                const cycle = escort ? ride.rhythm + .18 : this.ghostCycle;
+                this.companion.legs.forEach((leg,i)=>animateGroundLeg(leg,cycle,offsets[i],gait,amplitude,0));}
         }
         model.root.position.set(ride.x, ride.y, ride.z);
         model.root.visible = cameraMode !== 'walk' && cameraMode !== 'rider';
@@ -4834,14 +4845,8 @@ class World {
                 hoof.rotation.x += (back ? -0.32 : 0.46) * tuck;
                 continue;
             }
-            const phase = ((this.phase / (Math.PI * 2) - (contacts[i] ?? 0)) % 1 + 1) % 1;
-            const planted = ride.gait === 3 ? 0.47 : ride.gait === 2 ? 0.54 : 0.64;
-            const amplitude = strength * (ride.gait === 3 ? 0.35 : ride.gait === 2 ? 0.25 : 0.18);
-            const swing = phase <= planted ? 0 : (phase - planted) / (1 - planted);
-            const reach = phase <= planted ? amplitude * (2 * phase / planted - 1) : amplitude * Math.cos(swing * Math.PI);
-            const stepHeight = Math.sin(Math.PI * swing) * strength * (ride.gait === 3 ? 0.26 : ride.gait === 2 ? 0.17 : 0.11);
             const rise = bounce - Math.sin(model.body.rotation.x) * leg.z + Math.sin(model.body.rotation.z) * hip.position.x;
-            poseGroundLeg(leg, reach, stepHeight, rise);
+            animateGroundLeg(leg, this.phase / (2*Math.PI), contacts[i], ride.gait, strength, rise);
             hoof.rotation.x -= model.body.rotation.x;
         }
         for (const [ob, visual] of this.obstacles){
