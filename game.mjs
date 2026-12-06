@@ -3808,14 +3808,17 @@ function poseReins(model) {
         rein.quaternion.setFromUnitVectors(v(0, 1, 0), delta.normalize());
     }
 }
+let santaMode=false;
+function santaToday(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())==='2026-12-06';}
 function horseModel(parent, horse, clothing = defaultEquipment) {
+const festive=santaMode&&santaToday();
     const build = horseBuilds[horses.indexOf(horse)] ?? horseBuilds[1];
     const root = group(parent);
     root.scale.set(horse.size, horse.size, horse.size);
     const standingHeight = 1.33 * build.legs;
     const body = group(root, 0, standingHeight);
     const c = horse.color, m = horse.mane;
-    const saddle = saddles[clothing.saddle], cloth = saddlecloths[clothing.cloth], outfit = riderOutfits[clothing.outfit];
+    const saddle = saddles[clothing.saddle], cloth = saddlecloths[clothing.cloth], outfit = festive ? {jacket:0xb51d29,trim:0xfff6e5,breeches:0xb51d29} : riderOutfits[clothing.outfit];
     const hide = mesh(body, barrelGeometry, c, 0, 0, 0, build.barrel, 1, build.length);
     hide.material = horseCoat(horse, build, 'barrel');
     const neck = group(body, 0, 0.10, -0.61 * build.length);
@@ -3869,6 +3872,11 @@ function horseModel(parent, horse, clothing = defaultEquipment) {
     for(let i = 0; i < (horse.name === 'Figa' ? 5 : 3); i++){
         oval(head, m, (i - 1) * 0.03 - 0.025, 0.177 - i * 0.009, 0.091 - i * 0.033, 0.032, 0.038, horse.name === 'Figa' ? 0.15 : 0.091).rotation.y = -0.22 - i * 0.12;
     }
+    if(festive){for(const side of [-1,1]){
+const a=v(side*.105,.25,.19),b=v(side*.20,.44,.20),d=v(side*.30,.65,.24);
+beam(head,0x85552f,a,b,.027);beam(head,0x85552f,b,d,.024);beam(head,0x85552f,d,v(side*.32,.81,.24),.017);
+beam(head,0x85552f,b,v(side*.36,.48,.12),.018);beam(head,0x85552f,d,v(side*.46,.72,.16),.016);beam(head,0x85552f,d,v(side*.22,.77,.12),.015);}
+beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     const tail = group(body, 0, 0.235, 0.98 * build.length);
     mesh(tail, tailGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.17 : 1, 1, 1);
     for (const side of [
@@ -3942,8 +3950,12 @@ function horseModel(parent, horse, clothing = defaultEquipment) {
     oval(rider, outfit.trim, 0, 0.67, -0.07, 0.125, 0.035, 0.09);
     box(rider, outfit.trim, 0, 0.50, -0.147, 0.017, 0.22, 0.017);
     oval(rider, 0xd8a987, 0, 0.82, -0.055, 0.128, 0.155, 0.13);
-    oval(rider, 0x222b30, 0, 0.91, -0.067, 0.15, 0.12, 0.15);
-    oval(rider, 0x222b30, 0, 0.88, -0.164, 0.128, 0.029, 0.142);
+    if(festive){
+oval(rider,0xfff6e5,0,.91,-.067,.16,.045,.16);
+const hat=new T.Mesh(new T.ConeGeometry(.145,.28,24),new T.MeshStandardMaterial({color:0xb51d29,roughness:.85}));hat.position.set(.035,1.055,-.055);hat.rotation.z=-.28;rider.add(hat);
+oval(rider,0xfff6e5,.074,1.19,-.055,.055,.055,.055);oval(rider,0xfff6e5,0,.73,-.155,.10,.105,.055);
+oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.075,.065,.022);
+}else{oval(rider,0x222b30,0,.91,-.067,.15,.12,.15);oval(rider,0x222b30,0,.88,-.164,.128,.029,.142);}
     for (const side of [
         -1,
         1
@@ -5816,6 +5828,9 @@ function init() {
     }
     world.portraits(horseCards);
     configureEquipment();
+const santaButton=el('santa-event');
+function refreshSanta(){const available=santaToday();santaButton.hidden=!available;if(!available&&santaMode){santaMode=false;if(view==='menu')backdrop();}santaButton.setAttribute('aria-pressed',String(santaMode));el('santa-label').textContent=santaMode?'Wróć do zwykłego stroju':'Dziś Mikołajki – jedź jak Święty Mikołaj!';}
+santaButton.addEventListener('click',()=>{if(!santaToday())return;santaMode=!santaMode;refreshSanta();backdrop();});refreshSanta();setInterval(refreshSanta,1000);document.addEventListener('visibilitychange',refreshSanta);
     configureEditor();
     configureTouch();
     el('training').onclick = ()=>{
