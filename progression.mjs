@@ -29,7 +29,7 @@ function mode(value) {
     }
     const descriptions = {
         arena: 'Klasyczny parkur, lekcje i zawody.',
-        valley: 'Jedź gruntową drogą przez las i łąki, przejedź przez bród i przeskocz powalony pień oraz rów.',
+        valley: 'Przejeżdżaj między białym słupkiem po lewej a czerwonym po prawej. Za brodem czekają wzgórza, krzyżujące się ścieżki, trzy pnie i trzy rowy na całej trasie.',
         trail: 'Między bramkami możesz zjechać w las. Strzałka prowadzi z powrotem na szlak.',
         pony: 'Slalom na czas. Przejedź między słupkami każdej bramki po kolei.'
     };

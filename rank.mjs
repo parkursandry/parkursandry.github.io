@@ -1,9 +1,10 @@
+import {board as valleyBoard} from './cross-country.mjs';
 const API = 'https://ranking-parkuru-sandry.flowyfox259.chatgpt.site';
 const $ = id => document.getElementById(id);
 const key = 'parkur-online-profile-v1';
 let profile;
 try { profile = JSON.parse(localStorage.getItem(key)); } catch {}
-let recent = 'valley:sim:sand', page = 0, requestNumber = 0;
+let recent = valleyBoard+':sim:sand', page = 0, requestNumber = 0;
 
 async function api(path, body, token=profile?.token) {
     const headers = {};
@@ -48,13 +49,13 @@ profileAction($('rank-recover'),async()=>{
     saveProfile({...data,code});$('rank-input-code').value='';
 });
 showProfile();
-const routeNames={valley:'Dolina Wisłoka',trail:'Leśna pętla',pony:'Pony games'};
+const routeNames={valley:'Dolina Wisłoka · dawna trasa',trail:'Leśna pętla',pony:'Pony games'};
 function label(board) {
     const [route,style,surface]=board.split(':');
     const [,idx,height,layout,format]=route.split('-');
     const kind=route.slice(('arena-'+idx+'-'+height+'-'+layout+'-').length);
     const cup=['Otwarcie sezonu','Puchar Stajni','Memoriał Podków','Próba Galopu','Półfinał Pucharu','Finał Pucharu Sandry'];
-    const name=route.startsWith("week-")?"Weekend "+route.slice(5,15)+" · "+route.split("-").at(-1)+" cm":route.startsWith("duel-")?"Wyzwanie znajomych · "+route.slice(5,11):routeNames[route] || ((format==='cup'?cup[idx]:['Pierwsze skoki','Rytm i zakręty','Wielki parkur'][idx])||'Konkurs')+' · '+height+' cm · układ '+(+layout+1)+' · '+({cup:'puchar',final:'rozgrywka',special:'dwie fazy','jump-off':'kwalifikacje',standard:'konkurs'}[kind]||'konkurs');
+    const name=route===valleyBoard?'Dolina Wisłoka · wzgórza':route.startsWith("week-")?"Weekend "+route.slice(5,15)+" · "+route.split("-").at(-1)+" cm":route.startsWith("duel-")?"Wyzwanie znajomych · "+route.slice(5,11):routeNames[route] || ((format==='cup'?cup[idx]:['Pierwsze skoki','Rytm i zakręty','Wielki parkur'][idx])||'Konkurs')+' · '+height+' cm · układ '+(+layout+1)+' · '+({cup:'puchar',final:'rozgrywka',special:'dwie fazy','jump-off':'kwalifikacje',standard:'konkurs'}[kind]||'konkurs');
     return name+' · '+(style==='sim'?'symulacja':'asysta')+' · '+({sand:'piasek',wet:'mokre',indoor:'hala'}[surface]);
 }
 const seconds=ms=>(ms/1000).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' s';
@@ -71,7 +72,7 @@ async function refresh(list=false) {
         if(list) {
             const {boards}=await api('/boards');if(n!==requestNumber)return;
             const choice=sel.value||recent;
-            sel.replaceChildren(...[...new Set([choice,recent,'valley:sim:sand','trail:sim:sand','pony:sim:sand','arena-0-60-0-standard:sim:sand',...boards])].map(b=>new Option(label(b),b)));
+            sel.replaceChildren(...[...new Set([choice,recent,valleyBoard+':sim:sand','valley:sim:sand','trail:sim:sand','pony:sim:sand','arena-0-60-0-standard:sim:sand',...boards])].map(b=>new Option(label(b),b)));
             sel.value=choice;
         }
         const data=await api('/table?board='+encodeURIComponent(sel.value)+'&page='+page);
