@@ -24,7 +24,7 @@
     <div id="share-message" role="status"></div>
     <input id="share-link" aria-label="Link do gry do skopiowania" readonly hidden>
     <h1>Parkur <i>Sandry</i></h1>
-    <p class="game-version">Wersja 2.2.0 · aktualizacje online</p>
+    <p class="game-version">Wersja 2.2.1 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
       <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -43,7 +43,6 @@
     </div></details>
     <details class="menu-card world-card accordion" name="parkur-menu"><summary aria-describedby="tip-4"><span class="section-icon">☀</span><span>Świat i nowe tryby</span><span class="menu-tip" id="tip-4" role="tooltip">Wybierz teren, pony games lub parkur. Ustaw pogodę i porę dnia.</span></summary><div class="accordion-body">
       <div class="feature-modes"><button id="trail-mode">Jazda terenowa</button><button id="valley-mode">Dolina Wisłoka</button><button id="pony-mode">Pony games</button><button id="arena-mode" aria-pressed="true">Parkur</button></div>
-      <p id="valley-source" hidden>Droga gruntowa w okolicy Lisiej Góry, w skróconej skali. Bród i przeszkody zaprojektowano do gry. <a href="https://www.openstreetmap.org/way/222285916" target="_blank" rel="noopener">Mapa trasy</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, ODbL</a></p>
       <div class="ride-options world-options"><label>Pogoda<select id="weather"><option value="clear">Słonecznie</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option><option value="wind">Wiatr</option></select></label><label>Pora dnia<select id="daytime"><option value="day">Dzień</option><option value="sunset">Zachód słońca</option><option value="night">Wieczór przy światłach</option></select></label></div>
       <div id="season-event" class="season-event"></div><p id="special-mode-detail" class="mode-detail">Klasyczny parkur i trening.</p>
     </div></details>
@@ -117,6 +116,7 @@
       <p>Zrzutka i błąd na rowie z wodą dają 4 pkt. Pierwsze nieposłuszeństwo to 4 pkt. Do 125 cm drugie daje 8 pkt, a trzecie eliminuje. Powyżej 125 cm eliminuje drugie. Po odmowie w szeregu wróć na przeszkodę A.</p>
       <p>Po przekroczeniu normy w konkursie zwykłym każda rozpoczęta czwórka sekund daje 1 pkt. W rozgrywce liczy się 1 pkt za każdą rozpoczętą sekundę. Dwukrotność normy to czas maksymalny.</p>
       <p><a href="https://pzj.pl/wp-content/uploads/2026/04/Przepisy_B_2026_ZATWIERDZONE_PRZEZ_KS.pdf" target="_blank" rel="noopener">Przepisy PZJ w skokach, wydanie 2026</a></p>
+      <p>Dane geograficzne Doliny Wisłoka: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, ODbL</a>.</p>
     </details>
     <div class="menu-footer"><button id="play" class="primary"><span id="play-label">Wjedź na padok</span><span aria-hidden="true">→</span></button></div>
   </main>
