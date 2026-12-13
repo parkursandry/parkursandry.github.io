@@ -1,0 +1,173 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><title>AI Film Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:680px;background:#0e1014;color:#fafaf9;padding:20px 17px 60px;font:15px system-ui;color-scheme:dark}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:750;font-size:19px;letter-spacing:-.7px;margin:6px 0 24px}header span{color:#d2fb77}small,p,summary{font-size:13px;font-weight:400;color:#acb2bb;line-height:1.55;letter-spacing:0}button,.btn,select,input{font:inherit;background:#262a32;color:white;border:0;border-radius:12px;padding:13px;cursor:pointer;min-height:44px;min-width:0}button:disabled{opacity:.42}.main{display:block;width:100%;text-align:center;background:#ccfa71;font-weight:700;color:#151c10;margin:12px 0}.box{background:#191c22;border:1px solid #2d3138;border-radius:20px;padding:16px;margin:15px 0}#hero{background:radial-gradient(ellipse at 70% 0%,#37443a,transparent 70%),#191c22;text-align:center;padding:25px 16px 10px}h1{font-size:25px;letter-spacing:-1px;margin:10px 0 2px}h2{font-size:17px;margin:0 0 14px}p{margin:6px 0 15px}label{display:block;color:#bbc1ca;font-size:13px;flex:1;min-width:0}select,input{display:block;width:100%;margin:6px 0 14px;font-size:16px}video{width:100%;max-height:53vh;background:black;border-radius:15px}#src{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}.clip{display:flex;gap:6px;align-items:center;border-bottom:1px solid #343841;padding:10px 0}.clip img{width:62px;height:54px;object-fit:cover;border-radius:8px}.info{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.clip button{padding:9px;min-width:32px}.clip input{margin:3px 0;padding:5px;min-height:34px}.clip label{font-size:11px}progress{width:100%;accent-color:#ccfa71}#msg{color:#d2fb77;white-space:pre-line}#warn{color:#ffc580;overflow-wrap:anywhere}a{color:#ccfa71}details{margin-top:16px}[hidden]{display:none!important}svg{vertical-align:middle}#musicLabel{overflow-wrap:anywhere}
+</style>
+<header><div><span>◩</span> AI Film Studio</div><small>● Na urządzeniu</small></header>
+<div id="hero" class="box">
+<svg width="106" height="66" viewBox="0 0 106 66" fill="none" stroke="#cbfb74" stroke-width="2"><rect x="4" y="15" width="70" height="45" rx="8" transform="rotate(-10 4 15)" opacity=".4"/><rect x="26" y="12" width="74" height="49" rx="8" fill="#222b25"/><path d="M56 26L56 47L74 36Z" fill="#cbfb74"/></svg>
+<h1>Twój film z wyprawy</h1><p>Wybierz kilka nagrań z telefonu lub drona.<br>Studio znajdzie fragmenty i połączy je w film.</p>
+<button class="main" id="add">＋ Wybierz nagrania</button><input hidden type="file" id="files" multiple accept="video/*,.mov,.mp4,.m4v">
+<p id="count">Na początek spróbuj z 2–5 krótkimi klipami.</p></div>
+<div class="box"><h2>Ustawienia montażu</h2>
+<div class="row"><label>Format<select id="ratio"><option value="p">Pion 9:16</option><option value="l">Poziom 16:9</option><option value="s">Kwadrat 1:1</option></select></label><label>Limit filmu<select id="limit"><option>15 s</option><option selected>30 s</option><option>60 s</option><option>90 s</option><option>120 s</option></select></label></div>
+<div class="row"><label>Tempo<select id="pace"><option value="3">Akcja</option><option value="5" selected>Podróż</option><option value="8">Krajobraz</option></select></label><label>Kadrowanie<select id="fit"><option value="fill">Wypełnij</option><option value="all">Cały obraz</option></select></label></div>
+<label>Tytuł na początku<input id="caption" maxlength="60" placeholder="np. Albania • Theth"></label>
+<details><summary>Dźwięk i muzyka</summary><br><label>Dźwięk nagrań<input type="range" id="vol" min="0" max="1" step=".05" value="1"></label><button id="song">＋ Dodaj swoją muzykę</button><input type="file" hidden id="audioFile" accept="audio/*"><p id="musicLabel"></p><label>Głośność muzyki<input type="range" id="bg" min="0" max="1" step=".05" value=".25"></label></details>
+</div>
+<button class="main" id="auto" disabled>Wybierz najlepsze fragmenty</button>
+<p id="msg" role="status"></p><progress hidden id="bar"></progress><p id="warn"></p><button hidden id="cancel">Przerwij</button>
+<section hidden id="edit" class="box"><h2 id="total"></h2><p>Ustaw kolejność i czasy w sekundach. Dotknij miniatury, aby sprawdzić fragment.</p><div id="list"></div>
+<button class="main" id="render">Zmontuj film • 720p</button><small>Podczas montażu zostaw otwartą kartę i włączony ekran. Eksport trwa mniej więcej tyle, ile film.</small></section>
+<section hidden id="result"><video controls playsinline id="movie"></video><button class="main" id="share">Udostępnij lub zapisz film</button><a id="download">Pobierz plik</a></section>
+<video id="src" playsinline preload="auto"></video><audio id="music" loop></audio>
+<details><summary>Jak działa selekcja?</summary><p>Studio porównuje próbki obrazu pod kątem kontrastu, światła i ruchu. Wybiera do kilku fragmentów z nagrania w kolejności plików. Limit oznacza maksymalny czas automatycznego montażu. Krótsze nagrania mogą dać krótszy film. To analiza obrazu bez modelu rozpoznającego wydarzenia. Filmy nie są wysyłane na serwer. Po odświeżeniu wybór i montaż znikną. Najpierw zapisz wynik.</p></details>
+<button id="clear" hidden>Wyczyść projekt</button>
+<script>
+const $=id=>document.getElementById(id), v=$('src'), music=$('music'), movie=$('movie'), say=t=>$('msg').textContent=t
+let files=[], clips=[], stop=false, ctx, gain, bg, output, preview, running=false
+const url=f=>URL.createObjectURL(f), round=n=>Math.round(n*100)/100
+function check(){if(stop)throw Error('Przerwano.')}
+function event(el,type,run){
+ return new Promise((ok,no)=>{
+ let timer=setTimeout(()=>end(Error('Przekroczono czas odczytu.')),16000)
+ function end(e){clearTimeout(timer);el.removeEventListener(type,done);el.removeEventListener('error',bad);e?no(e):ok()}
+ function done(){end()}function bad(){end(Error('Nie udało się odczytać pliku.'))}
+ el.addEventListener(type,done);el.addEventListener('error',bad);run()
+ })
+}
+async function load(c){
+ if(v.src!==c.url||v.readyState<2)await event(v,'loadeddata',()=>{v.src=c.url;v.load()})
+ if(!isFinite(v.duration)||!v.videoWidth)throw Error('Nieobsługiwane wideo.')
+}
+async function seek(t){if(Math.abs(v.currentTime-t)>.001||v.seeking)await event(v,'seeked',()=>v.currentTime=t)}
+function busy(b){
+ running=b;stop=false
+ document.querySelectorAll('button,input,select').forEach(x=>x.disabled=b)
+ $('cancel').hidden=!b;$('cancel').disabled=false;$('bar').hidden=!b;$('bar').value=0
+ $('auto').disabled=b||!files.length
+ if(!b)drawList()
+}
+$('cancel').onclick=()=>stop=true
+$('add').onclick=()=>$('files').click()
+$('files').onchange=e=>{
+ for(let f of e.target.files)files.push({url:url(f),name:f.name})
+ e.target.value='';$('count').textContent='Wybrane nagrania • '+files.length
+ $('auto').disabled=!files.length;$('clear').hidden=false
+ say('Uruchom selekcję, żeby ułożyć nowy montaż.')
+}
+$('clear').onclick=()=>{if(confirm('Usunąć bieżący montaż z tej karty? Oryginały pozostaną w telefonie.'))location.reload()}
+$('song').onclick=()=>{if(music.hasAttribute('src')){URL.revokeObjectURL(music.src);music.removeAttribute('src');$('musicLabel').textContent='';$('song').textContent='＋ Dodaj swoją muzykę'}else $('audioFile').click()}
+$('audioFile').onchange=e=>{let f=e.target.files[0];if(f){music.src=url(f);$('musicLabel').textContent=f.name;$('song').textContent='Usuń muzykę';e.target.value=''}}
+const thumb=document.createElement('canvas'), g=thumb.getContext('2d',{willReadFrequently:true})
+thumb.width=128;thumb.height=72
+function sample(){
+ g.drawImage(v,0,0,128,72)
+ let p=g.getImageData(0,0,128,72).data,l=[],light=0,edges=0
+ for(let i=0;i<p.length;i+=4){let x=(p[i]+2*p[i+1]+p[i+2])/4;light+=x;if(l.length%128)edges+=Math.abs(x-l[l.length-1]);l.push(x)}
+ return {l,score:Math.min(25,edges/l.length)-Math.abs(light/l.length-124)*.16}
+}
+$('auto').onclick=async()=>{
+ movie.pause();busy(true);$('warn').textContent='';$('result').hidden=true
+ let cap=parseInt($('limit').value),len=+$('pace').value, pool=[]
+ try{
+ for(let [i,f] of files.entries()){
+ check();say('Analizuję nagranie '+(i+1)+' z '+files.length)
+ try{
+ await load(f);let d=v.duration;if(d<.3)throw Error()
+ let n=Math.min(18,Math.max(1,Math.floor(d/len))),span=d/n
+ for(let j=0;j<n;j++){
+ check();let t=(j+.5)*span
+ await seek(Math.max(0,t-.15));let a=sample();await seek(t);let b=sample()
+ let motion=b.l.reduce((s,x,k)=>s+Math.abs(x-a.l[k]),0)/b.l.length
+ let score=b.score+Math.min(30,motion)*(len===3?.65:len===5?.25:-.12)-Math.max(0,motion-45)*.5
+ pool.push({...f,i,d,start:Math.max(0,t-len/2),len:Math.min(d,len),img:thumb.toDataURL('image/jpeg',.72),score})
+ $('bar').value=(i+(j+1)/n)/files.length
+ }
+ }catch(e){check();$('warn').textContent+=' Pominięto niedostępne fragmenty z '+f.name+'.'}
+ }
+ check();let picked=[],used=new Set()
+ while(cap>.29&&pool.length){
+ pool.sort((a,b)=>Number(used.has(a.i))-Number(used.has(b.i))||b.score-a.score)
+ let c=pool.shift();c.len=Math.min(cap,c.len);picked.push(c);used.add(c.i);cap-=c.len
+ }
+ clips=picked.sort((a,b)=>a.i-b.i||a.start-b.start)
+ say(clips.length?'Montaż gotowy do sprawdzenia.':'Wybierz wideo odtwarzane w Safari, najlepiej MP4 H.264.')
+ }catch(e){say(e.message)}finally{busy(false);if(clips.length)$('edit').scrollIntoView({behavior:'smooth'})}
+}
+function duration(){return clips.reduce((s,c)=>s+c.len,0)}
+function drawList(){
+ $('edit').hidden=!clips.length;$('list').replaceChildren()
+ $('total').textContent='Montaż • '+round(duration())+' s'
+ clips.forEach((c,i)=>{
+ let r=document.createElement('div');r.className='clip'
+ r.innerHTML='<img alt="Sprawdź ujęcie"><div class="info"><span></span><div class="row"><label>Od<input type="number" step=".01"></label><label>Czas<input type="number" step=".01"></label></div></div><button aria-label="W górę">↑</button><button aria-label="W dół">↓</button><button aria-label="Usuń">×</button>'
+ r.querySelector('span').textContent=(i+1)+'. '+c.name
+ let img=r.querySelector('img');img.src=c.img;img.onclick=()=>{if(running)return;movie.src=c.url;movie.currentTime=c.start;movie.ontimeupdate=()=>{if(movie.currentTime>=c.start+c.len)movie.pause()};$('result').hidden=false;$('share').hidden=$('download').hidden=true;movie.scrollIntoView({block:'center'});movie.play().catch(()=>{})}
+ let [s,l]=r.querySelectorAll('input');s.value=round(c.start);l.value=round(c.len)
+ s.onchange=l.onchange=()=>{c.start=Math.max(0,Math.min(c.d-.25,+s.value));c.len=Math.min(c.d-c.start,Math.max(.25,+l.value));drawList()}
+ let [u,d,x]=r.querySelectorAll('button');u.disabled=!i;d.disabled=i===clips.length-1
+ function move(j){clips.splice(i,1);clips.splice(j,0,c);drawList()}
+ u.onclick=()=>move(i-1);d.onclick=()=>move(i+1);x.onclick=()=>{clips.splice(i,1);drawList();if(!clips.length)say('Dodaj nagrania lub ponownie uruchom selekcję.')}
+ $('list').append(r)
+ })
+}
+function sound(){
+ if(!ctx){
+ ctx=new AudioContext();gain=ctx.createGain();bg=ctx.createGain()
+ ctx.createMediaElementSource(v).connect(gain);ctx.createMediaElementSource(music).connect(bg)
+ }
+ gain.gain.value=+$('vol').value;bg.gain.value=+$('bg').value
+ return ctx.resume()
+}
+$('render').onclick=async()=>{
+ movie.pause();busy(true);$('result').hidden=true;say('Przygotowuję film…');$('msg').scrollIntoView({block:'center'})
+ let rec,stream,lock,raf,dest
+ try{
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Otwórz stronę w aktualnej wersji Safari.')
+ let mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+ if(!mime)throw Error('Brak obsługi zapisu wideo w tej przeglądarce.')
+ await sound()
+ try{lock=await navigator.wakeLock?.request('screen')}catch{}
+ let canvas=document.createElement('canvas'),p=canvas.getContext('2d'),ratio=$('ratio').value
+ let w=canvas.width=ratio==='l'?1280:720,h=canvas.height=ratio==='p'?1280:720
+ stream=canvas.captureStream(30);dest=ctx.createMediaStreamDestination();gain.connect(dest);bg.connect(dest);stream.addTrack(dest.stream.getAudioTracks()[0])
+ rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000})
+ let parts=[],error=false,ended=new Promise(ok=>rec.onstop=ok),elapsed=0,total=duration()
+ rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};rec.onerror=()=>error=true
+ for(let [i,c] of clips.entries()){
+ check();await load(c);await seek(c.start)
+ let scale=Math[$('fit').value==='fill'?'max':'min'](w/v.videoWidth,h/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale
+ function frame(){
+ let time=elapsed+Math.max(0,v.currentTime-c.start);$('bar').value=time/total
+ p.fillStyle='black';p.fillRect(0,0,w,h);p.drawImage(v,(w-dw)/2,(h-dh)/2,dw,dh)
+ if(time<2.5&&$('caption').value.trim()){p.save();p.font='bold '+Math.round(w*.055)+'px sans-serif';p.fillStyle='white';p.shadowColor='black';p.shadowBlur=12;p.textAlign='center';p.globalAlpha=Math.min(1,(2.5-time)*3);p.fillText($('caption').value,w/2,h*.75,w*.9);p.restore()}
+ }
+ frame();say('Montuję ujęcie '+(i+1)+' z '+clips.length+' • pozostaw ekran włączony')
+ if(!i){rec.start();if(music.hasAttribute('src')){music.currentTime=0;await music.play()}}
+ else if(rec.state==='paused')rec.resume()
+ await v.play()
+ await new Promise((ok,no)=>{
+ let mark=performance.now(),last=-1
+ function step(){
+ if(stop||error||v.error||performance.now()-mark>8000)return no(Error(stop?'Przerwano.':'Zapis zatrzymany. Spróbuj krótszego nagrania.'))
+ if(v.currentTime!==last){last=v.currentTime;mark=performance.now()}
+ frame();if(v.ended||v.currentTime>=c.start+c.len)return ok()
+ raf=requestAnimationFrame(step)
+ }step()
+ })
+ v.pause();elapsed+=c.len;if(i<clips.length-1&&rec.state==='recording')rec.pause()
+ }
+ music.pause();rec.stop();await ended
+ if(error||!parts.length)throw Error('Eksport się nie udał. Spróbuj krótszego filmu.')
+ let type=mime.split(';')[0];output=new File(parts,'Film-Studio.'+type.split('/')[1],{type})
+ if(preview)URL.revokeObjectURL(preview);preview=url(output);movie.ontimeupdate=null;movie.src=preview
+ $('download').href=preview;$('download').download=output.name;$('download').hidden=false
+ $('share').hidden=!navigator.canShare?.({files:[output]});$('result').hidden=false
+ say('Film gotowy • '+(output.size/1e6).toFixed(1)+' MB. Zapisz go przed zamknięciem karty.')
+ $('result').scrollIntoView({block:'center'})
+ }catch(e){say('Montaż • '+e.message)}
+ finally{cancelAnimationFrame(raf);v.pause();music.pause();if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());gain?.disconnect();bg?.disconnect();lock?.release();busy(false)}
+}
+$('share').onclick=async()=>{try{await navigator.share({files:[output]})}catch(e){if(e.name!=='AbortError')say('Użyj przycisku Pobierz plik.')}}
+</script></html>
+
