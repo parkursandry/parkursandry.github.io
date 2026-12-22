@@ -1,8 +1,8 @@
 import {api,onlineName} from './rank.mjs';
 import {stableStore,rebase} from './stable-sync.mjs';
 const KEY='parkur-sandry-profile-v2';
-const horseNames=['Luna','Kasztan','Orion','Atlas','Nela','Figa'];
-const defaults=()=>({version:2,xp:0,coins:120,rides:0,wins:0,medals:[],selected:'Luna',mode:'arena',weather:'clear',daytime:'day',horses:Object.fromEntries(horseNames.map((name,i)=>[name,{hunger:82,thirst:84,grooming:75,hooves:78,tacked:false,trust:35+i*4,fitness:42+i*3,skill:30+i*5,temperament:['spokojny','zrównoważony','energiczny','cierpliwy','odważny','wesoły'][i]}])),history:[]});
+const horseNames=['Luna','Kasztan','Orion','Atlas','Nela','Figa','Iskra','Hektor','Perła','Rubin'];
+const defaults=()=>({version:2,farm:0,xp:0,coins:120,rides:0,wins:0,medals:[],selected:'Luna',mode:'arena',weather:'clear',daytime:'day',horses:Object.fromEntries(horseNames.map((name,i)=>[name,{hunger:82,thirst:84,grooming:75,hooves:78,tacked:false,trust:35+i*4,fitness:42+i*3,skill:30+i*5,temperament:['spokojny','zrównoważony','energiczny','cierpliwy','odważny','wesoły','czujna','opanowany','łagodna','żywiołowy'][i]}])),history:[]});
 function normalize(data){
     const base=defaults();
     const result={...base,...data,horses:{}};
@@ -21,7 +21,7 @@ let state,store,owner;
 const save=()=>store.save();
 const $=id=>document.getElementById(id);
 const level=()=>Math.floor(state.xp/250)+1;
-const rank=()=>['Debiutant','Jeździec klubowy','Zawodnik regionalny','Zawodnik krajowy','Grand Prix'][Math.min(4,level()-1)];
+const rank=()=>['Szkółka','Treningi','Pierwsze zawody','Liga regionalna','Liga krajowa','Zawody międzynarodowe','Puchar świata','Finał mistrzostw','Własny ośrodek'][Math.min(8,level()-1)];
 const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
 function horse(){return state.horses[state.selected]||state.horses.Luna}
 function meter(label,value){value=Math.round(Number(value)||0);return `<div><small>${label}</small><strong>${value}%</strong><meter min="0" max="100" value="${value}"></meter></div>`}
@@ -41,6 +41,17 @@ function render(){
     }
     const h=horse();
     picker.value=state.selected;
+    $('patron').textContent=state.contract===1?'Kontrakt • Złota Podkowa · 12 monet za zawody bez kar':state.contract===2?'Kontrakt • Leśny Szlak · 6 monet za teren od 1 km':'Wybierz wirtualnego sponsora. Możesz go zmienić przed kolejną jazdą.';
+    $('sponsor').textContent=state.contract===1?'Wybierz Leśny Szlak':'Wybierz Złotą Podkowę';
+    const farm=Math.min(4,state.farm||0),cost=(farm+1)*100;
+    $('farm-name').value=h.nickname||'';
+    $('farm-summary').textContent=(h.nickname||state.selected)+' · '+['Szkółka','Stajnia z padokiem','Ujeżdżalnia','Klub sportowy','Ośrodek mistrzowski'][farm]+' · premia do XP '+farm*5+'%';
+    $('expand').textContent=farm===4?'Pełna rozbudowa':'Rozbuduj · '+cost+' monet';
+    $('expand').disabled=farm===4||state.coins<cost;
+    for(const [i,n] of horseNames.entries()){
+        const label=$('horse-'+i)?.querySelector('.name');
+        if(label)label.textContent=state.horses[n].nickname||n;
+    }
     const summary=[['Poziom',level()],['Ranga',rank()],['Doświadczenie',state.xp+' XP'],['Monety',state.coins],['Przejazdy',state.rides],['Do awansu',level()*250-state.xp+' XP']];
     $('career-summary').replaceChildren(...summary.map(([label,value])=>{
         const cell=document.createElement('div'),small=document.createElement('small'),strong=document.createElement('strong');
@@ -94,7 +105,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)store.sync
 setInterval(()=>{if(!document.hidden)store.sync();},60000);
 openStable();
 function renderRanking() {
-    const entries = state.history.slice().reverse().map(result => {
+    const days=Number($('period').value),start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-days+1);
+    const entries = state.history.filter(r=>!days||r.at>=start.getTime()).reverse().map(result => {
         const item = document.createElement('li');
         item.textContent = `${result.course} · ${result.horse} · ${result.penalties} pkt · ${result.time.toFixed(2).replace('.', ',')} s`;
         return item;
@@ -159,7 +171,7 @@ window.addEventListener('parkur:finish',({detail:d})=>{
     }
     h.seconds+=d.seconds;h.metres+=d.metres;h.rides++;
     const clean=d.finished && !d.penalties;
-    const xp=Math.max(1,Math.round((d.seconds/12+d.clean*2+(d.finished?12:0)+(clean?6:0))*season().bonus));
+    const xp=Math.max(1,Math.round((d.seconds/12+d.clean*2+(d.finished?12:0)+(clean?6:0))*season().bonus*(1+.05*Math.min(4,state.farm||0))));
     state.xp+=xp;state.coins+=Math.max(1,Math.round(xp/4));state.rides++;
     h.trust=Math.min(100,h.trust+d.seconds/200+(clean?.5:0));
     h.hunger=Math.max(0,h.hunger-d.seconds/80);h.thirst=Math.max(0,h.thirst-d.seconds/60);
@@ -168,7 +180,9 @@ window.addEventListener('parkur:finish',({detail:d})=>{
         const medal=d.height>=120?'🏆 Grand Prix':d.height>=90?'🥇 Złoto':'🥈 Rozeta';
         if(!state.medals.includes(medal))state.medals.push(medal);
     }
-    const note=duration(d.seconds)+' w ruchu'+(d.attempts?' · czyste przeszkody: '+d.clean+'/'+d.attempts:'')+(changes.length?' · '+changes.join(', '):'');
+    const premium=state.contract===1&&clean&&d.competition?12:state.contract===2&&d.terrain&&d.metres>=1000?6:0;
+    state.coins+=premium;
+    const note=(premium?'Premia +'+premium+' monet · ':'')+duration(d.seconds)+' w ruchu'+(d.attempts?' · czyste przeszkody: '+d.clean+'/'+d.attempts:'')+(changes.length?' · '+changes.join(', '):'');
     const row={id:crypto.randomUUID(),at:Date.now(),horse:d.horse,course:d.course,time:d.time,penalties:d.penalties,note};
     h.recent=[...h.recent,row].slice(-6);state.history=[...state.history,row].slice(-20);
     $('training-feedback').hidden=false;$('training-feedback').textContent=d.horse+' · '+note;
@@ -182,3 +196,17 @@ window.addEventListener('parkur:ford',({detail})=>{
     const h=state.horses[detail.horse];
     if(h){h.fords=(h.fords || 0)+1;save();}
 });
+
+function expandFarm(){
+    const n=state.farm||0,cost=100*(n+1);
+    if(n>=4||state.coins<cost)return;
+    state.coins-=cost;state.farm=n+1;render();save();
+}
+$('expand').onclick=expandFarm;
+$('nickname').onclick=()=>{
+    const nickname=$('farm-name').value.trim().slice(0,18);
+    horse().nickname=nickname;render();save();
+};
+
+$('period').onchange=renderRanking;
+$('sponsor').onclick=()=>{state.contract=state.contract===1?2:1;render();save()};

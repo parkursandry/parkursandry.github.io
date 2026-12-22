@@ -24,7 +24,8 @@
     <input id="share-link" aria-label="Link do gry do skopiowania" readonly hidden>
     <header class="yard-sign"><h1>Parkur <i>Sandry</i></h1></header>
     <p id="last-training" class="horse-work" role="status" hidden></p>
-    <p class="game-version">Wersja 2.4.5 · aktualizacje online</p>
+    <div class="studio"><label>Grafika <select id="quality"><option value="auto">Automatyczna</option><option value="low">Oszczędna</option><option value="high">Wysoka</option><option value="ultra">Ultra</option></select></label><button id="photo">Zapisz zdjęcie</button></div>
+    <p class="game-version">Wersja 3.0.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
       <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -39,7 +40,7 @@
     </details>
     <details class="menu-card academy-card accordion" name="parkur-menu"><summary aria-describedby="tip-3"><span class="section-icon">★</span><span>Moja stajnia i kariera</span><span class="menu-tip" id="tip-3" role="tooltip">Nakarm konia, zadbaj o kopyta i sprawdź postępy w karierze.</span></summary><div class="accordion-body">
       <p id="stable-status" class="mode-detail" role="status"></p><button id="stable-import" class="secondary" hidden>Przypisz stajnię z tego urządzenia do mojego profilu</button>
-      <div id="career-summary" class="career-summary"></div><label class="field horse-picker">Karta konia<select id="career-horse"></select></label>
+      <p id="patron"></p><button id="sponsor" class="secondary">Wybierz kontrakt</button><p id="farm-summary"></p><div class="studio"><input id="farm-name" maxlength="18" aria-label="Pseudonim konia" placeholder="Pseudonim konia"><button id="nickname">Nadaj imię</button><button id="expand">Powiększ stajnię</button></div><div id="career-summary" class="career-summary"></div><label class="field horse-picker">Karta konia<select id="career-horse"></select></label>
       <p id="horse-work" class="horse-work"></p><div id="horse-skills" class="welfare-grid"></div>
       <details class="horse-fold"><summary>Jak rozwija się mój koń i za co dostaję XP?</summary><p>Każdy koń na Twoim profilu rozwija się osobno. Wybierz go na karcie powyżej. Po jeździe zobaczysz przyrost jego umiejętności w ostatnich treningach. Każdy parametr może dojść do 100%.</p>
         <ul><li><b>Kondycja.</b> Rośnie z dystansem i podjazdami. Jeden punkt procentowy daje 620 m na placu, 340 m w terenie lub 40 m pod górę.</li><li><b>Technika skoku.</b> Pokonana przeszkoda daje 0,09 punktu procentowego, a czyste pokonanie dodaje jeszcze 0,42.</li><li><b>Dokładność.</b> Zmiana chodu po co najmniej 5 m od ostatniej zaliczonej zmiany daje 0,08 punktu procentowego, a zaliczona figura 0,38.</li><li><b>Pewność w terenie.</b> Każde 950 m w terenie daje jeden punkt procentowy. Czysta przeszkoda naturalna lub zaliczony bród dodaje 0,65.</li></ul>
@@ -54,11 +55,11 @@
       <p id="special-mode-detail" class="mode-detail"></p>
       <label class="field" id="trail-choice" hidden>Wariant wyprawy<select id="itinerary"><option value="classic">Leśna pętla</option><option value="meadow">Przez polanę</option><option value="delivery">Przesyłka na polanę · wybór drogi</option><option value="escort">Spacer z kucykiem</option></select></label>
       <label id="ghost-option" hidden><input type="checkbox" id="ghost" checked> Pokaż mój rekordowy przejazd</label>
-      <div class="ride-options world-options"><label>Pogoda<select id="weather"><option value="clear">Słonecznie</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option><option value="wind">Wiatr</option></select></label><label>Pora dnia<select id="daytime"><option value="day">Dzień</option><option value="sunset">Zachód słońca</option><option value="night">Wieczór przy światłach</option></select></label></div>
+      <label class="field">Sceneria parkuru<select id="venue"></select></label><div class="ride-options world-options"><label>Pogoda<select id="weather"><option value="clear">Słonecznie</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option><option value="wind">Wiatr</option></select></label><label>Pora dnia<select id="daytime"><option value="dawn">Świt</option><option value="day" selected>Dzień</option><option value="sunset">Zachód słońca</option><option value="night">Wieczór przy światłach</option></select></label></div>
       <div id="season-event" class="season-event"></div>
     </div></details>
     <details class="menu-card ranking-card accordion" name="parkur-menu"><summary aria-describedby="tip-5"><span class="section-icon">♛</span><span>Ranking graczy i osiągnięcia</span><span class="menu-tip" id="tip-5" role="tooltip">Zobacz zdobyte osiągnięcia i wyniki ostatnich przejazdów.</span></summary><div class="accordion-body"><h3>Ranking graczy online</h3><label>Klasyfikacja <select id="rank-venue"></select></label><label id="rank-variant" hidden>Trasa i poziom <select id="rank-board"></select></label><details class="league-rules"><summary>Jak zdobyć punkty i awansować w rankingu?</summary><p>Zarezerwuj pseudonim i ukończ przejazd rankingowy. Pierwszy zapisany wynik w danym wariancie daje co najmniej 40 pkt. Każdy rywal z gorszym rekordem w tym samym wariancie daje kolejne 10 pkt, do 100 pkt za miejsce. O wyniku decydują najpierw kary, potem czas. Remis daje tyle samo punktów.</p><p>Do rankingu ogólnego wchodzi po jednym najlepszym wyniku punktowym z każdego z sześciu miejsc. Maksymalnie możesz zdobyć 600 pkt. Przykład: 70 pkt na parkurze i 50 pkt nad Wisłokiem daje 120 pkt w klasyfikacji ogólnej. Powtarzając trasę, możesz poprawić swój rekord. Punkty z kolejnych prób nie sumują się. Rozwiń wynik gracza, aby zobaczyć, gdzie zdobył punkty. XP jeźdźca odblokowuje wysokości. O miejscu w rankingu decydują wyniki przejazdów. Wybierz miejsce, aby porównać punkty z tego miejsca, albo konkretny wariant, aby porównać kary i czas. Mniej punktów karnych wygrywa, a przy równych karach wygrywa krótszy czas.</p><p>W weekendowym pucharze porównujesz się z innymi na układzie danego weekendu i wysokości. W wyzwaniu znajomych liczą się przejazdy na trasie z tego samego linku. W trójboju gra sumuje kary i czas z trzech prób. W Pucharze Sandry ukończenie obu faz otwiera następną rundę, jeśli masz już XP na jej wysokość.</p></details><button class="secondary" id="rank-refresh">Odśwież ranking</button>
-      <table class="rank-table"><thead><tr id="rank-columns"><th>Miejsce</th><th>Gracz i jego wyniki</th><th>Punkty</th></tr></thead><tbody id="rank-rows"></tbody></table><p id="rank-note" role="status"></p><div id="rank-mine"></div><div class="rank-pages"><button id="rank-prev" disabled>Wstecz</button><button id="rank-next" disabled>Dalej</button></div><h3>Moje osiągnięcia</h3><div id="career-achievements"></div><p>Twoja historia poniżej obejmuje także treningi. Obok konia zobaczysz punkty karne i czas przejazdu. Rozety i medale zdobywasz za ukończone zawody bez kar.</p><ol id="ai-ranking" class="ai-ranking"></ol></div></details>
+      <table class="rank-table"><thead><tr id="rank-columns"><th>Miejsce</th><th>Gracz i jego wyniki</th><th>Punkty</th></tr></thead><tbody id="rank-rows"></tbody></table><p id="rank-note" role="status"></p><div id="rank-mine"></div><div class="rank-pages"><button id="rank-prev" disabled>Wstecz</button><button id="rank-next" disabled>Dalej</button></div><h3>Moje osiągnięcia</h3><div id="career-achievements"></div><p>Twoja historia poniżej obejmuje także treningi. Obok konia zobaczysz punkty karne i czas przejazdu. Rozety i medale zdobywasz za ukończone zawody bez kar.</p><label class="field">Moje ostatnie 20 przejazdów<select id="period"><option value="0">Wszystkie</option><option value="1">Dzisiaj</option><option value="7">Ostatnie 7 dni</option><option value="30">Ostatnie 30 dni</option><option value="90">Ostatnie 90 dni</option></select></label><ol id="ai-ranking" class="ai-ranking"></ol></div></details>
     <details class="menu-card contest-card accordion" name="parkur-menu"><summary id="mode-title" aria-describedby="tip-6"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v8a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 15v5M8 21h8"/></svg></span><span>Jazda i zawody</span><span class="menu-tip" id="tip-6" role="tooltip">Wybierz trening, konkurs lub puchar. Możesz też ułożyć własny parkur.</span></summary><div class="accordion-body">
       <div class="modes" role="group" aria-label="Tryb gry">
         <button id="training" aria-pressed="true">Trening</button>
@@ -94,7 +95,7 @@
           <select id="surface"><option value="sand">Suchy piasek</option><option value="indoor">Podłoże halowe</option><option value="wet">Mokry piasek</option></select>
         </label>
         <label>Model jazdy
-          <select id="ride-style"><option value="simulation">Symulacja</option><option value="assisted">Z asystą</option></select>
+          <select id="ride-style"><option value="simulation">Symulacja</option><option value="beginner">Początkujący · autoskok na treningu</option><option value="assisted">Z asystą</option></select>
         </label>
         <label class="inline-choice"><input id="gentle-controls" type="checkbox" checked> Łagodniejsze skręty dotykowe</label>
       </div>
@@ -197,7 +198,7 @@
             <button id="editor-right" aria-label="Obróć w prawo">↷ 15°</button>
             <button id="editor-remove">Usuń wybraną</button>
           </div>
-          <p id="editor-direction"></p>
+          <div class="studio"><button id="generate">Losuj trasę</button><button id="download-layout">Eksport</button><button id="upload-layout">Import</button><input id="layout-file" type="file" accept=".json" hidden></div><p id="distance"></p><p id="editor-direction"></p>
           <ol id="editor-list" aria-label="Kolejność przeszkód"></ol>
           <div class="editor-buttons">
             <button id="editor-earlier" aria-label="Przesuń wcześniej w kolejności">Kolejność ↑</button>
@@ -231,7 +232,7 @@
   <section id="replay-panel" class="track-tools replay-tools" aria-label="Powtórka przejazdu" hidden>
     <h2>Powtórka przejazdu</h2>
     <div class="prep-actions"><button id="replay-play">Odtwórz</button><button id="replay-camera">Kamera z boku</button><button id="replay-exit">Wróć do wyniku</button></div>
-    <label class="replay-time">Czas powtórki <input id="replay-seek" type="range" min="0" max="1" value="0" step="0.05"></label>
+    <div class="studio"><select id="angle" aria-label="Kadr"><option value="">Kamera domyślna</option><option value="orbit">Swobodna</option><option value="drone">Dron</option><option value="stand">Trybuny</option><option value="top">Z góry</option><option value="tv">Transmisja</option><option value="rider">Jeździec</option></select><select id="replay-rate" aria-label="Tempo powtórki"><option>0.25</option><option>0.5</option><option selected>0.75</option><option>1</option><option>2</option></select><button id="shot">Zdjęcie</button><button id="movie" hidden>Nagraj</button></div><div id="lens" hidden><label>Obrót<input type="range" id="orbit" min="0" max="360" value="60"></label><label>Odległość<input type="range" id="zoom" min="4" max="18" value="7"></label><label>Ekspozycja<input type="range" id="ev" min="0.4" max="2" step="0.05" value="1"></label></div><label class="replay-time">Czas powtórki <input id="replay-seek" type="range" min="0" max="1" value="0" step="0.05"></label>
     <label>Skok <select id="replay-attempt"></select></label>
     <p id="replay-metrics"></p><p id="replay-contact"></p>
   </section>
@@ -251,7 +252,7 @@
       <details id="judge-report" hidden><summary>Raport sędziowski</summary><ul id="judge-notes"></ul></details>
       <button id="open-replay" class="secondary" hidden>Obejrzyj powtórkę</button>
       <button id="warmup-start" class="secondary" hidden>Zakończ rozprężanie i jedź konkurs</button>
-      <div id="preferences" class="preferences">
+      <p id="coach-summary" hidden></p><details id="race" hidden><summary>Liga lokalna · rywale symulowani</summary><p id="race-card"></p></details><div id="preferences" class="preferences"><label><input id="swap" type="checkbox"> Zamień strony sterowania</label><label><input id="compact" type="checkbox"> Mniejsze przyciski</label>
         <label><input id="audio" type="checkbox" checked> Dźwięk</label>
         <label><input id="voice" type="checkbox" checked> Głos spikera</label>
         <label><input id="crowd" type="checkbox" checked> Publiczność</label>

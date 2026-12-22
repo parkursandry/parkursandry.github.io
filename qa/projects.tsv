@@ -1,0 +1,107 @@
+repozytorium	licencja widoczna na stronie (wstępnie)	opis publiczny
+https://github.com/mrdoob/three.js	MIT license	JavaScript 3D Library. · GitHub 
+https://github.com/dimforge/rapier	Apache-2.0 license	2D and 3D physics engines focused on performance. · GitHub 
+https://github.com/pmndrs/cannon-es	MIT license	💣 A lightweight 3D physics engine written in JavaScript. · GitHub 
+https://github.com/goldfire/howler.js	MIT license	Javascript audio library for the modern web. · GitHub 
+https://github.com/donmccurdy/glTF-Transform	MIT license	glTF 2.0 SDK for JavaScript and TypeScript, on Web and Node.js. · GitHub 
+https://github.com/dexie/Dexie.js	Apache-2.0 license	A Minimalistic Wrapper for IndexedDB · GitHub 
+https://github.com/microsoft/playwright	Apache-2.0 license	Playwright is a framework for Web Testing and Automation. It allows testing Chromium, Firefox and WebKit with a
+https://github.com/vitejs/vite	MIT license	Next generation frontend tooling. It's fast! · GitHub 
+https://github.com/blender/blender	verify	Official mirror of Blender · GitHub 
+https://github.com/microsoft/TypeScript	Apache-2.0 license	TypeScript is a superset of JavaScript that compiles to clean JavaScript output. · GitHub 
+https://github.com/pmndrs/detect-gpu	MIT license	Classifies GPUs based on their 3D rendering benchmark score allowing the developer to provide sensible default set
+https://github.com/pmndrs/three-stdlib	MIT license	📚 Stand-alone library of threejs examples designed to run without transpilation in node & browser · GitHub 
+https://github.com/pmndrs/postprocessing	Zlib license	A post processing library for three.js. · GitHub 
+https://github.com/pmndrs/drei	MIT license	🥉 useful helpers for react-three-fiber · GitHub 
+https://github.com/pmndrs/react-three-fiber	MIT license	🇨🇭 A React renderer for Three.js · GitHub 
+https://github.com/pmndrs/maath	MIT license	🧮 The playful web's math engine · GitHub 
+https://github.com/pmndrs/react-three-rapier	MIT license	🤺 Rapier physics in React · GitHub 
+https://github.com/pmndrs/zustand	MIT license	🐻 Bear necessities for state management in React · GitHub 
+https://github.com/pmndrs/gltfjsx	MIT license	🎮 Turns GLTFs into JSX components · GitHub 
+https://github.com/pmndrs/lamina	MIT license	🍰 An extensible, layer based shader material for ThreeJS · GitHub 
+https://github.com/KhronosGroup/glTF-Sample-Assets	verify	An assortment of assets that demonstrate features and capabilities of the glTF format · GitHub 
+https://github.com/gkjohnson/three-mesh-bvh	MIT license	A BVH implementation to speed up raycasting and enable spatial queries against three.js meshes. · GitHub 
+https://github.com/gkjohnson/three-gpu-pathtracer	MIT license	Path tracing renderer and utilities for three.js built on top of three-mesh-bvh. · GitHub 
+https://github.com/gkjohnson/three-bvh-csg	MIT license	A flexible, memory compact, fast and dynamic CSG implementation on top of three-mesh-bvh · GitHub 
+https://github.com/KhronosGroup/KTX-Software	verify	KTX (Khronos Texture) Library and Tools · GitHub 
+https://github.com/KhronosGroup/glTF-Validator	Apache-2.0 license	Tool to validate glTF assets. · GitHub 
+https://github.com/google/draco	Apache-2.0 license	Draco is a library for compressing and decompressing 3D geometric meshes and point clouds. It is intended to improve th
+https://github.com/KhronosGroup/glTF	verify	glTF – Runtime 3D Asset Delivery · GitHub 
+https://github.com/zeux/meshoptimizer	MIT license	Mesh optimization library that makes meshes smaller and faster to render · GitHub 
+https://github.com/pixijs/pixijs	MIT license	The HTML5 Creation Engine: Create beautiful games, apps and interactive digital content with the fastest WebGPU/WebGL 
+https://github.com/playcanvas/engine	MIT license	Open-source web graphics engine built on WebGPU and WebGL2 · GitHub 
+https://github.com/BabylonJS/Babylon.js	Apache-2.0 license	Babylon.js is a powerful, beautiful, simple, and open game and rendering engine packed into a friendly JavaScri
+https://github.com/gfxfundamentals/threejsfundamentals	BSD-3-Clause license	GitHub - gfxfundamentals/threejsfundamentals · GitHub 
+https://github.com/BinomialLLC/basis_universal	Apache-2.0 license	Basis Universal GPU Texture Codec · GitHub 
+https://github.com/godotengine/godot	MIT license	Godot Engine – Multi-platform 2D and 3D game engine · GitHub 
+https://github.com/bevyengine/bevy	Apache-2.0 license	A refreshingly simple data-driven game engine built in Rust · GitHub 
+https://github.com/excaliburjs/Excalibur	BSD-2-Clause license	🎮 Your friendly TypeScript 2D game engine for the web 🗡️ · GitHub 
+https://github.com/phaserjs/phaser	MIT license	Phaser is a fun, free and fast game framework for making HTML5 games for desktop and mobile web browsers. · GitHub 
+https://github.com/melonjs/melonJS	MIT license	A modern & fully featured HTML5 game engine (2D & 3D) for JavaScript/TypeScript, with WebGL/WebGPU rendering, built-
+https://github.com/kripken/ammo.js	verify	Direct port of the Bullet physics engine to JavaScript using Emscripten · GitHub 
+https://github.com/lo-th/phy	MIT license	Physics for three. Game engine · GitHub 
+https://github.com/schteppe/cannon.js	MIT license	A lightweight 3D physics engine written in JavaScript. · GitHub 
+https://github.com/jrouwe/JoltPhysics	MIT license	A multi core friendly rigid body physics and collision detection library. Written in C++. Suitable for games and 
+https://github.com/wellcaffeinated/PhysicsJS	MIT license	A modular, extendable, and easy-to-use physics engine for javascript · GitHub 
+https://github.com/lo-th/Oimo.js	MIT license	Lightweight 3d physics engine for javascript · GitHub 
+https://github.com/erincatto/box2d	MIT license	Box2D is a 2D physics engine for games · GitHub 
+https://github.com/Mugen87/yuka	MIT license	JavaScript library for developing Game AI. · GitHub 
+https://github.com/ecsyjs/ecsy	MIT license	Entity Component System for javascript · GitHub 
+https://github.com/donmccurdy/three-pathfinding	MIT license	Navigation mesh utilities for three.js, based on PatrolJS. · GitHub 
+https://github.com/WebKit/WebKit	verify	Home of the WebKit project, the browser engine used by Safari, Mail, App Store and many other applications on macOS, i
+https://github.com/vitest-dev/vitest	MIT license	Next generation testing framework powered by Vite. · GitHub 
+https://github.com/puppeteer/puppeteer	Apache-2.0 license	JavaScript API for Chrome and Firefox · GitHub 
+https://github.com/terser/terser	verify	🗜 JavaScript parser, mangler and compressor toolkit for ES6+ · GitHub 
+https://github.com/evanw/esbuild	MIT license	An extremely fast bundler for the web · GitHub 
+https://github.com/webpack/webpack	MIT license	A bundler for javascript and friends. Packs many modules into a few bundled assets. Code Splitting allows for loadin
+https://github.com/GoogleChrome/workbox	MIT license	📦 Workbox: JavaScript libraries for Progressive Web Apps · GitHub 
+https://github.com/rollup/rollup	MIT license	Next-generation ES module bundler · GitHub 
+https://github.com/localForage/localForage	Apache-2.0 license	💾 Offline storage, improved. Wraps IndexedDB, WebSQL, or localStorage using a simple but powerful API. · Gi
+https://github.com/vite-pwa/vite-plugin-pwa	MIT license	Zero-config PWA for Vite · GitHub 
+https://github.com/jakearchibald/idb	ISC license	IndexedDB, but with promises · GitHub 
+https://github.com/jakearchibald/idb-keyval	verify	A super-simple-small promise-based keyval store implemented with IndexedDB · GitHub 
+https://github.com/colyseus/colyseus	MIT license	⚔ Multiplayer Framework for Node.js · GitHub 
+https://github.com/socketio/socket.io	MIT license	Bidirectional and low-latency communication for every platform · GitHub 
+https://github.com/heroiclabs/nakama	Apache-2.0 license	Scalable open-source game backend server: multiplayer, matchmaking, leaderboards, chat, and social features for ga
+https://github.com/firebase/firebase-js-sdk	verify	Firebase Javascript SDK · GitHub 
+https://github.com/supabase/supabase	Apache-2.0 license	The Postgres development platform. Supabase gives you a dedicated Postgres database to build your web, mobile, and
+https://github.com/geckosio/geckos.io	BSD-3-Clause license	🦎 Real-time client/server communication over UDP using WebRTC and Node.js · GitHub 
+https://github.com/yoannmoinet/nipplejs	MIT license	:video_game: A virtual joystick for touch capable interfaces. · GitHub 
+https://github.com/yomotsu/camera-controls	MIT license	A camera control for three.js, similar to THREE.OrbitControls yet supports smooth transitions and more featu
+https://github.com/tweenjs/tween.js	verify	JavaScript/TypeScript animation engine · GitHub 
+https://github.com/juliangarnier/anime	MIT license	JavaScript animation engine · GitHub 
+https://github.com/pmndrs/use-gesture	MIT license	👇Bread n butter utility for component-tied mouse/touch gestures in React and Vanilla Javascript. · GitHub 
+https://github.com/mrdoob/stats.js	MIT license	JavaScript Performance Monitor · GitHub 
+https://github.com/pixiv/three-vrm	MIT license	Use VRM on Three.js · GitHub 
+https://github.com/oframe/ogl	verify	Minimal WebGL Library · GitHub 
+https://github.com/KenneyNL/Starter-Kit-FPS	MIT license	GitHub - KenneyNL/Starter-Kit-FPS · GitHub 
+https://github.com/KenneyNL/Starter-Kit-3D-Platformer	MIT license	Godot · GitHub 
+https://github.com/Quaternius/quaternius.github.io	verify	GitHub - Quaternius/quaternius.github.io · GitHub 
+https://github.com/KhronosGroup/glTF-Blender-IO	Apache-2.0 license	Blender glTF 2.0 importer and exporter · GitHub 
+https://github.com/lucide-icons/lucide	ISC License	Beautiful & consistent icon toolkit made by the community. Lucide is an open-source icon library that provides 2
+https://github.com/airbnb/lottie-web	MIT license	Render After Effects animations natively on Web, Android and iOS, and React Native. http://airbnb.io/lottie/ · Git
+https://github.com/blender/blender-addons	verify	This is an official read-only mirror. · GitHub 
+https://github.com/assimp/assimp	verify	The official Open-Asset-Importer-Library Repository. Loads 40+ 3D-file-formats into one unified and clean data structu
+https://github.com/Tonejs/Tone.js	MIT license	A Web Audio framework for making interactive music in the browser. · GitHub 
+https://github.com/cocos/cocos-engine	verify	Cocos simplifies game creation and distribution with Cocos Creator, a free, open-source, cross-platform game engi
+https://github.com/playcanvas/supersplat	MIT license	3D Gaussian Splat Editor · GitHub 
+https://github.com/playcanvas/model-viewer	MIT license	3D Model Viewer supporting glTF and 3D Gaussian Splats · GitHub 
+https://github.com/BabylonJS/Exporters	verify	Exporters for Babylon.js and gltf file formats · GitHub 
+https://github.com/antimatter15/splat	MIT license	WebGL 3D Gaussian Splat Viewer · GitHub 
+https://github.com/microsoft/glTF-Toolkit	MIT license	A collection of tools for modifying and optimizing glTF assets · GitHub 
+https://github.com/jwagner/simplex-noise.js	MIT license	A fast simplex noise implementation in Javascript / Typescript. · GitHub 
+https://github.com/josephg/noisejs	ISC license	Javascript 2D Perlin & Simplex noise functions · GitHub 
+https://github.com/dataarts/dat.gui	Apache-2.0 license	Lightweight controller library for JavaScript. · GitHub 
+https://github.com/mapbox/earcut	ISC license	The fastest and smallest JavaScript polygon triangulation library for your WebGL apps · GitHub 
+https://github.com/georgealways/lil-gui	MIT license	Makes a floating panel for controllers on the web. Works as a drop-in replacement for dat.gui in most projects.
+https://github.com/preactjs/preact	MIT license	⚛️ Fast 3kB React alternative with the same modern API. Components & Virtual DOM. · GitHub 
+https://github.com/davidbau/seedrandom	verify	seeded random number generator for Javascript · GitHub 
+https://github.com/microsoft/accessibility-insights-web	MIT license	Accessibility Insights for Web · GitHub 
+https://github.com/web-platform-tests/wpt	verify	Test suites for Web platform specs — including WHATWG, W3C, and others · GitHub 
+https://github.com/zloirock/core-js	MIT license	Standard Library · GitHub (https://github.com/zloirock/core-js)
+https://github.com/pmndrs/meshline	MIT license	🪱 Mesh replacement for THREE.Line · GitHub (https://github.com/pmndrs/meshline)
+https://github.com/spite/THREE.MeshLine	MIT license	Mesh replacement for THREE.Line · GitHub (https://github.com/spite/THREE.MeshLine)
+https://github.com/webgpu/webgpu-samples	verify	WebGPU Samples · GitHub (https://github.com/webgpu/webgpu-samples)
+https://github.com/BabylonJS/Spector.js	MIT license	Explore and Troubleshoot your WebGL scenes with ease. · GitHub (https://github.com/Babylo
+https://github.com/lodash/lodash	verify	A modern JavaScript utility library delivering modularity, performance, & extras. · GitHub (http
+https://github.com/gfxfundamentals/webgl-fundamentals	verify	WebGL lessons that start with the basics · GitHub (https://github.com/gfxfu

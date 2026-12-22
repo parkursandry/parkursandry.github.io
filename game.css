@@ -418,3 +418,24 @@ body{overflow:hidden}
     user-select: all;
   }
 }
+.studio{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;position:relative;font-size:13px}
+.studio label{display:flex;gap:8px;align-items:center}
+.studio select,.studio button,#editor .studio button{border:1px solid #dcb27775;border-radius:9px;color:#faecce;background:#192f34;padding:9px;min-height:40px;width:auto;font:inherit}
+.studio button:hover{background:#345458}
+#coach-summary,#farm-summary,#race-card{padding:10px 12px;border-left:3px solid #cfaa71;background:#0d222863;color:#f4dfba;font-size:14px;line-height:1.55;white-space:pre-line}
+#horses{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+#horses .coat{overflow-wrap:anywhere}
+#replay-panel{max-height:85dvh;overflow:auto}
+#farm-name{border:1px solid #cfa9756b;padding:10px;background:#10292f;color:white;border-radius:8px;max-width:145px}
+@media(max-width:420px){#horses{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{font-size:12px;gap:6px}}
+#replay-panel button{background:#324a49;color:#fff4d8;border:1px solid #b1aa8b70;padding:7px 10px;border-radius:8px;font-size:13px}
+#replay-panel .studio{gap:4px}#replay-panel .studio select{font-size:12px;width:auto;padding:6px;min-height:34px}
+@media(max-width:660px){#replay-panel{max-height:42dvh}#replay-panel h2{display:none}#replay-panel .prep-actions{gap:4px}#replay-panel button{font-size:12px;padding:7px}}
+
+body.swap .touch-wheel{left:auto;right:max(8px,env(safe-area-inset-right))}
+body.swap .touch-ride{right:auto;left:max(8px,env(safe-area-inset-left))}
+body.compact .touch-wheel,body.compact .touch-ride{transform:scale(.88);transform-origin:center bottom}
+#lens label{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#lens input{width:65%}
+#patron{color:#e9d7b6;font-size:14px}
+.daytime-night #arena{filter:saturate(.93) brightness(1.05)}
