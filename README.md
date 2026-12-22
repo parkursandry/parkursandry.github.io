@@ -1,16 +1,29 @@
-# Parkur Sandry · 3.2
+# Parkur Sandry · 3.3
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
 
+## Menu
+
+Na ekranie głównym wybierz konia lub skorzystaj z przycisku na dole, aby ruszyć w wybranym trybie. Przycisk „Menu” i klawisz Esc pozwalają wrócić z działu do ekranu głównego. W sekcji „Profil” ustawisz pseudonim albo odzyskasz konto.
+
+| Dział | Co tu znajdziesz |
+| --- | --- |
+| Jazda | Padok, lekcje, wyprawy, pogodę i edytor parkuru |
+| Stajnia | Wybór konia, opiekę, trening konia i rozbudowę ośrodka |
+| Zawody | Pojedynczy konkurs, puchar, sezon dziewięciu rund i wyzwania klubowe |
+| Wyposażenie | Oddzielne zakładki sprzętu konia i stroju jeźdźca |
+| Kariera | Postępy, historię przejazdów, ranking i kontrakt ze sponsorem |
+| Ustawienia | Grafikę, model jazdy, sterowanie i zasady zawodów |
+
 ## Jak grać
  
-Przycisk „Stajnia 3D” otwiera podgląd z obrotem palcem, regulacją odległości, wyborem konia i zapisem zdjęcia. W Pucharze Sandry kolejne rundy prowadzą od szkółki w Luboniu do finału w Genewie. Tabela, historia startów i archiwum miejsc są zapisywane lokalnie dla danego profilu. Prowadzący pokazuje linię przejazdu, nie ma kolizji z graczem. Po pierwszym ukończeniu etapu otrzymujesz 250 XP.
+Przycisk „Stajnia 3D” otwiera podgląd z obrotem palcem, regulacją odległości, wyborem konia i zapisem zdjęcia. W zakładce „Sezon” kolejne rundy prowadzą od szkółki w Luboniu do finału w Genewie. Tabela, historia startów i archiwum miejsc są zapisywane lokalnie dla danego profilu. Prowadzący pokazuje linię przejazdu, nie ma kolizji z graczem. Po pierwszym ukończeniu etapu otrzymujesz 250 XP.
 
-Wybierz konia w stajni i naciśnij „Wjedź na padok”. Zmień chód na ekranie albo klawiszami ↑ i ↓. Kieruj strzałkami, skacz spacją, zmieniaj tempo klawiszami Q i E. Na kontrolerze użyj lewej gałki, przycisków naramiennych i dolnego przycisku głównego. W pauzie możesz zamienić strony paneli dotykowych lub zmniejszyć przyciski.
+Wybierz konia w stajni, przejdź do „Jazda”, wybierz „Padok” i naciśnij „Wjedź na padok”. Zmień chód na ekranie albo klawiszami ↑ i ↓. Kieruj strzałkami, skacz spacją, zmieniaj tempo klawiszami Q i E. Na kontrolerze użyj lewej gałki, przycisków naramiennych i dolnego przycisku głównego. W pauzie możesz zamienić strony paneli dotykowych lub zmniejszyć przyciski.
 
-- W „Trasach i wyprawach” wybierz scenerię. Dziesięć wariantów korzysta z tych samych wymiarów placu. Osobne trasy prowadzą przez las i dolinę.
+- W dziale „Jazda” wybierz „Sceneria”. Dziesięć wariantów korzysta z tych samych wymiarów placu. Osobne trasy prowadzą przez las i dolinę.
 - Na treningu tryb początkujący pomaga skoczyć na prostym najeździe z wystarczającym tempem. Konkurs wymaga samodzielnego sygnału.
-- W „Mojej stajni” wybierz cel, sponsora i konia. Własny koń daje premię do XP. Sprzedaż do klubu zachowuje kartę i historię. Wszystkie zakupy korzystają z monet gry.
+- W „Stajni” wybierz konia i cel treningowy. Sponsora wybierzesz w dziale „Kariera”. Własny koń daje premię do XP. Sprzedaż do klubu zachowuje kartę i historię. Wszystkie zakupy korzystają z monet gry.
 - W edytorze przeciągnij przeszkodę albo dotknij miejsca po wybraniu funkcji dodawania. Zapis kopii zachowuje do 30 układów na urządzeniu. Plik JSON służy do przenoszenia układu. Link do wyzwania zawiera szerokości, start i metę.
 - W pauzie wybierz powtórkę. Zapamiętaj przejazd i otwórz powtórkę kolejnej jazdy na tej samej trasie, aby zobaczyć turkusowy wzorzec. Przewiń do początku, jeśli wzorzec jest krótszy. Kamera swobodna udostępnia obrót, odległość i ekspozycję. Zdjęcie zapisuje samą scenę. Wideo działa na urządzeniach udostępniających MediaRecorder i captureStream, bez dźwięku, do 60 sekund.
 - Ranking sieciowy wymaga połączenia. Liga z pięcioma symulowanymi rywalami działa lokalnie przy ukończeniu konkursu jednofazowego. Filtry okresu obejmują 20 ostatnich własnych wpisów.
