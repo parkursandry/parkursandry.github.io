@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary">
 <meta property="og:locale" content="pl_PL">
   <link rel="stylesheet" href="./game.css">
+  <link rel="stylesheet" href="./lobby.css">
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#152c24"><link rel="apple-touch-icon" href="./icon-192.png"></head>
 <body>
   <canvas id="arena" aria-label="Widok padoku w 3D"></canvas>
@@ -31,7 +32,7 @@
     <header class="yard-sign"><h1>Parkur <i>Sandry</i></h1></header>
     <p id="last-training" class="horse-work" role="status" hidden></p>
     <div class="studio"><label>Grafika <select id="quality"><option value="auto">Automatyczna</option><option value="low">Oszczędna</option><option value="high">Wysoka</option><option value="ultra">Ultra</option></select></label><button id="photo">Stajnia 3D</button></div>
-    <p class="game-version">Wersja 3.2.0 · aktualizacje online</p>
+    <p class="game-version">Wersja 3.3.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card accordion series-card" name="parkur-menu">
       <summary><span class="section-icon">♜</span><span>Puchar Sandry • sezon</span></summary>
@@ -55,7 +56,7 @@
       <p id="stable-status" class="mode-detail" role="status"></p><button id="stable-import" class="secondary" hidden>Przypisz stajnię z tego urządzenia do mojego profilu</button>
       <div class="studio"><span id="ownership"></span><button id="buy-horse"></button></div><p id="patron"></p><button id="sponsor" class="secondary">Wybierz kontrakt</button><p id="farm-summary"></p><div class="studio"><input id="farm-name" maxlength="18" aria-label="Pseudonim konia" placeholder="Pseudonim konia"><button id="nickname">Nadaj imię</button><button id="expand">Powiększ stajnię</button></div><div id="career-summary" class="career-summary"></div><label class="field horse-picker">Karta konia<select id="career-horse"></select></label>
       <p id="fitness-plan"></p><div class="studio"><label>Plan treningu<select id="discipline"><option value="0">Kondycja · 500 m</option><option value="1">Skoki · 3 czyste</option><option value="2">Precyzja · 6 przejść</option></select></label><button id="recover">Odpoczynek • 5 monet</button></div><p id="horse-work" class="horse-work"></p><div id="horse-skills" class="welfare-grid"></div>
-      <details class="horse-fold"><summary>Jak rozwija się mój koń i za co dostaję XP?</summary><p>Każdy koń na Twoim profilu rozwija się osobno. Wybierz go na karcie powyżej. Po jeździe zobaczysz przyrost jego umiejętności w ostatnich treningach. Każdy parametr może dojść do 100%.</p>
+      <details class="horse-fold"><summary>Jak rozwija się mój koń i za co dostaję XP?</summary><p>Każdy koń na Twoim profilu rozwija się osobno. Wybierz go w zakładce Konie. Po jeździe zobaczysz przyrost jego umiejętności w ostatnich treningach. Każdy parametr może dojść do 100%.</p>
         <ul><li><b>Kondycja.</b> Rośnie z dystansem i podjazdami. Jeden punkt procentowy daje 620 m na placu, 340 m w terenie lub 40 m pod górę.</li><li><b>Technika skoku.</b> Pokonana przeszkoda daje 0,09 punktu procentowego, a czyste pokonanie dodaje jeszcze 0,42.</li><li><b>Dokładność.</b> Zmiana chodu po co najmniej 5 m od ostatniej zaliczonej zmiany daje 0,08 punktu procentowego, a zaliczona figura 0,38.</li><li><b>Pewność w terenie.</b> Każde 950 m w terenie daje jeden punkt procentowy. Czysta przeszkoda naturalna lub zaliczony bród dodaje 0,65.</li></ul>
         <p><b>XP jeźdźca.</b> Za 12 sekund ruchu dostajesz 1 XP, za czysto pokonaną przeszkodę 2 XP, za ukończenie przejazdu 12 XP, a za ukończenie bez kar dodatkowe 6 XP. Gra mnoży sumę przez premię sezonu i zaokrągla wynik. Zaczynasz zawody od 60 cm. Co 250 XP zdobywasz poziom i kolejne 10 cm: 70 cm od 250 XP, 80 cm od 500 XP, 90 cm od 750 XP, aż do 140 cm od 2000 XP. Liczy się doświadczenie jeźdźca na wszystkich jego koniach. Własny parkur treningowy możesz ustawić na dowolnej wysokości.</p></details>
       <details class="horse-fold"><summary>Ostatnie treningi konia</summary><ol id="horse-history"></ol></details>
@@ -294,5 +295,6 @@
 <script type="module" src="./share.mjs"></script>
 <script type="module" src="./game.mjs"></script>
 <script type="module" src="./progression.mjs"></script>
+<script type="module" src="./lobby.mjs"></script>
 </body>
 </html>

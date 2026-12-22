@@ -5760,6 +5760,7 @@ function selection() {
     const play = el('play');
     play.disabled = cupMode && cupHistory.length >= cupEvents.length;
     updateStartLabel();
+    if(!world)play.disabled=true;
     el('club-horse').value=String(horseIndex);
     refreshLicences();
     if (cupMode) updateCupBoard();
@@ -5773,6 +5774,7 @@ function selection() {
     el('mode-detail').textContent = cupMode ? 'Tabela A. Do drugiej fazy przechodzisz tylko po czystej pierwszej. W drugiej liczą się punkty karne i czas.' : competition ? (chosenFormat() === 'special' ? 'Punkty obu faz i czas drugiej fazy. ' : chosenFormat() === 'jump-off' ? 'Czysty przejazd otwiera rozgrywkę. ' : '') + course.distance + ' m · ' + course.speed + ' m/min · norma ' + timeText(course.phase?.allowed[0] ?? course.allowed) + (record ? ' · rekord ' + record.penalties + ' pkt / ' + timeText(record.time) : '') : lessonIndex() >= 0 ? lessons[lessonIndex()].task : practice ? 'Własny układ · ' + practice.length + ' przeszkód' : 'Zacznij od drągów i krzyżaka. Ćwicz we własnym tempie.';
 }
 function backdrop() {
+    if(!world)return;
     ride = new Ride(horses[horseIndex], competition ? courseIndex : -1, {
         event: selectedCourse(nextLayout()),
         warmup: !competition
@@ -5785,6 +5787,7 @@ function backdrop() {
     world.draw(ride, 0, true, true, false, false);
 }
 function start(purpose = 'main') {
+    if(!world)return;
     if (cupMode && cupHistory.length >= cupEvents.length) {
         toMenu();
         return;
@@ -6688,15 +6691,13 @@ function init() {
     try {
         world = new World(arena);
     } catch (error) {console.error(error.stack);
-        const play = el('play');
-        play.disabled = true;
-        play.textContent = 'WebGL jest niedostępny w tej przeglądarce';
-        selection();
-        return;
+        menu.dataset.noGraphics='true';
     }
-    const stable=document.querySelector('.stable-card');
-    const reveal=()=>{if(stable.open){stable.removeEventListener('toggle',reveal);world.portraits(horseCards);world.draw(ride,0,true,true,false,false)}};
-    stable.addEventListener('toggle',reveal);reveal();
+    if(world){
+        const stable=document.querySelector('.stable-card');
+        const reveal=()=>{if(stable.open){stable.removeEventListener('toggle',reveal);world.portraits(horseCards);world.draw(ride,0,true,true,false,false)}};
+        stable.addEventListener('toggle',reveal);reveal();
+    }
     configureEquipment();
 const santaButton=el('santa-event');
 function refreshSanta(){const available=santaToday();santaButton.hidden=!available;if(!available&&santaMode){santaMode=false;if(view==='menu')backdrop();}santaButton.setAttribute('aria-pressed',String(santaMode));el('santa-label').textContent=santaMode?'Wróć do zwykłego stroju':'Dziś Mikołajki – jedź jak Święty Mikołaj!';}
@@ -6783,7 +6784,7 @@ santaButton.addEventListener('click',()=>{if(!santaToday())return;santaMode=!san
     el('replay-attempt').onchange = ()=>replayAttempt(true);
     selection();
     backdrop();
-    
+    if(!world)return;
     world.draw(ride, 0, true, true, false, false);
     requestAnimationFrame(frame);
 }
@@ -6828,7 +6829,7 @@ window.addEventListener('keydown', (event)=>{
             first.focus();
         }
     }
-    if (!controls.has(code)) return;
+    if (view==='menu'||!world||!controls.has(code)) return;
     if (view !== 'ride' && code !== 'Escape' && code !== 'KeyR') return;
     event.preventDefault();
     keys.add(code);

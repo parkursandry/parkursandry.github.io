@@ -1,0 +1,115 @@
+/* A compact launcher on top of the existing arena. */
+#menu.lobby{
+ --ink:#faf7ec;--muted:#bad0c7;--gold:#ffda93;--line:#ffffff24;
+ background:linear-gradient(150deg,#153f38 0%,#102d2b 56%,#0e2726);
+ width:min(520px,100%);padding:clamp(16px,3vh,28px) clamp(16px,2.1vw,28px) 0;
+ border-right:1px solid #ffffff25;box-shadow:14px 0 42px #041e223d;gap:14px;
+ font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);
+ scroll-padding-top:12px;scroll-padding-bottom:114px;
+}
+#menu.lobby>*{flex-shrink:0;min-width:0}
+.lobby .hub{display:grid;grid-template-columns:100%;gap:14px}
+.lobby>.studio:empty,.lobby>.menu-view,.lobby>.room>summary,.lobby .club-events>summary,.lobby>.room>.accordion-body::before{display:none!important}
+#menu.lobby .topline{letter-spacing:.13em;font-weight:650;font-size:.75rem;gap:9px;color:#edcf99}
+.lobby .topline .mark{width:30px;height:30px;border:1px solid #dcb875;box-shadow:none;background:none;flex:none}
+.lobby .topline .mark svg{width:22px;height:22px}
+.lobby .topline .soft-link{margin-left:auto}
+#menu.lobby #share-game,.lobby .soft-link,.lobby .return,.lobby .resume-choice,.lobby .launch-meta button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-block:0;
+ background:#ffffff08;border:1px solid var(--line);border-radius:11px;padding:9px 12px;color:var(--ink);font:600 .875rem system-ui;letter-spacing:0;min-height:42px}
+#menu.lobby #share-game{margin-left:0}
+.lobby #share-message:empty{display:none}
+#menu.lobby .yard-sign{
+ border:1px solid #d1bd8f42;box-shadow:none;min-height:clamp(130px,18dvh,177px);
+ background:#75a49e url('./stable-yard.webp') 65% center/cover no-repeat;
+ border-radius:20px;overflow:hidden;padding:18px 20px;margin:0
+}
+#menu.lobby .yard-sign::before{background:linear-gradient(90deg,#0d292af5 0%,#142e307f 39%,transparent 68%)}
+#menu.lobby .yard-sign h1{font:normal clamp(2.6rem,6.2vh,3.55rem)/.93 Georgia,serif;letter-spacing:-.05em;color:white;text-shadow:0 2px 6px #0005}
+.lobby .hub svg:not(.mark svg),.lobby .return svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lobby .saddle,.lobby .tile{display:flex;align-items:center;gap:13px;border:1px solid #b6d2c32b;text-align:left;border-radius:16px;min-width:0;
+ background:#ffffff09;color:#fff;padding:15px;transition:background .16s,border-color .16s}
+.lobby .saddle{background:#071e1c66;min-height:68px;padding:10px 15px;gap:12px}
+.lobby .saddle .edit-horse{margin-left:auto;font-size:.875rem;font-weight:600;color:#f6d395}
+.lobby .hub .saddle svg:first-child{width:40px;height:40px;background:#1f4940;color:#ffdc9c;border-radius:50%;padding:7px}
+.lobby .hub .saddle svg:last-child{width:17px;color:#ffdc9c}
+.lobby .saddle strong,.lobby .saddle small,.lobby .tile strong,.lobby .tile small{display:block;overflow-wrap:anywhere}
+.lobby .saddle strong{font:600 1.15rem system-ui}
+.lobby .tile strong{font-size:1.02rem;letter-spacing:-.015em;font-weight:640}
+.lobby .saddle small,.lobby .tile small{font-size:.82rem;color:#c6d9d2;line-height:1.4;margin-top:3px}
+.lobby .deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lobby .deck .tile{min-height:clamp(78px,10.6dvh,110px);padding:12px;gap:10px;background:linear-gradient(145deg,#28514a,#1e423d)}
+.lobby .deck .tile svg{color:#ffdc9c;width:30px;height:30px}
+.lobby [data-tile=barn] svg,.lobby [data-tile=gear] svg{color:#afe4ce}
+.lobby [data-tile=star] svg,.lobby [data-tile=settings] svg{color:#c3d6ed}
+.lobby .tile:hover,.lobby .saddle:hover,.lobby .soft-link:hover,.lobby .return:hover,.lobby .resume-choice:hover{border-color:#e4c784;background:#315a4e}
+.lobby .lobby-bar{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.lobby .lobby-title{font:normal 2rem Georgia,serif;letter-spacing:-.035em;margin:0;outline:none}
+.lobby .return{padding:9px 12px 9px 7px}.lobby .return svg{width:18px}
+.lobby .room-nav{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:13px;background:#071e1cb3}
+.lobby .room-nav button{flex:1 0 auto;padding:10px 8px;min-height:42px;background:transparent;border:none;border-radius:10px;color:#d4e4dd;font-weight:600;font-size:.9rem}
+.lobby .room-nav button[aria-pressed=true]{background:#f8e6bf;color:#18342e}
+.lobby .room-nav button:hover:not([aria-pressed=true]){background:#ffffff16}
+#menu.lobby>.room{background:transparent;box-shadow:none;border:0;margin:0;padding:0 0 15px;border-radius:0;color:var(--ink);font-size:1rem}
+#menu.lobby>.room>.accordion-body,#menu.lobby .season-body{padding:0}
+#menu.lobby>.room.instructions>:not(summary){margin-inline:0}
+.lobby .room-title,.lobby .room h3{margin:8px 0 12px;color:var(--ink);font-size:1.06rem}
+.lobby .room p,.lobby .room-note,.lobby .room .mode-detail,.lobby .room .horse-work,.lobby .room .game-version{font-size:.925rem;line-height:1.55;color:#cee0d9;margin:12px 0}
+.lobby .room p:empty{display:none}
+.lobby .room label,.lobby .horse-context label{font-size:.93rem;color:#e3ede8;margin:8px 0;line-height:1.5}
+.lobby .room select,.lobby .horse-context select,.lobby .room input:is([type=text],[type=password]){background:#112e2b;color:white;border:1px solid #87aca080;padding:10px 11px;border-radius:10px;width:100%;max-width:100%;min-height:44px;font-size:1rem;margin:5px 0}
+.lobby .room input[type=checkbox]{accent-color:#ecc581;width:18px;height:18px;vertical-align:middle}
+.lobby .horse-context{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.lobby .horse-context .horse-picker{margin:0;flex:1}
+.lobby .balance{color:var(--gold);font-size:.9rem}
+.lobby .room .soft-link,.lobby .resume-choice{width:100%;margin-top:12px}
+.lobby .room .feature-modes{display:grid;grid-template-columns:1fr;gap:8px}
+.lobby .feature-modes button,.lobby .room .secondary,.lobby .room .care-actions button,.lobby .room .studio button,.lobby .room #photo{background:#20463e;border:1px solid #adc7bc50;border-radius:11px;min-height:45px;padding:10px 14px;font-weight:600;color:white;font-size:.925rem}
+.lobby .feature-modes button[aria-pressed=true],.lobby .room .horse[aria-pressed=true]{background:#415342;border-color:var(--gold);color:var(--gold)}
+.lobby .room #photo{width:100%;margin-bottom:14px}
+#menu.lobby .room .equipment-grid{margin:0}.lobby .equipment-fields label{min-width:0}
+.lobby .room .club-events{margin:0;padding:0;background:none;border:0}
+.lobby .room .horse-fold,.lobby .room .league-rules{margin:12px 0}
+.lobby .menu-footer{display:grid;gap:9px;padding:10px 0 max(16px,env(safe-area-inset-bottom));background:#0e2726;box-shadow:0 -8px 22px #0e2726;bottom:0}
+.lobby .launch-meta{display:flex;justify-content:space-between;align-items:center;color:#c6dbd3;gap:12px;font-size:.875rem}
+.lobby .launch-meta button{padding:2px 0;border:none;min-height:30px;color:var(--gold);background:none}
+.lobby[data-area=home] .launch-meta button{display:none}
+.lobby[data-area=home] .launch-meta::before{content:'Wybrany tryb'}
+.lobby .menu-footer #play{background:linear-gradient(110deg,#ffdfa4,#eec07c);min-height:56px;color:#152e28;border-radius:14px;font-size:1.06rem;box-shadow:none;border:0}
+.lobby .menu-footer #play span:last-child{display:none}
+.lobby .menu-footer #play::after{content:'';border-block:7px solid transparent;border-left:11px solid currentColor}
+.lobby .graphics-warning{font-size:.875rem;line-height:1.45;border-left:2px solid #e8c181;padding:4px 10px;color:#ffdfa4}
+.lobby[data-no-graphics] .horse canvas,.lobby[data-no-graphics] #equipment-view{display:none}
+.lobby[data-no-graphics] .horse{padding-block:7px}
+body:has(.lobby[data-no-graphics]:not([hidden])){background:#203e37 url('./stable-yard.webp') center right/cover no-repeat}
+@media(max-width:470px){
+ #menu.lobby{padding:max(12px,env(safe-area-inset-top)) 14px 0;gap:12px;border:0}
+ .lobby .hub{gap:11px}.lobby .deck{gap:9px}
+ #menu.lobby .topline{font-size:.72rem;letter-spacing:.07em;gap:6px}
+ #menu.lobby #share-game,.lobby .topline .soft-link{font-size:.82rem;padding:8px;gap:4px}
+ .lobby .topline .soft-link svg{display:none}
+ .lobby .deck .tile{flex-direction:column;justify-content:center;align-items:flex-start;gap:7px;padding:12px 14px;min-height:102px}
+ .lobby .deck .tile svg{width:25px;height:25px}.lobby .tile small{font-size:.78rem}
+ .lobby .lobby-title{font-size:1.75rem}.lobby .room-nav button{font-size:.86rem;padding-inline:5px}
+ .lobby .saddle{min-height:60px;padding:7px 10px}
+ #menu.lobby .yard-sign{min-height:clamp(108px,16dvh,148px);padding:14px}
+ .lobby .menu-footer{padding-top:6px;gap:6px}
+}
+@media(max-height:745px){
+ .lobby .deck .tile{min-height:70px;gap:7px;padding:10px}
+ .lobby .tile small{display:none}
+ #menu.lobby .yard-sign{min-height:100px;padding:12px 18px}
+ #menu.lobby .yard-sign h1{font-size:2.55rem}
+}
+@media(max-width:360px){.lobby .topline .mark{display:none}.lobby .tile strong{font-size:.92rem}}
+@media(max-height:470px) and (orientation:landscape){.lobby .menu-footer{position:relative}.lobby .deck .tile{flex-direction:row;align-items:center}}
+.lobby .lobby-bar{position:sticky;top:0;z-index:5;background:#143b35;padding-block:6px;box-shadow:0 -32px 0 0 #143b35}
+.lobby .room .modes:empty,.lobby .room .modes:not(:has(button)){display:none}
+.lobby .room .horse-context label,.lobby .room .horse-picker{min-width:0}
+.lobby .tile small,.lobby .saddle small{font-weight:450;letter-spacing:0}
+.lobby .room .care-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lobby .room .care-actions button:last-child{grid-column:1/-1}
+.lobby .room .feature-modes button,.lobby .room .care-actions button{width:100%}
+.lobby .room #ai-ranking:empty::after{content:"Nie ma jeszcze przejazdów w tym okresie.";color:var(--muted)}
+.lobby .room label:has(>select){display:block}
+.lobby .room label[hidden]{display:none!important}
