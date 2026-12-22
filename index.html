@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" data-starting>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,10 +12,46 @@
 <meta property="og:image" content="https://parkursandry.github.io/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta property="og:locale" content="pl_PL">
+  <style>
+    html[data-starting]{background:#102d2b}
+    html[data-starting] body>:not(#startup){visibility:hidden!important}
+    #startup{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;
+      text-align:center;background:linear-gradient(150deg,#153f38,#0e2726);color:#faf7ec;font:15px system-ui,sans-serif}
+    #startup strong{font:normal clamp(34px,9vw,54px) Georgia,serif;letter-spacing:-.05em}
+    #startup i{color:#ffda93}
+    #startup span{color:#c6dbd3}
+    #startup button{background:#ffda93;color:#102d2b;border:0;border-radius:12px;padding:14px 22px;font-weight:650}
+  </style>
+  <link rel="modulepreload" href="./game.mjs">
+  <link rel="modulepreload" href="./vendor/three.module.min.js">
+  <link rel="modulepreload" href="./vendor/three.core.min.js">
   <link rel="stylesheet" href="./game.css">
   <link rel="stylesheet" href="./lobby.css">
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#152c24"><link rel="apple-touch-icon" href="./icon-192.png"></head>
 <body>
+  <div id="startup" role="status">
+    <strong>Parkur <i>Sandry</i></strong>
+    <span>Ładowanie gry…</span>
+    <button hidden type="button">Spróbuj ponownie</button>
+    <noscript>Włącz JavaScript, aby uruchomić grę.</noscript>
+  </div>
+  <script>
+    (() => {
+      const startup = document.getElementById('startup');
+      const retry = startup.querySelector('button');
+      retry.onclick = () => location.reload();
+      const slow = setTimeout(() => {
+        startup.querySelector('span').textContent = 'Ładowanie trwa dłużej niż zwykle.';
+        retry.hidden = false;
+      }, 20000);
+      document.addEventListener('DOMContentLoaded', () => {
+        clearTimeout(slow);
+        if (!startup.isConnected) return;
+        startup.querySelector('span').textContent = 'Nie udało się wczytać menu. Sprawdź połączenie z internetem.';
+        retry.hidden = false;
+      }, {once:true});
+    })();
+  </script>
   <canvas id="arena" aria-label="Widok padoku w 3D"></canvas>
   <dialog id="yard" aria-label="Stajnia 3D"><div class="yard-heading"><div><small>PARKUR SANDRY</small><h2 id="yard-heading"></h2></div><button id="leave-yard">Wróć</button></div>
     <canvas id="yard-view" width="960" height="680" aria-label="Obracany podgląd konia"></canvas>
@@ -23,7 +59,7 @@
     <label>Obrót<input id="yard-angle" type="range" min="-180" max="180" value="-65"></label>
     <label>Odległość<input id="yard-zoom" type="range" min="38" max="74" value="60"></label>
     <div class="studio"><button id="yard-shot">Zapisz zdjęcie</button><button id="choose-yard">Wybierz konia</button></div></dialog>
-    <main id="menu" class="menu">
+    <main id="menu" class="menu" inert>
     <canvas id="menu-view" class="menu-view" width="640" height="270" aria-hidden="true"></canvas>
     <div class="topline"><span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M7 5C-1 26 12 33 16 26C20 33 33 26 25 5" transform="translate(0 -2)"/><path stroke-width="1.5" d="M5 10h3m-3 6h3m16-6h3m-3 6h3"/></svg></span><span>SKOKI PRZEZ PRZESZKODY</span>
       <button id="share-game" type="button" aria-label="Udostępnij grę znajomym" title="Udostępnij grę znajomym"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg>Udostępnij</button></div>
@@ -32,7 +68,7 @@
     <header class="yard-sign"><h1>Parkur <i>Sandry</i></h1></header>
     <p id="last-training" class="horse-work" role="status" hidden></p>
     <div class="studio"><label>Grafika <select id="quality"><option value="auto">Automatyczna</option><option value="low">Oszczędna</option><option value="high">Wysoka</option><option value="ultra">Ultra</option></select></label><button id="photo">Stajnia 3D</button></div>
-    <p class="game-version">Wersja 3.3.1 · aktualizacje online</p>
+    <p class="game-version">Wersja 3.3.2 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card accordion series-card" name="parkur-menu">
       <summary><span class="section-icon">♜</span><span>Puchar Sandry • sezon</span></summary>

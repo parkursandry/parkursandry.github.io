@@ -10,7 +10,24 @@ const assert=require('node:assert/strict');
  await page.route('https://**',r=>r.abort());
  const click=id=>page.evaluate(id=>document.getElementById(id).click(),id);
  const snap=name=>page.screenshot({path:name+'.png'});
- await page.goto(process.env.URL||'http://127.0.0.1:8212/');
+ // Hold back the layout module to reproduce a cold start on a slow connection.
+ let release;
+ const delayed=new Promise(resolve=>{release=resolve});
+ await page.route('**/lobby.mjs',async route=>{await delayed;await route.continue()},{times:1});
+ const navigation=page.goto(process.env.URL||'http://127.0.0.1:8212/');
+ try{
+    await page.locator('#menu > details.accordion').first().waitFor({state:'attached',timeout:15000});
+    await page.locator('#startup').waitFor({state:'visible',timeout:10000});
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+    assert.equal(await page.locator('#menu').isVisible(),false);
+    assert.equal(await page.locator('#menu').evaluate(e=>e.inert),true);
+    assert.equal(await page.locator('#menu :visible').count(),0);
+    await snap('phone-start');
+ }finally{release()}
+ await navigation;
+ assert.equal(await page.locator('#startup').count(),0);
+ assert.equal(await page.locator('#menu').evaluate(e=>e.inert),false);
+ console.log('Cold start with delayed lobby OK');
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
  const tap=async selector=>{
     const loc=page.locator(selector);
@@ -63,6 +80,8 @@ const assert=require('node:assert/strict');
  await click('replay-exit');await click('panel-menu');
  await page.context().setOffline(true);
  await page.reload();
+ assert.equal(await page.locator('#startup').count(),0);
+ assert.equal(await page.locator('.deck button:visible').count(),6);
  assert.ok(await page.locator('#play').isEnabled());
  assert.equal(await page.locator('#horse-9 .name').textContent(),'Topaz');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('parkur-sandry-practice-v2')).length),9);

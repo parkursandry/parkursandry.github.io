@@ -180,3 +180,8 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&active&&!menu.hidden&&!menu.inert&&!document.querySelector('dialog[open]')){e.preventDefault();home()}
 })
 if($('club-invite'))open('award','club');else display()
+
+// Reveal the completed layout in one paint, including direct club invitations.
+menu.inert=false
+document.documentElement.removeAttribute('data-starting')
+document.getElementById('startup')?.remove()
