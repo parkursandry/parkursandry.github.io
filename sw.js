@@ -1,4 +1,4 @@
-const CACHE='parkur-3.1.0-r1'; const FILES=["./", "./index.html", "./game.css", "./stable-yard.webp", "./tack-room.webp", "./game.mjs","./riding.mjs","./venues.mjs","./academy.mjs","./vendor/three.core.min.js","./vendor/three.module.min.js", "./rank.mjs", "./woodland.mjs", "./cross-country.mjs", "./share.mjs", "./progression.mjs", "./stable-sync.mjs", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE='parkur-3.2.0-r3'; const FILES=["./", "./index.html", "./game.css", "./stable-yard.webp", "./tack-room.webp", "./game.mjs","./riding.mjs","./venues.mjs","./academy.mjs","./series.mjs","./vendor/three.core.min.js","./vendor/three.module.min.js", "./rank.mjs", "./woodland.mjs", "./cross-country.mjs", "./share.mjs", "./progression.mjs", "./stable-sync.mjs", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data==='activate')self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();})()));

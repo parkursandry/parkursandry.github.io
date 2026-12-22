@@ -1,8 +1,10 @@
-# Parkur Sandry · 3.1
+# Parkur Sandry · 3.2
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
 
 ## Jak grać
+ 
+Przycisk „Stajnia 3D” otwiera podgląd z obrotem palcem, regulacją odległości, wyborem konia i zapisem zdjęcia. W Pucharze Sandry kolejne rundy prowadzą od szkółki w Luboniu do finału w Genewie. Tabela, historia startów i archiwum miejsc są zapisywane lokalnie dla danego profilu. Prowadzący pokazuje linię przejazdu, nie ma kolizji z graczem. Po pierwszym ukończeniu etapu otrzymujesz 250 XP.
 
 Wybierz konia w stajni i naciśnij „Wjedź na padok”. Zmień chód na ekranie albo klawiszami ↑ i ↓. Kieruj strzałkami, skacz spacją, zmieniaj tempo klawiszami Q i E. Na kontrolerze użyj lewej gałki, przycisków naramiennych i dolnego przycisku głównego. W pauzie możesz zamienić strony paneli dotykowych lub zmniejszyć przyciski.
 
@@ -22,6 +24,7 @@ Aplikacja statyczna ES modules. Działa przez HTTPS lub localhost. W katalogu g�
 | game.mjs | symulacja 120 Hz, sędziowanie, animacja, wejście, powtórki, dźwięk |
 | riding.mjs | optymalizacja sceny, pogoda, drągi, pad, generowanie tras, rywale |
 | venues.mjs | dekoracje, oświetlenie nieba i warianty otoczenia |
+| series.mjs | sezon, klasyfikacja, trasa konia prowadzącego, stajnia 3D |
 | academy.mjs | rynek, analiza prób, porównanie zapisów w IndexedDB |
 | progression.mjs, stable-sync.mjs | profil, rozwój, opieka, zapis i synchronizacja |
 | rank.mjs | istniejąca usługa wyników i profili |

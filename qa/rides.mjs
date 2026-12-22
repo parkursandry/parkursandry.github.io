@@ -42,3 +42,29 @@ for(const [height,limit] of [[120,3],[130,2]]){
  }
 }
 console.log('Refusal thresholds OK');
+const {pacer,standings}=await import('../series.mjs');
+const seriesCourse=new Ride(horses[0],0,{height:60,official:true,layout:0}).course;
+const pace=pacer([seriesCourse.start,...seriesCourse.obstacles,seriesCourse.finish],seriesCourse,60);
+for(let t=0;t<=60;t+=.1)assert.ok(pace(t).every(Number.isFinite));
+const totals=standings(Array.from({length:9},()=>({rows:rivals(seriesCourse,10,0)})));
+assert.equal(totals[0].points,108);
+console.log('Pacer and standings OK');
+const {eventCard}=await import('../series.mjs');
+const records=new Map(),elements=new Map();let issued=0,entry;
+globalThis.localStorage={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+globalThis.document={
+ getElementById(id){if(!elements.has(id))elements.set(id,{replaceChildren(){}});return elements.get(id)},
+ createElement:()=>({})
+};
+globalThis.window={dispatchEvent:e=>{if(e.type==='parkur:round')issued++}};
+const card=eventCard({owner:()=>null,locked:()=>false,launch:event=>{entry=event}});
+for(let i=0;i<9;i++){
+ elements.get('season-start').onclick();
+ assert.equal(entry.idx,i);
+ for(let j=0;j<2;j++)card.finish(entry,rivals(seriesCourse,10,0),'Luna');
+ assert.equal(issued,i+1);
+}
+assert.ok(elements.get('season-cups').textContent.includes('miejsce 1'));
+elements.get('season-start').onclick();
+assert.ok(elements.get('season-label').textContent.includes('Sezon 2'));
+console.log('Nine rounds, archive, next season, no duplicate awards OK');

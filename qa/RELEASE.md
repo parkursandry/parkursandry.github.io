@@ -1,6 +1,8 @@
-# Weryfikacja 3.1 · 22 grudnia 2026
+# Weryfikacja 3.2 · 22 grudnia 2026
 
 ## Testy lokalne
+ 
+Wersja 3.2 rozszerza testy o stajnię 3D i sezon. Test stanu podaje wyniki dziewięciu rund, próbuje przyznać nagrodę ponownie i sprawdza zapis podium oraz przejście do drugiego sezonu. Widoki doliny, stadionu i powtórki pochodzą z 3.1. Menu, stajnia 3D i Puchar pochodzą z 3.2.
 
 - Node 24, `node qa/rides.mjs` – 120 krótkich symulacji sterowania i ruchu (10 koni × 12 wariantów), 100 losowań układu z odczytem JSON i kontrolą opadania drąga. Progi eliminacji zweryfikowano dla 120 i 130 cm. To nie jest 120 kompletnych konkursów.
 - Chromium z programowym WebGL, Playwright, `node qa/browser.cjs` – widok 390 × 844, 10 koni, strój, stajnia, scenerie, generator, zapis i odczyt układu, ruch, kamera dronowa, zapis odniesienia, odczyt drugiej powtórki, wznowienie offline, dolina, slalom i las.
@@ -10,7 +12,7 @@
 
 ## Kadry kontrolne
 
-[Menu](phone.png) · [Stadion](phone-ride.png) · [Dolina](phone-valley.png) · [Powtórka](phone-replay.png)
+[Puchar](season.png) · [Stajnia 3D](barn.png) · [Menu](phone.png) · [Stadion](phone-ride.png) · [Dolina](phone-valley.png) · [Powtórka](phone-replay.png)
 
 ## Dobór rozwiązań
 
@@ -27,7 +29,7 @@
 
 ## Granice wydania
 
-Zachowano autorskie modele proceduralne z przegubami i odwrotną kinematyką. Dziesięć koni korzysta z wariantów wspólnej geometrii. Brak pełnego riggu mięśniowego, fotorealistycznych modeli ras, szczegółowych animacji upadków i fizyki zderzeń drągów między sobą. Scenerie korzystają z jednego placu. Nie ma osobnej, swobodnie zwiedzanej stajni 3D ani kompletnego świata otwartego. Rywale mają symulowane wyniki, bez przejazdów pięciu postaci na żywo. Rangi i premie nie tworzą kompletnego międzynarodowego kalendarza eliminacji. Filtry historii nie zastępują globalnych rankingów okresowych.
+Zachowano autorskie modele proceduralne z przegubami i odwrotną kinematyką. Dziesięć koni korzysta z wariantów wspólnej geometrii. Brak pełnego riggu mięśniowego, fotorealistycznych modeli ras, szczegółowych animacji upadków i fizyki zderzeń drągów między sobą. Scenerie korzystają z jednego placu. Nie ma osobnej, swobodnie zwiedzanej stajni 3D ani kompletnego świata otwartego. Rywale mają symulowane wyniki, bez przejazdów pięciu postaci na żywo. Dziewięć lokalnych rund korzysta z autorskiego systemu punktów. Przewodnik porusza się po wyznaczonej trasie, bez niezależnej symulacji wszystkich przeciwników. Filtry historii nie zastępują globalnych rankingów okresowych.
 
 [Przepisy PZJ 2026, strona 15](https://pzj.pl/wp-content/uploads/2026/04/Przepisy_B_2026_ZATWIERDZONE_PRZEZ_KS.pdf#page=15) wykorzystano do sprawdzenia progów nieposłuszeństw. Nie przeprowadzono pełnej certyfikacji zgodności z PZJ i FEI. Zweryfikuj pełne konkursy, sprzętowy kontroler, film i audio na fizycznym iPhonie oraz synchronizację profilu online na koncie testowym.
 

@@ -1,3 +1,4 @@
+import {eventCard,pacer,yard} from './series.mjs';
 import {archive,sample,routeKey,trackCoach} from './academy.mjs';
 import { onlineName, beginRank, endRank } from './rank.mjs';
 import * as valley from './cross-country.mjs';
@@ -3883,10 +3884,28 @@ function parentPoint(node, point) {
     const bz = -Math.sin(y) * ax + Math.cos(y) * sz;
     return v(bx + node.position.x, Math.cos(x) * ay - Math.sin(x) * bz + node.position.y, Math.sin(x) * ay + Math.cos(x) * bz + node.position.z);
 }
+function joint(segment,from,to){
+    const d=to.clone().sub(from);
+    segment.position.set((from.x+to.x)/2,(from.y+to.y)/2,(from.z+to.z)/2);
+    segment.scale.y=d.length();
+    segment.quaternion.setFromUnitVectors(v(0,1,0),d.normalize());
+}
 function poseReins(model) {
     for (const [i, rein] of model.reins.entries()){
         const side = i ? 1 : -1;
-        const from = parentPoint(model.rider, v(side * 0.269, 0.31, -0.32));
+        const limb=model.limbs[i], lean=Math.max(0,-model.rider.rotation.x);
+        const hand=v(side*.245,.325,-.315-.11*lean);
+        const elbow=v(side*.255,.355+.12*lean,-.045-.05*lean);
+        joint(limb.upper,v(side*.19,.591,-.013),elbow);
+        joint(limb.lower,elbow,hand);
+        limb.glove.position.set(hand.x,hand.y,hand.z);
+        limb.elbow.position.set(elbow.x,elbow.y,elbow.z);
+        const hip=parentPoint(model.rider,v(side*.124,.121,0));
+        const knee=v(side*.421,.326+.07*lean,-.17-.08*lean);
+        const ankle=v(side*.445,-.022,.094);
+        joint(limb.thigh,hip,knee);joint(limb.calf,knee,ankle);
+        limb.knee.position.set(knee.x,knee.y,knee.z);
+        const from = parentPoint(model.rider, hand);
         const to = parentPoint(model.neck, parentPoint(model.head, v(side * 0.139, -0.061, -0.327)));
         const delta = to.clone().sub(from);
         const center = from.clone().lerp(to, 0.5);
@@ -4038,7 +4057,7 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         box(stirrup, 0x7f8882, 0, -0.019, -0.004, 0.071, 0.025, 0.14);
     }
     const rider = group(body, 0, 0.49, 0.03);
-    const reins = [];
+    const reins = [],limbs=[];
     const helmet=accentGear[clothing.helmet||0],boot=[0x342c28,0x161b23,0x7f442b][clothing.boots||0];
     const glove=[0x322826,0x11151c,0xeee9da][clothing.gloves||0];
     if(clothing.vest)oval(rider,accentGear[clothing.vest-1],0,.44,0,.255,.30,.162);
@@ -4061,14 +4080,25 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         -1,
         1
     ]){
-        beam(rider, outfit.breeches, v(side * 0.13, 0.15, 0), v(side * 0.42, -0.16, -0.20), 0.091);
-        beam(rider, boot, v(side * 0.42, -0.16, -0.20), v(side * 0.42, -0.53, 0.04), 0.074);
-        beam(rider, outfit.jacket, v(side * 0.21, 0.60, 0), v(side * 0.27, 0.31, -0.32), 0.063);
-        oval(rider, glove, side * 0.269, 0.31, -0.32, 0.064, 0.048, 0.058);
+        const dummy=()=>v(0,1,0);
+        const link=(parent,color,radius)=>beam(parent,color,v(0,0,0),dummy(),radius);
+        limbs.push({
+          upper:link(rider,outfit.jacket,.071),lower:link(rider,outfit.jacket,.055),
+          glove:oval(rider,glove,0,0,0,.056,.046,.069),
+          elbow:oval(rider,outfit.jacket,0,0,0,.07,.07,.07),
+          thigh:link(body,outfit.breeches,.096),calf:link(body,boot,.069),
+          knee:oval(body,outfit.breeches,0,0,0,.092,.091,.092),
+          foot:oval(body,boot,side*.445,-.04,.018,.07,.056,.144)
+        });
+        if(!festive){
+          oval(rider,0x382519,side*.054,.811,-.169,.012,.008,.009);
+          oval(rider,0xc68a6a,side*.12,.802,-.04,.021,.032,.022);
+          beam(rider,helmet,v(side*.123,.858,-.07),v(side*.077,.727,-.12),.009);
+        }
         reins.push(beam(body, saddle.leather, v(side * 0.27, 0.8, -0.30), v(side * 0.13, 0.9, -1.4), 0.012));
     }
     const model = {
-        hair,root,
+        hair,root,limbs,
         body,
         rider,
         neck,
@@ -4081,6 +4111,9 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
     };
     poseReins(model);
     return model;
+}
+function legsVisible(model,visible){
+    for(const limb of model.limbs)for(const key of ['thigh','calf','knee','foot'])limb[key].visible=visible;
 }
 function lighting(scene) {
     scene.add(new T.HemisphereLight(0xffefd9, 0x91a999, 2.45));
@@ -4707,7 +4740,7 @@ class World {
         ];
         canvases.forEach((canvas, i)=>{
             const model = horseModel(studio, horses[i]);
-            model.rider.visible = false;
+            model.rider.visible = false;legsVisible(model,false);
             model.reins.forEach((rein)=>{
                 rein.visible = false;
             });
@@ -4742,7 +4775,7 @@ class World {
         canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
     }
     setRide(ride, clothing = defaultEquipment) {
-        this.referenceModel?.ghostMaterial?.dispose();this.referenceModel=null;
+        this.paceMaterial?.dispose();this.paceMaterial=null;this.referenceModel?.ghostMaterial?.dispose();this.referenceModel=null;
         this.track.traverse((node)=>{
             if(node.isInstancedMesh)node.dispose();
             if (node instanceof T.Mesh && node.geometry.type === 'PlaneGeometry' && node.material.map) {
@@ -4755,10 +4788,14 @@ class World {
         this.particles = [];
         this.obstacles.clear();
         this.horse = horseModel(this.track, ride.horse, clothing);
-        this.companion = (ride.previous?.samples?.length && el('ghost').checked || challenge?.title==='Spacer z kucykiem') ? horseModel(this.track, ride.previous ? ride.horse : horses[5], clothing) : null;
+        this.companion = (ride.pacer || ride.previous?.samples?.length && el('ghost').checked || challenge?.title==='Spacer z kucykiem') ? horseModel(this.track, ride.previous ? ride.horse : horses[5], clothing) : null;
         this.ghostCycle = 0;
         if(this.companion) {
             this.companion.root.visible=false;
+            if(ride.pacer&&!classic){
+                const m=this.paceMaterial=new Three.MeshBasicMaterial({color:0x50cbd6,transparent:true,opacity:.26,depthWrite:false});
+                this.companion.root.traverse(n=>{if(n.isMesh)n.material=m});
+            }
             if(ride.previous) sign(this.companion.root,'REKORD',0,3,0,.9,.32);
         }
         ride.course.checkpoints?.forEach(([x, z], index) => {
@@ -4901,6 +4938,7 @@ class World {
         const strength = ride.backRemaining>0 ? .65 : Math.min(1, ride.speed / (ride.gait === 1 ? 1.4 : 3));
         const bounce = ride.flight ? 0 : Math.cos(this.phase * 2) * strength * (ride.gait === 3 ? 0.09 : 0.04);
         if(this.companion){
+            if(ride.pacer)ride.ghostPose=ride.pacer(ride.time);
             const escort=challenge?.title==='Spacer z kucykiem';
             const pose=escort?[0,ride.x-2.6*Math.sin(ride.a)+1.3*Math.cos(ride.a),ride.z+2.6*Math.cos(ride.a)+1.3*Math.sin(ride.a),ride.a]:ride.ghostPose;
             this.companion.root.visible=!!pose;
@@ -4918,7 +4956,7 @@ class World {
         model.root.position.set(ride.x, baseY+ride.y, ride.z);
         const fromSaddle=cameraMode==='rider'||cameraMode==='hooves';
         model.root.visible = cameraMode !== 'walk';
-        model.neck.visible=model.rider.visible=!fromSaddle;
+        model.neck.visible=model.rider.visible=!fromSaddle;legsVisible(model,!fromSaddle);
         model.reins.forEach(rein=>rein.visible=!fromSaddle);
         model.root.rotation.y = -ride.a;
         this.shadow?.position.set(ride.x, baseY+0.008, ride.z);
@@ -5486,6 +5524,7 @@ function weekendInfo() {
     return {open:[0,5,6].includes(day),date:date.toISOString().slice(0,10),seed:Math.floor(date.getTime()/604800000)};
 }
 function clubCourse() {
+    if(club.type==='series')return {...makeCourse(club.idx%3,club.height,club.seed%8,true),surface:'sand',title:club.title+' • '+club.city};
     if(club.type==='duel'){
         const obs=club.rows.map(([kind,x,z,a,h,span],i)=>({...obstacle(kind,String(i+1),x,z,a),height:h,span}));
         return {...practiceCourse(obs),...gates(club.lines),title:'Wyzwanie znajomych',surface:club.surface};
@@ -5522,6 +5561,11 @@ function clubPanel(result){
     out.hidden=true;
     if(!result || !club || ride.stage!=='finished')return;
     const score={time:ride.time,faults:ride.totalPenalties};
+    if(club.type==='series'){
+        const rows=rivals(ride.course,ride.time,ride.totalPenalties);
+        out.textContent=seasonCard.finish(club,rows,ride.horse.name);
+        out.hidden=false;return;
+    }
     if(club.type==='tri'){
         club.scores[club.phase]=score;
         const sum=club.scores.reduce((a,b)=>({time:a.time+b.time,faults:a.faults+b.faults}),{time:0,faults:0});
@@ -5831,6 +5875,10 @@ function start(purpose = 'main') {
     window.dispatchEvent(new CustomEvent('parkur:start', { detail: preparation }));
     ride.readiness = club ? 1 : preparation.readiness;
     ride.jumpConfidence = club ? 1 : preparation.jumpConfidence;
+    if(club?.type==='series'&&el('pacer').checked){
+        const reference=rivals(event,0,0).find(r=>r.name.startsWith('Maja'));
+        ride.pacer=pacer(routePoints(event),event,reference.time);
+    }
     if (ride.course.valley && !club) {
         ride.ghostKey='parkur-valley-hills-best-'+horseIndex+'-'+ride.realistic+'-'+event.surface;
         try { ride.previous=JSON.parse(localStorage.getItem(ride.ghostKey)); } catch {}
@@ -6930,6 +6978,14 @@ function frame(stamp) {
     }
     requestAnimationFrame(frame);
 }
+const seasonCard=eventCard({owner:onlineName,locked:lockedHeight,launch:entry=>{
+    el('venue').value=String(entry.scene);
+    el('daytime').value=entry.scene===8?'night':'day';
+    el('daytime').dispatchEvent(new Event('change'));
+    launchClub(entry);
+}});
+window.addEventListener('parkur:xp',seasonCard.render);
+window.addEventListener('parkur:profile',seasonCard.render);
 venues.forEach((v,i)=>el('venue').add(new Option(v,String(i))));
 try{el('venue').value=localStorage.getItem('parkur-scene')||'0'}catch{}
 el('venue').onchange=()=>{
@@ -6949,7 +7005,7 @@ for(const id of ['swap','compact']){
     box.onchange=()=>{document.body.classList.toggle(id,box.checked);try{localStorage.setItem('parkur-'+id,box.checked?'yes':'no')}catch{}};
     box.onchange();
 }
-el('photo').onclick=el('shot').onclick=()=>arena.toBlob(b=>download(b,'Parkur-Sandry-'+Date.now()+'.png'));
+el('shot').onclick=()=>arena.toBlob(b=>download(b,'Parkur-Sandry-'+Date.now()+'.png'));
 el('span').onchange=()=>{if(draft[selected]){draft[selected].span=Number(el('span').value);editorRefresh()}};
 let layoutsSaved=[];
 try{const rows=JSON.parse(localStorage.getItem('parkur-layout-library'));if(Array.isArray(rows))layoutsSaved=rows.filter(r=>typeof r?.title==='string').slice(0,30)}catch{}
@@ -6986,6 +7042,53 @@ else if(world){
     el('quality').onchange=()=>{try{localStorage.setItem('parkur-detail',el('quality').value)}catch{}quality(world);backdrop()};
     for(const id of ['daytime','weather'])el(id).addEventListener('change',()=>backdrop());
 }
+const stableDialog=el('yard'),stableCanvas=el('yard-view'),choice=el('yard-horse');
+horses.forEach((h,i)=>choice.add(new Option(h.name,String(i))));
+let room,subject,previousHorse,queued=false;
+function yardDraw(){
+    if(!world||!stableDialog.open)return;
+    const i=Number(choice.value),horse=horses[i];
+    if(!room){
+        room=new T.Scene();room.background=new T.Color(0xc3dadb);lighting(room);
+        const barn=group(room);yard(T,barn,box,oval,mesh,tube);
+        if(!classic){
+            const pad=document.createElement('canvas');pad.width=pad.height=128;
+            const c=pad.getContext('2d'),shadow=c.createRadialGradient(64,64,5,64,64,64);
+            shadow.addColorStop(0,'rgba(40,20,10,.63)');shadow.addColorStop(1,'rgba(40,20,10,0)');
+            c.fillStyle=shadow;c.fillRect(0,0,128,128);
+            room.shade=new T.Mesh(new T.PlaneGeometry(1.95,3.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,depthWrite:false}));
+            room.shade.position.y=.006;room.shade.rotation.x=-Math.PI/2;room.add(room.shade);
+        }
+        if(!classic)batch(barn);
+    }
+    if(i!==previousHorse||!subject){
+        if(subject)room.remove(subject.root);
+        subject=horseModel(room,horse,normalizeEquipment(equipmentByHorse[horse.name]));
+        previousHorse=i;
+    }
+    const show=el('in-saddle').checked;
+    subject.rider.visible=show;legsVisible(subject,show);subject.reins.forEach(r=>r.visible=show);
+    subject.root.rotation.y=Number(el('yard-angle').value)*Math.PI/180;
+    if(room.shade){room.shade.rotation.z=subject.root.rotation.y;room.shade.scale.setScalar(horse.size)}
+    el('yard-heading').textContent=horse.name+' · '+breeds[i];
+    const camera=new T.PerspectiveCamera(36,stableCanvas.width/stableCanvas.height,.1,80);
+    camera.position.set(0,1.65,Number(el('yard-zoom').value)/10);
+    camera.lookAt(0,(show?1.46:1.19)*horse.size,0);
+    const renderer=world.renderer;
+    renderer.setSize(stableCanvas.width,stableCanvas.height,false);renderer.render(room,camera);
+    stableCanvas.getContext('2d').drawImage(renderer.domElement,0,0,stableCanvas.width,stableCanvas.height);
+}
+function yardSchedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;yardDraw()})}
+el('photo').onclick=()=>{if(!world)return;choice.value=String(horseIndex);previousHorse=-1;stableDialog.showModal();yardDraw()};
+stableDialog.onclose=()=>{if(world&&view==='menu')backdrop()};
+el('leave-yard').onclick=()=>stableDialog.close();
+el('choose-yard').onclick=()=>{el('horse-'+choice.value).click();stableDialog.close()};
+el('prev-horse').onclick=()=>{choice.selectedIndex=(choice.selectedIndex+horses.length-1)%horses.length;yardDraw()};
+el('next-horse').onclick=()=>{choice.selectedIndex=(choice.selectedIndex+1)%horses.length;yardDraw()};
+for(const id of ['yard-horse','yard-angle','yard-zoom','in-saddle'])el(id).oninput=yardSchedule;
+stableCanvas.onpointerdown=e=>{stableCanvas.setPointerCapture(e.pointerId);stableCanvas.start=[e.clientX,Number(el('yard-angle').value)]};
+stableCanvas.onpointermove=e=>{if(!stableCanvas.hasPointerCapture(e.pointerId))return;const [x,v]=stableCanvas.start;el('yard-angle').value=((e.clientX-x+v+1980)%360)-180;yardSchedule()};
+el('yard-shot').onclick=()=>stableCanvas.toBlob(blob=>download(blob,'Stajnia-'+horses[choice.selectedIndex].name+'.png'));
 const movie=el('movie');let capture;
 if(arena.captureStream&&window.MediaRecorder){
     movie.hidden=false;

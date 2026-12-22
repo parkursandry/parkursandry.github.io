@@ -440,3 +440,13 @@ body.compact .touch-wheel,body.compact .touch-ride{transform:scale(.88);transfor
 #patron{color:#e9d7b6;font-size:14px}
 .daytime-night #arena{filter:saturate(.93) brightness(1.05)}
 #editor-map{touch-action:none}#layout-title{width:140px;padding:8px;color:#ffefcf;background:#1a3031;border:1px solid #827053;border-radius:8px}
+#menu .series-card{--accent:#edd49c;background:linear-gradient(112deg,#244649,#182f36);border:1px solid #dcb87585}
+.season-body{padding:10px 12px 14px;font-size:14px;line-height:1.55}.season-body h2{margin:4px 0 10px}.season-body small{color:#e5c181;font-weight:bold;text-transform:uppercase;letter-spacing:.13em}
+#season-chart{list-style:none;padding:0}#season-chart li{border-bottom:1px solid #ffffff25;padding:7px 3px}#season-chart .mine{color:#f4cd89;font-weight:700}#season-history{white-space:pre-line}
+#yard{color:#f9edd8;background:linear-gradient(140deg,#183d36,#13272b);border:1px solid #c8a562;border-radius:20px;max-height:92dvh;width:min(92vw,640px);padding:16px;box-shadow:0 12px 48px #0e1e25aa}
+#yard::backdrop{background:#071d21cc}
+#yard-view{border-radius:11px;width:100%;max-height:53dvh;object-fit:contain;touch-action:none;cursor:grab}
+#yard label,.yard-heading{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#yard input[type=range]{width:68%;min-height:32px;accent-color:#e3bc76}
+.yard-heading h2{margin:5px 0 12px;font:1.35rem Georgia,serif}.yard-heading small{letter-spacing:.18em;color:#d9b670}
+#yard .studio{justify-content:space-between}#leave-yard,#yard #choose-yard{border-radius:10px;padding:10px;background:#dcb879;border:0;color:#142d2c;font-weight:650}

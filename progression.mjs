@@ -225,3 +225,5 @@ $('recover').onclick=()=>{
  const h=horse();if(state.coins<5||(h.rest??100)>=100)return;
  state.coins-=5;h.rest=clamp(h.rest+25);render();save();
 };
+
+window.addEventListener('parkur:round',()=>{state.xp+=250;render();save()});
