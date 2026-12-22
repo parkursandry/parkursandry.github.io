@@ -1,0 +1,39 @@
+# Parkur Sandry · 3.1
+
+[Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
+
+## Jak grać
+
+Wybierz konia w stajni i naciśnij „Wjedź na padok”. Zmień chód na ekranie albo klawiszami ↑ i ↓. Kieruj strzałkami, skacz spacją, zmieniaj tempo klawiszami Q i E. Na kontrolerze użyj lewej gałki, przycisków naramiennych i dolnego przycisku głównego. W pauzie możesz zamienić strony paneli dotykowych lub zmniejszyć przyciski.
+
+- W „Trasach i wyprawach” wybierz scenerię. Dziesięć wariantów korzysta z tych samych wymiarów placu. Osobne trasy prowadzą przez las i dolinę.
+- Na treningu tryb początkujący pomaga skoczyć na prostym najeździe z wystarczającym tempem. Konkurs wymaga samodzielnego sygnału.
+- W „Mojej stajni” wybierz cel, sponsora i konia. Własny koń daje premię do XP. Sprzedaż do klubu zachowuje kartę i historię. Wszystkie zakupy korzystają z monet gry.
+- W edytorze przeciągnij przeszkodę albo dotknij miejsca po wybraniu funkcji dodawania. Zapis kopii zachowuje do 30 układów na urządzeniu. Plik JSON służy do przenoszenia układu. Link do wyzwania zawiera szerokości, start i metę.
+- W pauzie wybierz powtórkę. Zapamiętaj przejazd i otwórz powtórkę kolejnej jazdy na tej samej trasie, aby zobaczyć turkusowy wzorzec. Przewiń do początku, jeśli wzorzec jest krótszy. Kamera swobodna udostępnia obrót, odległość i ekspozycję. Zdjęcie zapisuje samą scenę. Wideo działa na urządzeniach udostępniających MediaRecorder i captureStream, bez dźwięku, do 60 sekund.
+- Ranking sieciowy wymaga połączenia. Liga z pięcioma symulowanymi rywalami działa lokalnie przy ukończeniu konkursu jednofazowego. Filtry okresu obejmują 20 ostatnich własnych wpisów.
+
+## Kod i uruchomienie
+
+Aplikacja statyczna ES modules. Działa przez HTTPS lub localhost. W katalogu głównym uruchom `python3 -m http.server 8212 --bind 127.0.0.1`. Otwórz http://127.0.0.1:8212/ w przeglądarce z WebGL 2. Tryb diagnostyczny `?classic=1` używa pierwotnego renderera bez nowych scenerii.
+
+| Moduł | Odpowiedzialność |
+|---|---|
+| game.mjs | symulacja 120 Hz, sędziowanie, animacja, wejście, powtórki, dźwięk |
+| riding.mjs | optymalizacja sceny, pogoda, drągi, pad, generowanie tras, rywale |
+| venues.mjs | dekoracje, oświetlenie nieba i warianty otoczenia |
+| academy.mjs | rynek, analiza prób, porównanie zapisów w IndexedDB |
+| progression.mjs, stable-sync.mjs | profil, rozwój, opieka, zapis i synchronizacja |
+| rank.mjs | istniejąca usługa wyników i profili |
+| woodland.mjs, cross-country.mjs | teren, przeszkody naturalne i przejazdy przez wodę |
+| sw.js | pamięć offline, aktualizacje, wyłączenie /film/ |
+
+Biblioteka Three.js r180 jest dostarczana lokalnie. [Licencja MIT](vendor/THREE-LICENSE.txt). Modele, tekstury, animacje i dźwięki są generowane w grze lub pochodzą z pierwotnego projektu. Nie włączono zewnętrznych modeli o niepewnych prawach. [Przegląd publicznych projektów](qa/projects.tsv) to selekcja na podstawie publicznych opisów i oznaczeń licencji. Nie stanowi audytu bezpieczeństwa ani licencji każdej wersji.
+
+## Wydawanie kolejnej wersji
+
+Gałąź dev/parkur-3 służy do testów. Publikacja następuje przez main w parkursandry.github.io. Utrzymuj identyczne pliki gry w Gra-sandry. Nie nadpisuj katalogu film. Zwiększ wersję w index.html i identyfikator CACHE w sw.js. Dodaj nowe zależności offline do FILES. Sprawdź testy i pobranie wszystkich plików z origin. Zainstalowana PWA sprawdza aktualizacje online, zmienia wersję w menu lub na ekranie wyniku. Nie czyść danych przeglądarki.
+
+Kopia bazowa w obu projektach to gałąź backup/2.4.5-20261222. Przy wycofaniu odtwórz z niej kod w nowym commicie z unikalną nazwą cache. Nie resetuj main. Zachowaj klucze localStorage i bazę parkur-academy. Starsza aplikacja obsługuje tylko sześć koni. Przed przywróceniem starszego formatu zrób kopię zapisów i zapewnij zgodność profili z nowszymi polami.
+
+[Raport, ograniczenia i następne prace](qa/RELEASE.md)

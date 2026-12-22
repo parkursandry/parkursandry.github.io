@@ -25,7 +25,7 @@
     <header class="yard-sign"><h1>Parkur <i>Sandry</i></h1></header>
     <p id="last-training" class="horse-work" role="status" hidden></p>
     <div class="studio"><label>Grafika <select id="quality"><option value="auto">Automatyczna</option><option value="low">Oszczędna</option><option value="high">Wysoka</option><option value="ultra">Ultra</option></select></label><button id="photo">Zapisz zdjęcie</button></div>
-    <p class="game-version">Wersja 3.0.0 · aktualizacje online</p>
+    <p class="game-version">Wersja 3.1.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card profile-card accordion" name="parkur-menu"><summary aria-describedby="tip-1"><span class="section-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Profil jeźdźca</span><span class="menu-tip" id="tip-1" role="tooltip">Wpisz imię, które pojawi się przy Twoim wyniku.</span></summary><div class="accordion-body"><label class="player-name" for="player-name">Pseudonim gracza
       <input id="player-name" type="text" maxlength="28" placeholder="Wpisz pseudonim" autocomplete="off" autocapitalize="words" spellcheck="false">
@@ -40,8 +40,8 @@
     </details>
     <details class="menu-card academy-card accordion" name="parkur-menu"><summary aria-describedby="tip-3"><span class="section-icon">★</span><span>Moja stajnia i kariera</span><span class="menu-tip" id="tip-3" role="tooltip">Nakarm konia, zadbaj o kopyta i sprawdź postępy w karierze.</span></summary><div class="accordion-body">
       <p id="stable-status" class="mode-detail" role="status"></p><button id="stable-import" class="secondary" hidden>Przypisz stajnię z tego urządzenia do mojego profilu</button>
-      <p id="patron"></p><button id="sponsor" class="secondary">Wybierz kontrakt</button><p id="farm-summary"></p><div class="studio"><input id="farm-name" maxlength="18" aria-label="Pseudonim konia" placeholder="Pseudonim konia"><button id="nickname">Nadaj imię</button><button id="expand">Powiększ stajnię</button></div><div id="career-summary" class="career-summary"></div><label class="field horse-picker">Karta konia<select id="career-horse"></select></label>
-      <p id="horse-work" class="horse-work"></p><div id="horse-skills" class="welfare-grid"></div>
+      <div class="studio"><span id="ownership"></span><button id="buy-horse"></button></div><p id="patron"></p><button id="sponsor" class="secondary">Wybierz kontrakt</button><p id="farm-summary"></p><div class="studio"><input id="farm-name" maxlength="18" aria-label="Pseudonim konia" placeholder="Pseudonim konia"><button id="nickname">Nadaj imię</button><button id="expand">Powiększ stajnię</button></div><div id="career-summary" class="career-summary"></div><label class="field horse-picker">Karta konia<select id="career-horse"></select></label>
+      <p id="fitness-plan"></p><div class="studio"><label>Plan treningu<select id="discipline"><option value="0">Kondycja · 500 m</option><option value="1">Skoki · 3 czyste</option><option value="2">Precyzja · 6 przejść</option></select></label><button id="recover">Odpoczynek • 5 monet</button></div><p id="horse-work" class="horse-work"></p><div id="horse-skills" class="welfare-grid"></div>
       <details class="horse-fold"><summary>Jak rozwija się mój koń i za co dostaję XP?</summary><p>Każdy koń na Twoim profilu rozwija się osobno. Wybierz go na karcie powyżej. Po jeździe zobaczysz przyrost jego umiejętności w ostatnich treningach. Każdy parametr może dojść do 100%.</p>
         <ul><li><b>Kondycja.</b> Rośnie z dystansem i podjazdami. Jeden punkt procentowy daje 620 m na placu, 340 m w terenie lub 40 m pod górę.</li><li><b>Technika skoku.</b> Pokonana przeszkoda daje 0,09 punktu procentowego, a czyste pokonanie dodaje jeszcze 0,42.</li><li><b>Dokładność.</b> Zmiana chodu po co najmniej 5 m od ostatniej zaliczonej zmiany daje 0,08 punktu procentowego, a zaliczona figura 0,38.</li><li><b>Pewność w terenie.</b> Każde 950 m w terenie daje jeden punkt procentowy. Czysta przeszkoda naturalna lub zaliczony bród dodaje 0,65.</li></ul>
         <p><b>XP jeźdźca.</b> Za 12 sekund ruchu dostajesz 1 XP, za czysto pokonaną przeszkodę 2 XP, za ukończenie przejazdu 12 XP, a za ukończenie bez kar dodatkowe 6 XP. Gra mnoży sumę przez premię sezonu i zaokrągla wynik. Zaczynasz zawody od 60 cm. Co 250 XP zdobywasz poziom i kolejne 10 cm: 70 cm od 250 XP, 80 cm od 500 XP, 90 cm od 750 XP, aż do 140 cm od 2000 XP. Liczy się doświadczenie jeźdźca na wszystkich jego koniach. Własny parkur treningowy możesz ustawić na dowolnej wysokości.</p></details>
@@ -112,7 +112,7 @@
         <div class="equipment-fields">
           <label>Siodło <select id="gear-saddle"></select></label>
           <label>Czaprak <select id="gear-cloth"></select></label>
-          <label>Strój jeźdźca <select id="gear-outfit"></select></label>
+          <label>Kask<select id="gear-helmet"></select></label><label>Fryzura<select id="gear-hair"></select></label><label>Rękawiczki<select id="gear-gloves"></select></label><label>Oficerki<select id="gear-boots"></select></label><label>Kamizelka<select id="gear-vest"></select></label><label>Strój jeźdźca <select id="gear-outfit"></select></label>
         </div>
       </div>
     </details>
@@ -198,7 +198,7 @@
             <button id="editor-right" aria-label="Obróć w prawo">↷ 15°</button>
             <button id="editor-remove">Usuń wybraną</button>
           </div>
-          <div class="studio"><button id="generate">Losuj trasę</button><button id="download-layout">Eksport</button><button id="upload-layout">Import</button><input id="layout-file" type="file" accept=".json" hidden></div><p id="distance"></p><p id="editor-direction"></p>
+          <div class="studio"><label>Szerokość<select id="span"><option value="0">Standard</option><option value="2.8">2,8 m</option><option value="3.5">3,5 m</option><option value="4.2">4,2 m</option></select></label><button id="place-start">Ustaw start</button><button id="place-finish">Ustaw metę</button><button id="generate">Losuj trasę</button><button id="download-layout">Eksport</button><button id="upload-layout">Import</button><input id="layout-file" type="file" accept=".json" hidden></div><p id="distance"></p><div class="studio"><input id="layout-title" placeholder="Nazwa układu" aria-label="Nazwa układu" maxlength="24"><button id="stash">Zapisz kopię</button><select id="stash-list" aria-label="Moje trasy"></select><button id="restore">Wczytaj</button></div><p id="editor-direction"></p>
           <ol id="editor-list" aria-label="Kolejność przeszkód"></ol>
           <div class="editor-buttons">
             <button id="editor-earlier" aria-label="Przesuń wcześniej w kolejności">Kolejność ↑</button>
@@ -234,7 +234,7 @@
     <div class="prep-actions"><button id="replay-play">Odtwórz</button><button id="replay-camera">Kamera z boku</button><button id="replay-exit">Wróć do wyniku</button></div>
     <div class="studio"><select id="angle" aria-label="Kadr"><option value="">Kamera domyślna</option><option value="orbit">Swobodna</option><option value="drone">Dron</option><option value="stand">Trybuny</option><option value="top">Z góry</option><option value="tv">Transmisja</option><option value="rider">Jeździec</option></select><select id="replay-rate" aria-label="Tempo powtórki"><option>0.25</option><option>0.5</option><option selected>0.75</option><option>1</option><option>2</option></select><button id="shot">Zdjęcie</button><button id="movie" hidden>Nagraj</button></div><div id="lens" hidden><label>Obrót<input type="range" id="orbit" min="0" max="360" value="60"></label><label>Odległość<input type="range" id="zoom" min="4" max="18" value="7"></label><label>Ekspozycja<input type="range" id="ev" min="0.4" max="2" step="0.05" value="1"></label></div><label class="replay-time">Czas powtórki <input id="replay-seek" type="range" min="0" max="1" value="0" step="0.05"></label>
     <label>Skok <select id="replay-attempt"></select></label>
-    <p id="replay-metrics"></p><p id="replay-contact"></p>
+    <div class="studio"><button id="store-reference">Zapamiętaj przejazd</button><label><input id="show-reference" type="checkbox" checked>Porównaj</label></div><p id="reference-note"></p><p id="replay-metrics"></p><p id="replay-contact"></p>
   </section>
   <div id="overlay" class="overlay" hidden>
     <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">

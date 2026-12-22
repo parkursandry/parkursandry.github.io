@@ -1,3 +1,4 @@
+import {mountMarket} from './academy.mjs';
 import {api,onlineName} from './rank.mjs';
 import {stableStore,rebase} from './stable-sync.mjs';
 const KEY='parkur-sandry-profile-v2';
@@ -33,13 +34,18 @@ const picker=$('career-horse');
 picker.replaceChildren(...horseNames.map(n=>new Option(n,n)));
 function chooseHorse(name){$('horse-'+horseNames.indexOf(name))?.click();}
 picker.onchange=()=>chooseHorse(picker.value);
+const market=mountMarket($,()=>state,save,render);
 function render(){
+    market();
     const summaryBox=$('career-summary'), xp=String(state.xp);
     if(summaryBox.dataset.xp!==xp){
         summaryBox.dataset.xp=xp;
         window.dispatchEvent(new Event('parkur:xp'));
     }
     const h=horse();
+    $('discipline').value=String(h.plan||0);
+    $('fitness-plan').textContent='Regeneracja '+Math.round(h.rest??100)+'% · wykonane cele '+(h.goals||0)+' · premia za cel 10 XP';
+    $('recover').disabled=(h.rest??100)>=100||state.coins<5;
     picker.value=state.selected;
     $('patron').textContent=state.contract===1?'Kontrakt • Złota Podkowa · 12 monet za zawody bez kar':state.contract===2?'Kontrakt • Leśny Szlak · 6 monet za teren od 1 km':'Wybierz wirtualnego sponsora. Możesz go zmienić przed kolejną jazdą.';
     $('sponsor').textContent=state.contract===1?'Wybierz Leśny Szlak':'Wybierz Złotą Podkowę';
@@ -152,12 +158,15 @@ window.addEventListener('parkur:start', ({ detail }) => {
     const preparation = (horse.trust + horse.skill + horse.hooves + horse.grooming) / 400;
     detail.fords=horse.fords || 0;
     detail.temperament=horse.temperament;
-    detail.readiness = 0.92 + energy * 0.10;
+    detail.readiness = 0.87 + energy * 0.10 + (horse.rest??100)*.0005;
     detail.jumpConfidence = 0.92 + preparation * 0.16 + (horse.tacked ? 0.03 : 0);
 
 });
 window.addEventListener('parkur:finish',({detail:d})=>{
     const h=state.horses[d.horse];if(!h||!d.seconds)return;
+    const goal=[d.metres>=500,d.clean>=3,d.transitions>=6][h.plan||0];
+    h.rest=clamp((h.rest??100)-d.metres/125-d.attempts*.4);
+    if(goal){h.goals=(h.goals||0)+1;state.xp+=10}
     const gains={
         fitness:d.metres/(d.terrain?340:620)+d.climb/40,
         skill:d.attempts*.09+d.clean*.42,
@@ -171,7 +180,7 @@ window.addEventListener('parkur:finish',({detail:d})=>{
     }
     h.seconds+=d.seconds;h.metres+=d.metres;h.rides++;
     const clean=d.finished && !d.penalties;
-    const xp=Math.max(1,Math.round((d.seconds/12+d.clean*2+(d.finished?12:0)+(clean?6:0))*season().bonus*(1+.05*Math.min(4,state.farm||0))));
+    const xp=Math.max(1,Math.round((d.seconds/12+d.clean*2+(d.finished?12:0)+(clean?6:0))*season().bonus*(1+.05*Math.min(4,state.farm||0))*(h.purchased===true?1.05:1)));
     state.xp+=xp;state.coins+=Math.max(1,Math.round(xp/4));state.rides++;
     h.trust=Math.min(100,h.trust+d.seconds/200+(clean?.5:0));
     h.hunger=Math.max(0,h.hunger-d.seconds/80);h.thirst=Math.max(0,h.thirst-d.seconds/60);
@@ -182,7 +191,7 @@ window.addEventListener('parkur:finish',({detail:d})=>{
     }
     const premium=state.contract===1&&clean&&d.competition?12:state.contract===2&&d.terrain&&d.metres>=1000?6:0;
     state.coins+=premium;
-    const note=(premium?'Premia +'+premium+' monet · ':'')+duration(d.seconds)+' w ruchu'+(d.attempts?' · czyste przeszkody: '+d.clean+'/'+d.attempts:'')+(changes.length?' · '+changes.join(', '):'');
+    const note=(goal?'Cel treningu +10 XP · ':'')+(premium?'Premia +'+premium+' monet · ':'')+duration(d.seconds)+' w ruchu'+(d.attempts?' · czyste przeszkody: '+d.clean+'/'+d.attempts:'')+(changes.length?' · '+changes.join(', '):'');
     const row={id:crypto.randomUUID(),at:Date.now(),horse:d.horse,course:d.course,time:d.time,penalties:d.penalties,note};
     h.recent=[...h.recent,row].slice(-6);state.history=[...state.history,row].slice(-20);
     $('training-feedback').hidden=false;$('training-feedback').textContent=d.horse+' · '+note;
@@ -210,3 +219,9 @@ $('nickname').onclick=()=>{
 
 $('period').onchange=renderRanking;
 $('sponsor').onclick=()=>{state.contract=state.contract===1?2:1;render();save()};
+
+$('discipline').onchange=()=>{horse().plan=Number($('discipline').value);save()};
+$('recover').onclick=()=>{
+ const h=horse();if(state.coins<5||(h.rest??100)>=100)return;
+ state.coins-=5;h.rest=clamp(h.rest+25);render();save();
+};

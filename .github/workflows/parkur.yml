@@ -20,3 +20,4 @@ jobs:
       - run: |
           python3 -m http.server 8212 --bind 127.0.0.1 &
           node qa/browser.cjs
+          node qa/legacy.cjs

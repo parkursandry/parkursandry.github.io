@@ -439,3 +439,4 @@ body.compact .touch-wheel,body.compact .touch-ride{transform:scale(.88);transfor
 #lens input{width:65%}
 #patron{color:#e9d7b6;font-size:14px}
 .daytime-night #arena{filter:saturate(.93) brightness(1.05)}
+#editor-map{touch-action:none}#layout-title{width:140px;padding:8px;color:#ffefcf;background:#1a3031;border:1px solid #827053;border-radius:8px}

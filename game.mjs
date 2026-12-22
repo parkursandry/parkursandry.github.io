@@ -1,3 +1,4 @@
+import {archive,sample,routeKey,trackCoach} from './academy.mjs';
 import { onlineName, beginRank, endRank } from './rank.mjs';
 import * as valley from './cross-country.mjs';
 import { trailGates, trailPath, meadowLoop, makeWoodland, hitsTrunk } from './woodland.mjs';
@@ -1208,7 +1209,7 @@ function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
 }
 function specFor(ob) {
-    const spec = specs[ob.kind];
+    const spec = ob.span ? {...specs[ob.kind],width:ob.span}:specs[ob.kind];
     if (!ob.height || ob.kind === 'poles' || ob.kind === 'water') return spec;
     const height = ob.height / 100;
     const speed = ob.kind === 'oxer' || ob.kind === 'triple' ? 4.65 + height * 0.45 : height <= 0.8 ? 2.65 + (height - 0.6) * 2 : 3.35 + (height - 0.8) * 4.8;
@@ -1732,6 +1733,7 @@ const valleyTrees = makeWoodland(seeded(19), valley.clearPath, true);
 function inShallows(point) { return valley.inRiver(point.x, point.z) && valley.atFord(point.z); }
 class Ride {
     clearedNatural = new Set();
+    energy = 1;
     readiness = 1;
     jumpConfidence = 1;
     horse;
@@ -1838,7 +1840,7 @@ class Ride {
             const reaction = {energiczny:.12, odważny:0, spokojny:-.06, zrównoważony:-.08, cierpliwy:-.1, wesoły:.06};
             approachFactor += (reaction[this.temperament] || 0)*proximity;
         }
-        return approachFactor * slopeFactor * speeds[this.gait] * this.horse.pace * this.readiness * tempoMultipliers[this.tempo] * surface * (this.collected ? 0.84 : 1);
+        return approachFactor * (.78+.22*this.energy) * slopeFactor * speeds[this.gait] * this.horse.pace * this.readiness * tempoMultipliers[this.tempo] * surface * (this.collected ? 0.84 : 1);
     }
     backRemaining = 0;
     backBudget = backingLimit;
@@ -2015,7 +2017,7 @@ class Ride {
         const candidates = this.course.obstacles.filter((ob)=>{
             const p = local(this, ob);
             const facing = Math.cos(this.a - ob.a);
-            return (p.along <= 0.2 && p.along >= -8 || this.official && facing < -0.75 && p.along > 0.2 && p.along < 5) && Math.abs(p.side) < specs[ob.kind].width / 2 + 1.2;
+            return (p.along <= 0.2 && p.along >= -8 || this.official && facing < -0.75 && p.along > 0.2 && p.along < 5) && Math.abs(p.side) < specFor(ob).width / 2 + 1.2;
         }).sort((a, b)=>Math.abs(local(this, a).along) - Math.abs(local(this, b).along));
         const ob = candidates[0];
         if (!ob) return;
@@ -2036,7 +2038,7 @@ class Ride {
         const distance = -p.along;
         const preferred = this.jumpLead(ob);
         const error = distance - preferred;
-        const tolerance = this.horse.tolerance * this.jumpConfidence;
+        const tolerance = this.horse.tolerance * this.jumpConfidence * (.72+.28*this.energy);
         if (this.official && Math.abs(distance) <= preferred + 1.35 * tolerance) {
             if (!this.startedGate) {
                 this.eliminate('Skok bez prawidłowego przekroczenia linii startu');
@@ -2056,7 +2058,7 @@ class Ride {
             at: this.elapsed,
             approach: this.strideHistory.slice(),
             angle: angle * 180 / Math.PI,
-            takeoff: distance,offset:error,
+            takeoff: distance,offset:error,entrySpeed:this.speed,
             balance: this.balance,
             result: 'Czysty skok',
             contacts: []
@@ -2211,6 +2213,7 @@ class Ride {
     step(dt, steer) {
         if (this.over) return;
         this.elapsed += dt;
+        this.energy=clamp(this.energy+dt*(this.speed>6?-.0028/this.horse.size:this.speed<2?.007:.0004),.52,1);
         if (this.warmup && !this.flight && this.dropped.size) for (const ob of this.dropped.keys()){
             if (Math.hypot(this.x - ob.x, this.z - ob.z) > 5) {
                 this.dropped.delete(ob);
@@ -2531,6 +2534,11 @@ const riderOutfits = [
         trim: 0xc6d1d6
     }
 ];
+const accessories={
+ helmet:['Grafit','Granat','Bordo','Szmaragd'],hair:['Pod kaskiem','Kucyk • kasztan','Warkocz • blond','Krótkie • ciemne'],
+ gloves:['Brąz','Czerń','Biel'],boots:['Brąz','Czerń','Koniak'],vest:['Bez kamizelki','Grafit','Granat','Bordo']
+};
+const accentGear=[0x222b30,0x18365b,0x7d263a,0x176457];
 const defaultEquipment = {
     saddle: 0,
     cloth: 0,
@@ -2539,6 +2547,7 @@ const defaultEquipment = {
 function normalizeEquipment(value) {
     const index = (n, length)=>typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < length ? n : 0;
     return {
+        ...Object.fromEntries(Object.entries(accessories).map(([key,list])=>[key,index(value?.[key],list.length)])),
         saddle: index(value?.saddle, saddles.length),
         cloth: index(value?.cloth, saddlecloths.length),
         outfit: index(value?.outfit, riderOutfits.length)
@@ -2873,7 +2882,7 @@ function drawMap(canvas, course, options) {
             ctx.stroke();
         }
     }
-    if (course.allowed) {
+    if (course.allowed||options.edit) {
         if (options.route !== false) {
             const points = routePoints(course).map(xy);
             ctx.strokeStyle = '#635440';
@@ -3907,11 +3916,12 @@ const festive=santaMode&&santaToday();
     const neckSkin = mesh(neck, neckGeometry, c, 0, 0, 0, build.barrel, build.neck, 1);
     neckSkin.material = horseCoat(horse, build, 'neck');
     mesh(neck, crestGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.33 : 1, build.neck, 1);
+    neck.locks=[];
     const neckLocks = horse.name === 'Figa' ? 15 : 11;
     for(let i = 0; i < neckLocks; i++){
         const t = i / neckLocks;
         const strand = oval(neck, i % 3 === 0 ? mixHorseColor(m, 0xe5d3b1, 0.10) : m, 0.053 + 0.09 * t, (0.66 - t * 0.37) * build.neck, -0.49 + t * 0.74, 0.042, 0.13 + (horse.name === 'Figa' ? 0.04 : 0), 0.078);
-        strand.rotation.set(0.35 - t * 0.30, 0, 0.23);
+        neck.locks.push(strand);strand.rotation.set(0.35 - t * 0.30, 0, 0.23);
     }
     const head = group(neck, 0, 0.74 * build.neck, -0.56);
     head.scale.set(build.head, build.head, build.head);
@@ -4029,6 +4039,14 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     }
     const rider = group(body, 0, 0.49, 0.03);
     const reins = [];
+    const helmet=accentGear[clothing.helmet||0],boot=[0x342c28,0x161b23,0x7f442b][clothing.boots||0];
+    const glove=[0x322826,0x11151c,0xeee9da][clothing.gloves||0];
+    if(clothing.vest)oval(rider,accentGear[clothing.vest-1],0,.44,0,.255,.30,.162);
+    const hair=group(rider,0,.82,.055);
+    if(clothing.hair){
+        const count=[0,5,7,2][clothing.hair];
+        for(let i=0;i<count;i++)oval(hair,[0,0x743c27,0xd3a05d,0x30231d][clothing.hair],(i%2?.014:-.014),-i*.047,i*.029,.055-i*.004,.061,.05);
+    }
     oval(rider, outfit.jacket, 0, 0.43, -0.015, 0.24, 0.33, 0.14);
     oval(rider, outfit.trim, 0, 0.67, -0.07, 0.125, 0.035, 0.09);
     box(rider, outfit.trim, 0, 0.50, -0.147, 0.017, 0.22, 0.017);
@@ -4038,19 +4056,19 @@ oval(rider,0xfff6e5,0,.91,-.067,.16,.045,.16);
 const hat=new T.Mesh(new T.CylinderGeometry(0,.145,.28,24),new T.MeshStandardMaterial({color:0xb51d29,roughness:.85}));hat.position.set(.035,1.055,-.055);hat.rotation.z=-.28;rider.add(hat);
 oval(rider,0xfff6e5,.074,1.19,-.055,.055,.055,.055);oval(rider,0xfff6e5,0,.73,-.155,.10,.105,.055);
 oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.075,.065,.022);
-}else{oval(rider,0x222b30,0,.91,-.067,.15,.12,.15);oval(rider,0x222b30,0,.88,-.164,.128,.029,.142);}
+}else{oval(rider,helmet,0,.91,-.067,.15,.12,.15);oval(rider,helmet,0,.88,-.164,.128,.029,.142);}
     for (const side of [
         -1,
         1
     ]){
         beam(rider, outfit.breeches, v(side * 0.13, 0.15, 0), v(side * 0.42, -0.16, -0.20), 0.091);
-        beam(rider, 0x342c28, v(side * 0.42, -0.16, -0.20), v(side * 0.42, -0.53, 0.04), 0.074);
+        beam(rider, boot, v(side * 0.42, -0.16, -0.20), v(side * 0.42, -0.53, 0.04), 0.074);
         beam(rider, outfit.jacket, v(side * 0.21, 0.60, 0), v(side * 0.27, 0.31, -0.32), 0.063);
-        oval(rider, 0x322826, side * 0.269, 0.31, -0.32, 0.064, 0.048, 0.058);
+        oval(rider, glove, side * 0.269, 0.31, -0.32, 0.064, 0.048, 0.058);
         reins.push(beam(body, saddle.leather, v(side * 0.27, 0.8, -0.30), v(side * 0.13, 0.9, -1.4), 0.012));
     }
     const model = {
-        root,
+        hair,root,
         body,
         rider,
         neck,
@@ -4724,6 +4742,7 @@ class World {
         canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
     }
     setRide(ride, clothing = defaultEquipment) {
+        this.referenceModel?.ghostMaterial?.dispose();this.referenceModel=null;
         this.track.traverse((node)=>{
             if(node.isInstancedMesh)node.dispose();
             if (node instanceof T.Mesh && node.geometry.type === 'PlaneGeometry' && node.material.map) {
@@ -4815,7 +4834,7 @@ class World {
             this.markers.push(arrow);
         }
         for (const ob of ride.course.obstacles)this.obstacles.set(ob, obstacleAt(this.track, ob));
-        if (!ride.warmup) {
+        if (!ride.warmup || (practice&&ride.course.title===training.title&&!ride.course.trail)) {
             gateAt(this.track, ride.course.start, 'START');
             if (ride.course.phase) gateAt(this.track, ride.course.phase.line, 'FAZA I / II');
             gateAt(this.track, ride.course.finish, 'META');
@@ -4909,6 +4928,8 @@ class World {
         model.body.rotation.z = ride.bend * strength * -0.17;
         model.neck.rotation.x = Math.sin(this.phase) * strength * 0.075 + ride.pitch * 0.22 - ride.recovery * 0.08;
         model.neck.rotation.y = -ride.bend * 0.16;
+        const wind=el('weather').value==='wind'?.16:.025;
+        model.neck.locks.forEach((lock,i)=>lock.rotation.z=.23+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
         const transition = Math.max(-1, Math.min(1, (ride.targetSpeed - ride.speed) / 2));
         const lift = ride.flight ? Math.sin(Math.PI * ride.flight.t / ride.flight.duration) : 0;
         const blink=Math.max(0,1-Math.abs(ride.elapsed%4.7-3.1)*9);
@@ -4926,6 +4947,7 @@ class World {
             const wave = ride.stage === 'finished' ? 1 : Math.max(0, Math.sin(Math.PI * Math.min(1, cycle / 2.5)));
             arm.rotation.z = ride.warmup ? 0.12 : 0.12 + wave * (1.7 + 0.4 * Math.sin(cycle * 10));
         });
+        model.hair.rotation.x=-lift*.5+strength*.23*Math.sin(this.phase);
         model.tail.rotation.z = Math.sin(ride.elapsed * 4.5) * (0.045 + strength * 0.16);
         model.tail.rotation.x = -strength * 0.17 - lift * 0.21;
         const animatedGait = ride.backRemaining>0 ? 1 : ride.gait;
@@ -5115,6 +5137,7 @@ const playerNameKey = 'parkur-sandry-player-name-v1';
 const crowdToggle = el('crowd'), routeToggle = el('route-guide');
 const equipmentDetails = el('equipment');
 const gearFields = {
+    ...Object.fromEntries(Object.keys(accessories).map(key=>[key,el('gear-'+key)])),
     saddle: el('gear-saddle'),
     cloth: el('gear-cloth'),
     outfit: el('gear-outfit')
@@ -5200,6 +5223,13 @@ let wide = false, hintTime = 0, mapClock = 0, phoneHelpTime = 0, showMap = !touc
 const cameraModes = ['ride','wide','side','rider','hooves','drone','tv','top','stand'];
 let cameraIndex = 0;
 function cycleCamera(){cameraIndex=(cameraIndex+1)%cameraModes.length;wide=cameraModes[cameraIndex]==='wide';const names=['Kamera zza konia','Kamera szeroka','Kamera boczna','Widok jeźdźca','Z siodła · spojrzenie na kopyta','Dron','Transmisja','Z góry','Trybuny'];showNotice(names[cameraIndex],1.4)}
+const gatesKey='parkur-editor-gates-v1';
+function gates(data){
+    const parse=(v,fallback)=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Number.isFinite(v.a)&&Math.abs(v.x)<=36&&Math.abs(v.z)<=44?gate(v.x,v.z,v.a):{...fallback};
+    return {start:parse(data?.start,training.start),finish:parse(data?.finish,training.finish)};
+}
+let savedGates=gates(),editGates=gates();
+try{savedGates=gates(JSON.parse(localStorage.getItem(gatesKey)))}catch{}
 const practiceKey = 'parkur-sandry-practice-v2';
 let practice;
 let draft = [], selected = -1, direction = 0, editMode = 'add';
@@ -5265,6 +5295,7 @@ try {
     const savedPractice = JSON.parse(localStorage.getItem(practiceKey) ?? 'null');
     if (Array.isArray(savedPractice)) practice = savedPractice.filter((ob)=>ob && Object.hasOwn(specs, ob.kind) && Number.isFinite(ob.a) && Math.abs(ob.x) < bounds.x && Math.abs(ob.z) < bounds.z).slice(0, 20).map((ob)=>({
             ...obstacle(ob.kind, '', ob.x, ob.z, ob.a),
+            span:[2.8,3.5,4.2].includes(ob.span)?ob.span:0,
             height: heights.includes(ob.height ?? 0) ? ob.height : 60
         }));
     audioToggle.checked = localStorage.getItem('parkur-sound') !== 'off';
@@ -5351,11 +5382,13 @@ function showEquipment() {
 }
 function configureEquipment() {
     const choices = {
+        ...Object.fromEntries(Object.entries(accessories).map(([key,list])=>[key,list.map(name=>({name}))])),
         saddle: saddles,
         cloth: saddlecloths,
         outfit: riderOutfits
     };
     for (const key of [
+        ...Object.keys(accessories),
         'saddle',
         'cloth',
         'outfit'
@@ -5382,7 +5415,7 @@ function selectedCourse(layout) {
     if (!competition) {
         const lesson = lessonIndex();
         return lesson >= 0 ? lessonCourse(lesson, horse, surface) : {
-            ...practice ? practiceCourse(practice) : training,
+            ...(practice?{...practiceCourse(practice),...savedGates}:training),
             surface
         };
     }
@@ -5454,8 +5487,8 @@ function weekendInfo() {
 }
 function clubCourse() {
     if(club.type==='duel'){
-        const obs=club.rows.map(([kind,x,z,a,h],i)=>({...obstacle(kind,String(i+1),x,z,a),height:h}));
-        return {...practiceCourse(obs),title:'Wyzwanie znajomych',surface:club.surface};
+        const obs=club.rows.map(([kind,x,z,a,h,span],i)=>({...obstacle(kind,String(i+1),x,z,a),height:h,span}));
+        return {...practiceCourse(obs),...gates(club.lines),title:'Wyzwanie znajomych',surface:club.surface};
     }
     return {...makeCourse(0,club.height || 60,club.seed%8,true),surface:'sand',
         title:club.type==='week'?'Puchar weekendowy · '+club.height+' cm':'Trójbój · skoki'};
@@ -5473,12 +5506,12 @@ function launchClub(event){
 function parseDuel(token){
     if(!token || token.length>7000) return;
     try{
-        const [rows,surface,sim,horse]=JSON.parse(atob(token));
+        const [rows,surface,sim,horse,lines]=JSON.parse(atob(token));
         if(!Array.isArray(rows)||!rows.length||rows.length>20||!['sand','wet','indoor'].includes(surface)||
            typeof sim!=='boolean'||!Number.isInteger(horse)||!horses[horse])return;
-        if(rows.some(r=>!Array.isArray(r)||r.length!==5||!Object.hasOwn(specs,r[0])||!r.slice(1).every(Number.isFinite)||
+        if(rows.some(r=>!Array.isArray(r)||![5,6].includes(r.length)||(r.length===6&&![0,2.8,3.5,4.2].includes(r[5]))||!Object.hasOwn(specs,r[0])||!r.slice(1).every(Number.isFinite)||
             Math.abs(r[1])>=bounds.x||Math.abs(r[2])>=bounds.z||!heights.includes(r[4])))return;
-        return {type:'duel',rows,surface,sim,horse,token};
+        return {type:'duel',rows,surface,sim,horse,token,lines:gates(lines)};
     }catch{}
 }
 function clubPanel(result){
@@ -5531,7 +5564,7 @@ function configureClub(){
         ride.dropped.delete(ob);world.rebuild(ob);resume();
         showNotice('Najedź prosto. '+(ob.kind==='poles'?'Utrzymaj równy kłus.':'Ustal galop przed przeszkodą.'),4);
     };
-    const packCourse=()=>btoa(JSON.stringify([draft.map(o=>[o.kind,o.x,o.z,o.a,o.height||60]),ground(),drivingSimulation(),horseIndex]));
+    const packCourse=()=>btoa(JSON.stringify([draft.map(o=>[o.kind,o.x,o.z,o.a,o.height||60,o.span||0]),ground(),drivingSimulation(),horseIndex,editGates]));
     async function playDuel(duel){
         const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(duel.token)));
         duel.board='duel-'+Array.from(digest.slice(0,16),x=>x.toString(16).padStart(2,'0')).join('');
@@ -5661,11 +5694,13 @@ function selection() {
     const horse = horses[horseIndex];
     const kit = selectedEquipment();
     for (const key of [
+        ...Object.keys(accessories),
         'saddle',
         'cloth',
         'outfit'
     ])gearFields[key].value = String(kit[key]);
-    el('horse-detail').textContent = horse.description;
+    el('horse-detail').textContent = horse.description+' '+breeds[horseIndex]+' · '+[8,9,10,11,7,6,8,9,7,10][horseIndex]+' lat · '+horse.coat.toLowerCase()+' · tempo '+Math.round(horse.pace*100)+'% · zwrotność '+Math.round(horse.turn*40)+'%.';
+
     window.dispatchEvent(new CustomEvent('parkur:horse',{detail:{horse:horse.name,index:horseIndex}}));
     pressed('training', !competition && !cupMode);
     pressed('competition', competition && !cupMode);
@@ -5835,7 +5870,7 @@ function updateHud() {
     write('gait-down',ride.backRemaining>0?'Zatrzymaj':canBack?'Cofnij':'Chód −');
     slowButton.disabled=canBack && !ride.backRemaining && ride.backBudget<.05;
     slowButton.setAttribute('aria-label',ride.backRemaining>0?'Zatrzymaj cofanie':canBack?'Cofnij powoli do ośmiu metrów':'Zwolnij chód');
-    write('gait', (ride.backRemaining>0?'Cofanie · 2 km/h':gaits[ride.gait]) + (ride.speed > 0.1 ? ' · ' + (ride.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h' : ''));
+    write('gait', (ride.energy<.8?'Siły '+Math.round(ride.energy*100)+'% · ':'')+(ride.backRemaining>0?'Cofanie · 2 km/h':gaits[ride.gait]) + (ride.speed > 0.1 ? ' · ' + (ride.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h' : ''));
     el('speed-meter').value = (ride.backRemaining>0 ? backingSpeed : ride.speed) * 3.6;
     write('pace', ride.gait ? ride.pacePerMinute + ' m/min · ' + tempos[ride.tempo].toLowerCase() + (ride.strideLength ? ' · foula ' + ride.strideLength.toFixed(1).replace('.', ',') + ' m' : '') : '');
     const next = ride.next;
@@ -5928,7 +5963,7 @@ function toMenu() {
     el('horse-' + horseIndex).focus();
 }
 function panel(isResult) {
-    const report=feedback(ride.traces);
+    const report=feedback(ride.traces)+trackCoach(ride.traces);
     el('coach-summary').textContent=report;el('coach-summary').hidden=!report;
     el('race').hidden=!(isResult&&ride.official&&ride.stage==='finished'&&!ride.course.phase);
     if(!el('race').hidden)el('race-card').textContent=rivals(ride.course,ride.time,ride.totalPenalties).map((r,i)=>(i+1)+'. '+r.name+' · '+r.points+' pkt · '+r.time.toFixed(2)+' s').join('\n');
@@ -6096,6 +6131,7 @@ function drawReplay(dt = 0) {
     }
     replayRide.flight = base.flight;
     positionReplayRails(replayAt);
+    compareAt(replayAt);
     world.draw(replayRide, 0, true, true, false, false, el('angle').value || (replaySide ? 'side' : 'ride'));
     el('replay-seek').value = String(replayAt);
 }
@@ -6122,6 +6158,26 @@ function replayAttempt(seek = false) {
         drawReplay();
     }
 }
+let reference,referenceKey;
+function compareAt(t){
+    if(!reference||!world.referenceModel)return;
+    const pose=sample(reference.frames,t),m=world.referenceModel;
+    m.root.visible=!!pose&&el('show-reference').checked;
+    if(!m.root.visible)return;
+    const [,x,z,a,speed,y,pitch,rhythm,gait]=pose;
+    m.root.position.set(x,y+(ride.course.valley?valley.elevation(x,z):0),z);
+    m.root.rotation.y=-a;m.body.rotation.x=pitch;
+    const walk=Math.round(gait);
+    const offsets=legFootfalls(walk,1);
+    m.legs.forEach((leg,i)=>animateGroundLeg(leg,rhythm,offsets[i],walk,Math.min(1,speed/3),0));
+    el('reference-note').textContent=reference.horse+' · odstęp '+Math.hypot(x-replayRide.x,z-replayRide.z).toFixed(1)+' m · tempo '+Math.round(speed*60)+' m/min';
+}
+el('show-reference').onchange=()=>{el('reference-note').textContent='';drawReplay()};
+el('store-reference').onclick=async()=>{
+    const frames=recording.map(({at,pose:p})=>[at,p[0],p[1],p[2],p[5],p[3],p[4],p[9],p[6]]);
+    try{await archive(referenceKey,{horse:ride.horse.name,frames});el('reference-note').textContent='Wzorzec zapisany. Porównasz go w następnej powtórce tej trasy.'}
+    catch{el('reference-note').textContent='Nie udało się zapisać wzorca na urządzeniu.'}
+};
 function openReplay() {
     if (recording.length < 2 || view !== 'result' && view !== 'pause') return;
     replayReturn = view;
@@ -6133,6 +6189,18 @@ function openReplay() {
         realistic: ride.realistic
     });
     world.setRide(replayRide, selectedEquipment());
+    reference=null;world.referenceModel=null;
+    el('reference-note').textContent='Zapisz wzorzec, aby porównać dwie jazdy po tej trasie.';
+    const current=replayRide;
+    referenceKey=routeKey(ride.course,onlineName()||'guest');
+    archive(referenceKey).then(saved=>{
+        if(!saved||current!==replayRide||view!=='replay'||classic)return;
+        reference=saved;
+        const m=world.referenceModel=horseModel(world.track,horses.find(h=>h.name===saved.horse)||ride.horse);
+        const material=new Three.MeshBasicMaterial({color:0x5deadd,transparent:true,opacity:.23,depthWrite:false});
+        m.root.traverse(n=>{if(n.isMesh)n.material=material});
+        m.ghostMaterial=material;drawReplay();
+    }).catch(()=>{el('reference-note').textContent='Porównanie niedostępne w tej przeglądarce.'});
     overlay.hidden = hud.hidden = true;
     el('replay-panel').hidden = false;
     notice.hidden=true;el('phone-help').hidden=true;
@@ -6273,7 +6341,8 @@ function editorMode(mode) {
     editorRefresh(mode === 'move' ? 'Wybierz przeszkodę i dotknij nowego miejsca.' : 'Dotknij planu, aby dodać przeszkodę.');
 }
 function editorRefresh(message) {
-    const copy = practiceCourse(draft);
+    const copy = {...practiceCourse(draft),...editGates};
+    if(draft[selected])el('span').value=String(draft[selected].span||0);
     el('distance').textContent=draft.length+' / 20 przeszkód · między środkami: '+Math.round(draft.slice(1).reduce((sum,o,i)=>sum+Math.hypot(o.x-draft[i].x,o.z-draft[i].z),0))+' m';
     const item = draft[selected];
     if (item) {
@@ -6309,6 +6378,7 @@ function editorRefresh(message) {
     });
 }
 function openEditor() {
+    editGates=gates(savedGates);
     view = 'editor';
     menu.inert = true;
     editor.hidden = false;
@@ -6328,7 +6398,7 @@ function closeEditor(save) {
                 ...ob
             }));
         try {
-            localStorage.setItem(practiceKey, JSON.stringify(practice));
+            savedGates=gates(editGates);localStorage.setItem(gatesKey,JSON.stringify(savedGates));localStorage.setItem(practiceKey, JSON.stringify(practice));
         } catch  {}
         selection();
         backdrop();
@@ -6350,7 +6420,7 @@ function configureEditor() {
         editorMode('add');
     };
     el('editor-default').onclick = ()=>{
-        draft = training.obstacles.map((ob)=>({
+        editGates=gates();draft = training.obstacles.map((ob)=>({
                 ...ob,
                 height: 60
             }));
@@ -6410,9 +6480,33 @@ function configureEditor() {
             editorRefresh();
         };
     }
+    for(const key of ['start','finish'])el('place-'+key).onclick=()=>{editMode=key;editorRefresh('Dotknij planu, aby ustawić '+(key==='start'?'start':'metę')+'. Kierunek wybierzesz strzałkami obrotu.');selected=-1};
+    let drag=null;
+    editorMap.addEventListener('pointerdown',e=>{
+        if(e.button!==0||['start','finish'].includes(editMode))return;
+        const p=mapPoint(editorMap,e);
+        const i=draft.findIndex(o=>Math.hypot(p.x-o.x,p.z-o.z)<3.2);
+        if(i<0)return;
+        selected=i;direction=draft[i].a;
+        drag={id:e.pointerId,x:draft[i].x,z:draft[i].z};editorMap.setPointerCapture(e.pointerId);editorMode('move');
+    });
+    editorMap.addEventListener('pointermove',e=>{
+        if(!drag||drag.id!==e.pointerId||!draft[selected])return;
+        const p=mapPoint(editorMap,e);
+        if(Math.abs(p.x)>39||Math.abs(p.z)>47||Math.hypot(p.x,p.z-46)<5||draft.some((o,i)=>i!==selected&&Math.hypot(o.x-p.x,o.z-p.z)<5))return;
+        Object.assign(draft[selected],p);
+        const course={...practiceCourse(draft),...editGates};
+        drawMap(editorMap,course,{selected:course.obstacles[selected],edit:true,direction});
+    });
+    editorMap.addEventListener('pointercancel',()=>{if(drag&&draft[selected])Object.assign(draft[selected],{x:drag.x,z:drag.z});drag=null;editorRefresh()});
     editorMap.addEventListener('pointerup', (event)=>{
+        if(drag){drag=null;editorRefresh('Wybrano przeszkodę '+(selected+1));return}
         if (event.button !== 0) return;
         const p = mapPoint(editorMap, event);
+        if(['start','finish'].includes(editMode)){
+            if(Math.abs(p.x)>36||Math.abs(p.z)>44||draft.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<5))return editorRefresh('Odsuń linię od przeszkód i krawędzi.');
+            editGates[editMode]=gate(p.x,p.z,direction);editorMode('add');return;
+        }
         if (Math.abs(p.x) > bounds.x - 4 || Math.abs(p.z) > bounds.z - 5 || Math.hypot(p.x, p.z - 46) < 5) {
             editorRefresh('Zostaw miejsce przy ogrodzeniu i wejściu na padok.');
             return;
@@ -6442,7 +6536,7 @@ function configureEditor() {
             }
             const ob = obstacle(editorKind.value, '', p.x, p.z, direction);
             draft.push({
-                ...ob,
+                ...ob,span:Number(el('span').value),
                 height: Number(editorHeight.value)
             });
             editorRefresh('Dodano przeszkodę ' + draft.length + '.');
@@ -6856,19 +6950,34 @@ for(const id of ['swap','compact']){
     box.onchange();
 }
 el('photo').onclick=el('shot').onclick=()=>arena.toBlob(b=>download(b,'Parkur-Sandry-'+Date.now()+'.png'));
+el('span').onchange=()=>{if(draft[selected]){draft[selected].span=Number(el('span').value);editorRefresh()}};
+let layoutsSaved=[];
+try{const rows=JSON.parse(localStorage.getItem('parkur-layout-library'));if(Array.isArray(rows))layoutsSaved=rows.filter(r=>typeof r?.title==='string').slice(0,30)}catch{}
+function listLayouts(){el('stash-list').replaceChildren(...layoutsSaved.map((r,i)=>new Option(r.title,String(i))));el('restore').disabled=!layoutsSaved.length}
+listLayouts();
+el('stash').onclick=()=>{
+    if(!draft.length||layoutsSaved.length>=30)return editorRefresh('Dodaj przeszkody. Limit biblioteki to 30 układów.');
+    const title=el('layout-title').value.trim()||'Trasa '+(layoutsSaved.length+1);
+    const rows=[{title,lines:gates(editGates),layout:draft.map(({kind,x,z,a,height=60,span=0})=>({kind,x,z,a,height,span}))},...layoutsSaved];
+    try{localStorage.setItem('parkur-layout-library',JSON.stringify(rows));layoutsSaved=rows;listLayouts();editorRefresh('Zapisano na urządzeniu.')}catch{editorRefresh('Brak miejsca na zapis.')}
+};
+el('restore').onclick=()=>{
+    try{const rec=layoutsSaved[Number(el('stash-list').value)];applyLayout(readLayout(JSON.stringify(rec.layout),Object.keys(specs),heights),rec.lines)}catch{editorRefresh('Nie można odczytać trasy.')}
+};
 el('generate').onclick=()=>applyLayout(generate());
-function applyLayout(rows){
-    draft=rows.map(o=>({...obstacle(o.kind,'',o.x,o.z,o.a),height:o.height}));
+function applyLayout(rows,lines){
+    editGates=gates(lines);
+    draft=rows.map(o=>({...obstacle(o.kind,'',o.x,o.z,o.a),span:o.span||0,height:o.height}));
     selected=-1;editorMode('add');editorRefresh('Gotowe. Zapisz układ, aby zachować zmiany.');
 }
 el('download-layout').onclick=()=>{
     if(!draft.length)return editorRefresh('Dodaj przeszkodę.');
-    download(new Blob([JSON.stringify(draft.map(({kind,x,z,a,height=60})=>({kind,x,z,a,height})))],{type:'application/json'}),'Parkur.json');
+    download(new Blob([JSON.stringify({lines:editGates,layout:draft.map(({kind,x,z,a,height=60,span=0})=>({kind,x,z,a,height,span}))})],{type:'application/json'}),'Parkur.json');
 };
 el('upload-layout').onclick=()=>el('layout-file').click();
 el('layout-file').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
-    try{if(file.size>20000)throw Error();applyLayout(readLayout(await file.text(),Object.keys(specs),heights))}
+    try{if(file.size>20000)throw Error();const data=JSON.parse(await file.text());applyLayout(readLayout(JSON.stringify(data.layout||data),Object.keys(specs),heights),data.lines)}
     catch{editorRefresh('Nieprawidłowy plik parkuru. Zachowano układ.')}finally{e.target.value=''}
 };
 if(classic){el('quality').disabled=true;el('venue').disabled=true;}

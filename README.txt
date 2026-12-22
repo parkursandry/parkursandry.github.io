@@ -1,1 +1,1 @@
-Wersja PWA. Publikuj katalog na hostingu HTTPS. Przy każdej zmianie zmień identyfikator CACHE w sw.js (najlepiej hash plików). Zachowaj adres i klucze localStorage. Testuj na osobnym adresie. Aktualizacja wymaga zatwierdzenia w menu lub zamknięcia wszystkich kart. Dane z lokalnego HTML nie migrują automatycznie.
+Parkur Sandry 3.1. Uruchomienie, aktualizacje i testy opisano w README.md i qa/RELEASE.md.

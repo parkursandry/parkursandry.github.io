@@ -102,9 +102,9 @@ export function readLayout(text,allowed,heights){
   if(text.length>20000)throw Error();
   const data=JSON.parse(text);
   if(!Array.isArray(data)||!data.length||data.length>20)throw Error();
-  return data.map(({kind,x,z,a,height})=>{
+  return data.map(({kind,x,z,a,height,span})=>{
     if(!allowed.includes(kind)||![x,z,a].every(Number.isFinite)||Math.abs(x)>=43||Math.abs(z)>=52||!heights.includes(height))throw Error();
-    return {kind,x,z,a,height};
+    return {kind,x,z,a,height,...([2.8,3.5,4.2].includes(span)?{span}:{})};
   });
 }
 export function feedback(traces){
