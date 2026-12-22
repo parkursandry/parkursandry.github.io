@@ -5146,7 +5146,7 @@ class World {
         this.camera.lookAt(this.target);
         if(!classic){
             sky(this,ride,dt);
-            venue(this,Number(el('venue').value));
+            venue(this,arenaVenue);
             this.extra.visible=!ride.course.trail;
             for(const rotor of this.rotors)rotor.rotation.z=ride.elapsed*(el('weather').value==='wind'?1.3:.38);
             horizon(this,this.scene.children.find(n=>n.isDirectionalLight),el('daytime').value);
@@ -5222,6 +5222,7 @@ const controls = new Set([
     'KeyM',
     'Escape'
 ]);
+let arenaVenue = 0;
 let horseIndex = 0, courseIndex = 0, competition = false, height = 60;
 let activePlayerName = 'Gość';
 let cupMode = false, activeCupRound = -1;
@@ -5775,6 +5776,9 @@ function selection() {
 }
 function backdrop() {
     if(!world)return;
+    arena.setAttribute('aria-label','Widok padoku w 3D');
+    delete arena.dataset.scene;
+    delete arena.dataset.course;
     ride = new Ride(horses[horseIndex], competition ? courseIndex : -1, {
         event: selectedCourse(nextLayout()),
         warmup: !competition
@@ -5893,6 +5897,11 @@ function start(purpose = 'main') {
     });
     world.setRide(ride, selectedEquipment());
     world.draw(ride, 0, wide, true, aidToggle.checked, showGuides());
+    const scene=world.valley?.visible?'valley':world.woodland?.visible?'trail':
+        world.arenaScenery.visible && world.extra?.visible?'arena-'+world.venueId:'classic';
+    arena.dataset.scene=scene;
+    arena.dataset.course=ride.course.title;
+    arena.setAttribute('aria-label',scene.startsWith('arena-')?venues[world.venueId]+' · '+ride.course.title:ride.course.title);
     updateHud();
     updateMap();
     if (ride.warmup && aidToggle.checked) showNotice(touchDevice ? 'Chód + rusza konia · Skok daje sygnał do wybicia' : 'W lub ↑ zmienia chód · spacja rozpoczyna skok', 4);
@@ -6980,7 +6989,8 @@ function frame(stamp) {
     requestAnimationFrame(frame);
 }
 const seasonCard=eventCard({owner:onlineName,locked:lockedHeight,launch:entry=>{
-    el('venue').value=String(entry.scene);
+    arenaVenue=Number(entry.scene);
+    el('venue').value=String(arenaVenue);
     el('daytime').value=entry.scene===8?'night':'day';
     el('daytime').dispatchEvent(new Event('change'));
     launchClub(entry);
@@ -6988,10 +6998,27 @@ const seasonCard=eventCard({owner:onlineName,locked:lockedHeight,launch:entry=>{
 window.addEventListener('parkur:xp',seasonCard.render);
 window.addEventListener('parkur:profile',seasonCard.render);
 venues.forEach((v,i)=>el('venue').add(new Option(v,String(i))));
-try{el('venue').value=localStorage.getItem('parkur-scene')||'0'}catch{}
-el('venue').onchange=()=>{
-    try{localStorage.setItem('parkur-scene',el('venue').value)}catch{}
-    if(el('venue').value==='8'){el('daytime').value='night';el('daytime').dispatchEvent(new Event('change'))}
+const venuePicker=el('venue');
+const excursionOption=new Option('Wybierz parkur','');
+excursionOption.disabled=true;
+venuePicker.add(excursionOption);
+try {
+    const saved=Number(localStorage.getItem('parkur-scene'));
+    if(Number.isInteger(saved)&&venues[saved])arenaVenue=saved;
+} catch {}
+function syncVenue(){
+    // Leaving the previous venue selected would swallow a repeat selection on mobile.
+    excursionOption.hidden=!selectedTerrain();
+    venuePicker.value=excursionOption.hidden?String(arenaVenue):'';
+}
+syncVenue();
+window.addEventListener('parkur:terrain',syncVenue);
+venuePicker.onchange=()=>{
+    if(!venuePicker.value)return;
+    arenaVenue=Number(venuePicker.value);
+    if(selectedTerrain())el('arena-mode').click();
+    try{localStorage.setItem('parkur-scene',String(arenaVenue))}catch{}
+    if(arenaVenue===8){el('daytime').value='night';el('daytime').dispatchEvent(new Event('change'))}
     else backdrop();
 };
 init();

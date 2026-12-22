@@ -66,7 +66,52 @@ const assert=require('node:assert/strict');
  assert.ok(await page.locator('#play').isEnabled());
  assert.equal(await page.locator('#horse-9 .name').textContent(),'Topaz');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('parkur-sandry-practice-v2')).length),9);
- for(const mode of ['valley','trail','pony']){await tile('ride');await tab('Wyprawy');await single('#trail-mode');await tap('#'+mode+'-mode');await tap('#play');await page.waitForTimeout(450);if(mode==='valley')await snap('phone-valley');assert.ok(await page.locator('#ride-exit').isVisible());await click('ride-exit');await click('panel-menu')}
+ const leave=async()=>{await click('ride-exit');await click('panel-menu');await page.locator('.deck').waitFor({state:'visible',timeout:12000})};
+ const checkRide=async(scene,title)=>{
+    await page.locator('#ride-exit').waitFor({state:'visible',timeout:12000});
+    const rendered=await page.locator('#arena').evaluate(e=>({...e.dataset}));
+    assert.equal(rendered.scene,scene,title);
+    assert.ok(Number(rendered.calls)>0);
+    if(title)assert.equal(rendered.course,title);
+    console.log('Ride OK',scene,rendered.course);
+ };
+ const play=async(scene,title)=>{await tap('#play');await checkRide(scene,title);await leave()};
+ const trip=async id=>{await tile('ride');await tab('Wyprawy');await single('#trail-mode');await tap('#'+id+'-mode')};
+ const selectArena=async id=>{
+    await tab('Sceneria');
+    await page.selectOption('#venue',String(id));
+    assert.equal(await page.locator('#arena-mode').getAttribute('aria-pressed'),'true');
+    const chosen=await page.locator('#venue option:checked').textContent();
+    assert.ok((await page.locator('.launch-meta').textContent()).includes(chosen));
+    assert.ok(!(await page.locator('#play-label').textContent()).includes('Wisłok'));
+ };
+ await trip('valley');await tab('Sceneria');await page.selectOption('#weather','rain');
+ assert.equal(await page.inputValue('#venue'),'');
+ await tap('#play');await checkRide('valley','Dolina Wisłoka');await snap('phone-valley');await leave();
+ await tile('ride');await selectArena(2);await tap('#play');await checkRide('arena-2');await snap('phone-grand-prix');await leave();
+ await page.reload();await page.locator('.deck').waitFor({state:'visible',timeout:12000});
+ assert.equal(await page.inputValue('#venue'),'2');
+ await play('arena-2');
+ await trip('valley');await play('valley','Dolina Wisłoka');
+ await tile('ride');await tab('Sceneria');assert.equal(await page.inputValue('#venue'),'');
+ await selectArena(2);await play('arena-2');
+ for(const [id,title] of Object.entries({classic:'Leśna pętla',meadow:'Przez polanę',delivery:'Przesyłka na polanę',escort:'Spacer z kucykiem'})){
+    await trip('trail');await page.selectOption('#itinerary',id);await play('trail',title);
+ }
+ await trip('pony');await play('arena-2','Slalom pony games');
+ for(const id of [0,1,3,4,5,6,7,8,9]){
+    await tile('ride');await selectArena(id);await play('arena-'+id);
+ }
+ const lessons=await page.locator('#lesson option').evaluateAll(list=>list.filter(x=>x.value).map(x=>[x.value,x.textContent]));
+ assert.equal(lessons.length,5);
+ for(const [id,title] of lessons){
+    await tile('ride');await page.selectOption('#lesson',id);await play('arena-9',title);
+ }
+ await tile('award');await tap('#open-walk');await tap('#walk-warmup');await checkRide('arena-9');
+ await click('ride-exit');await tap('#warmup-start');await checkRide('arena-9');await leave();
+ await tile('award');await tab('Puchar');await play('arena-9');
+ await page.setViewportSize({width:1280,height:800});
+ await trip('valley');await selectArena(2);await play('arena-2');
  assert.deepEqual(errors,[]);
  console.log('Mobile and offline smoke OK');
  }finally{await browser.close()}

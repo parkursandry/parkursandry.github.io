@@ -52,7 +52,9 @@ const hiddenModes=node('div');hiddenModes.hidden=true;hiddenModes.append(trainin
 trainingOptions.append($('lesson-label'),field('surface'))
 const pad=page('pad',title('Trening na padoku'),trainingOptions,modeInfo,goto('Zmień scenerię i pogodę','ride','scene'))
 page('trail',title('Wybierz wyprawę'),modes,$('trail-choice'),$('ghost-option'),$('special-mode-detail'),goto('Pogoda i pora dnia','ride','scene'))
-page('scene',field('venue'),weather,season)
+const tripHint=node('p','mode-detail')
+tripHint.textContent='Wybierz parkur, aby zakończyć wyprawę. Możesz też zmienić samą pogodę lub porę dnia.'
+page('scene',field('venue'),tripHint,weather,season)
 page('build',title('Własny parkur'),note('Ustaw przeszkody, wczytaj zapisany układ lub wygeneruj nowy. Po zapisaniu wrócisz do jazdy.'),$('open-editor'))
 pages.choose=stable
 stable.querySelector('.accordion-body').prepend(photo)
@@ -121,7 +123,10 @@ function refresh(){
  const name=q('.horse[aria-pressed=true] .name')?.textContent||$('career-horse').value||'Wybierz konia'
  horseName.textContent=name;changeHorse.textContent=name+' · zmień'
  const where=terrain()
- horseLine.textContent=pressed('cup')?'Puchar Sandry':pressed('competition')?'Konkurs':where?$(where+'-mode').textContent:$('lesson').value?$('lesson').selectedOptions[0]?.textContent:'Padok'
+ tripHint.hidden=!where
+ const destination=where==='trail'?$('itinerary').selectedOptions[0].textContent:where?$(where+'-mode').textContent:$('venue').disabled?'Padok':$('venue').selectedOptions[0]?.textContent
+ const activity=pressed('cup')?'Puchar Sandry':pressed('competition')?'Konkurs':!where&&$('lesson').value?'Lekcja':''
+ horseLine.textContent=[activity,destination].filter(Boolean).join(' · ')
  money.textContent=($('career-summary').children[3]?.querySelector('strong')?.textContent||'0')+' monet'
 }
 function home(){
