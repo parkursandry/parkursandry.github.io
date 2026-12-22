@@ -1,0 +1,22 @@
+name: Parkur
+on:
+  pull_request:
+  push:
+    branches: [main, dev/parkur-3]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/rides.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.55.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8212 --bind 127.0.0.1 &
+          node qa/browser.cjs
