@@ -16,6 +16,7 @@ let cat=$('category').value,query=norm($('q').value.trim())
 results=ordered.filter(x=>(!only||inGroup(x,id=>db.likes.includes(id)))&&(!cat||cat===x.cat)&&norm([x.title,x.cat,x.light,num(x.i+1),x.lens,x.kind==='C'?'ruch sport AF-C':x.kind==='P'?'panoramowanie ruch':'', 'TNML'.includes(x.kind)?'statyw':'', x.i===10?'konie jeździectwo parkur':x.i===9?'siatkówka sport hala':x.i===18?'astro astrofotografia gwiazdy':'',...x.examples.map(a=>a.name)].join(' ')).includes(query))
 $('favorites').classList.toggle('on',only)
 $('favorites').textContent=(only?'★ ':'☆ ')+'Ulubione'+(db.likes.length?' '+guides.filter(g=>inGroup(g,id=>db.likes.includes(id))).length:'')
+for(const t of ['prev','next'])$(t).disabled=!results.length||results.length===1&&results[0]===c
 $('count').textContent=results.length+' / '+guides.length
 $('list').innerHTML=results.map(x=>'<button class="item '+(x===c?'active':'')+'" onclick="choose('+x.id+')"><span class="thumb" style="--p:'+point(x.i)+';--img:'+img(x.i)+'"></span><span>'+x.title+'<small>'+fmt(x.base[0],0)+' · '+fmt(x.base[1],1)+' · ISO '+x.base[2]+(inGroup(x,id=>db.likes.includes(id))?' ★':'')+'</small></span></button>').join('')||'<p>Brak kart. Wyczyść filtry lub dodaj kartę gwiazdką.</p>'
 }
@@ -38,12 +39,23 @@ let tripod='TNML'.includes(k),action='CP'.includes(k),af=action?'AF-C':('NMHL'.i
 let steps=[id===c.id?c.advice:cards[id-1].tip+".",tripod?'Rozstaw statyw i wyłącz lampę. Użyj wężyka lub samowyzwalacza.':action?'Włącz zdjęcia seryjne i ciągłe ustawianie ostrości.':'Ustaw pojedyncze zdjęcie. Oprzyj łokcie o tułów.',c.focus,k==='P'?'Kontynuuj obrót także po naciśnięciu spustu.':i===20?'Jeżeli zorza traci kształt, skróć czas i skoryguj ISO.':k==='N'?'Powiększ gwiazdy po zdjęciu. Jeśli są kreskami, skróć czas i podnieś ISO.':action?'Zrób krótką serię i sprawdź ostrość przy powiększeniu 100%.':'Zrób próbę i sprawdź na histogramie, czy jasne partie nie tracą szczegółów.']
 $('side').classList.remove('open')
 $('card').innerHTML=`<div class="row"><div class="tag">${cat} · ${num(i+1)} / 036</div><div class="actions"><button id="prev" aria-label="Poprzednia karta">‹</button><button id="next" aria-label="Następna karta">›</button><button id="star" aria-label="Ulubiony przykład"></button></div></div><h1>${name}</h1><div id="chosen">Przykład · ${cards[id-1].name}${db.mine[id]?" · Własne ustawienia":""}</div>
-<div class="hero" style="--img:${img(i)};--p:${point(i)}"><div id="good" class="scene"></div><span>${c.light}</span><button id="compare">Przytrzymaj, by porównać</button></div>
-<div class="tiny">Ilustracja AI · Podgląd pokazuje orientacyjnie tylko zmianę jasności.</div>
-<section class="panel"><div class="row"><h2>Ustawienia aparatu</h2><button class="link" id="reset">Przywróć startowe</button></div>
+<div class="viewer">
+<div class="hero" id="frame" style="--img:${img(i)};--p:${point(i)};--x:50%">
+<div id="good" class="scene"><div id="temperature"></div></div>
+<div class="cover"><div class="scene" id="reference"></div></div>
+<div class="divider"><b>‹ ›</b></div>
+<div class="badge left" id="before"></div><div class="badge right" id="after"></div>
+<input type="range" id="wipe" aria-label="Granica porównania" min="0" max="100" value="50" hidden>
+</div>
+<div class="filmbar"><div><div class="location">${c.light}</div><div id="reading"></div></div>
+<button id="compare" aria-pressed="false" aria-controls="frame" aria-describedby="instruction">Porównaj</button></div>
+<div id="instruction" role="status"></div>
+</div>
+<section class="panel camera">
+<div class="row"><h2>Ustawienia aparatu</h2><button class="link" id="reset">Przywróć startowe</button></div>
 <div class="controls"><div class="dial"><b>M</b></div>${['Przysłona','Czas','ISO'].map((l,i)=>`<label>${l}<output id="o${i}"></output><input type="range" aria-label="${l}" id="r${i}" min="0" max="${scales[i].length-1}"></label>`).join('')}</div>
 <div class="meta"><div><small>Ostrość</small>${af}</div><div><small>Balans bieli</small><select id="wb" aria-label="Balans bieli">${scales[3].map(n=>'<option value="'+n+'">'+n+' K</option>').join('')}</select></div><div><small>Obiektyw</small>${c.lens} mm</div></div>
-<div id="hint"></div><div class="line"><small id="ev"></small><button class="primary" id="keep">Zapisz ustawienia</button></div><div id="notice" role="status"></div></section>
+<div class="fineprint">Ilustracja AI · Symulacja jasności i balansu bieli</div><div id="hint"></div><div class="line"><small id="ev"></small><button class="primary" id="keep">Zapisz ustawienia</button></div><div id="notice" role="status"></div></section>
 <section class="panel examples"><label class="example">Przykład<select id="example" aria-label="Przykład">${c.examples.map(a=>'<option value="'+a.id+'" '+(a.id===id?'selected':'')+'>'+a.name+(db.likes.includes(a.id)?' ★':'')+(db.mine[a.id]?' • zapis':'')+'</option>').join('')}</select></label><p id="tip">${id===c.id?cards[id-1].tip+".":c.advice}</p>
 <small>Ustawienia startowe dotyczą techniki. Każdy przykład ma osobny zapis i gwiazdkę.</small></section><section class="panel tools"><h2>Narzędzia w terenie</h2>
 <details><summary>Odczytaj ustawienia ze zdjęcia</summary><p>Wybierz oryginalny JPEG. Zdjęcie pozostaje na urządzeniu.</p><input type="file" id="photo" accept=".jpg,.jpeg,image/jpeg"><p id="metadata" role="status"></p><small>Odczyt za pomocą <a href="https://github.com/exif-js/exif-js">Exif.js</a> · <a href="LICENSE-exif.txt">MIT</a></small></details>
@@ -56,14 +68,14 @@ $('card').innerHTML=`<div class="row"><div class="tag">${cat} · ${num(i+1)} / 0
 <section class="panel"><h2>Krok po kroku</h2><div class="steps">${steps.map((s,i)=>'<div class="step"><b>'+(i+1)+'</b>'+s+'</div>').join('')}</div>
 <details open><summary>Dlaczego te ustawienia?</summary><p>${c.why}</p></details>
 <details><summary>Co poprawić, gdy zdjęcie nie wychodzi?</summary><p><b>Za ciemno?</b> Podnieś ISO z ${base[2]} do ${base[2]*2} lub otwórz przysłonę o jeden stopień, jeśli obiektyw na to pozwala.</p><p><b>Za jasno?</b> ${k==='T'||k==='P'?'Przymknij przysłonę lub zastosuj filtr szary, by zachować długość ekspozycji.':'Skróć czas o połowę i ponownie sprawdź jasne partie.'}</p><p><b>Nieostre?</b> ${k==='P'?'Spróbuj 1/125 s i prowadź aparat bez szarpania.':k==='N'?'Sprawdź ostrość gwiazdy na powiększeniu i skróć ekspozycję.':tripod?'Sprawdź stabilność statywu. Wyzwól migawkę bez dotykania korpusu.':action?'Sprawdź, czy śledzenie trzyma obiekt. Skróć czas i podnieś ISO.':'Sprawdź punkt AF i skróć czas, jeśli poruszasz aparatem.'}</p></details>
-<details><summary>Co zabrać i jak ustawić aparat?</summary><p>${tripod?'Statyw, pilot i zapasowy akumulator.':action?'Szybką kartę pamięci i zapasowy akumulator.':'Osłonę przeciwsłoneczną i ściereczkę do obiektywu.'} Ogniskowe podano dla pełnej klatki. Dla podobnego kadru na APS-C podziel je przez 1,5 lub 1,6.</p><p>Wybierz tryb ręczny M i wyłącz Auto ISO. AF-S ustawia ostrość raz, AF-C śledzi ruch, MF oznacza ustawianie ręczne. Wartości są punktem wyjścia. Jeśli obiektyw jest ciemniejszy, zwiększ ISO.</p><p>Podgląd obrazuje w przybliżeniu zmianę jasności. Nie symuluje głębi ostrości, szumu ani balansu bieli. </p></details>
+<details><summary>Co zabrać i jak ustawić aparat?</summary><p>${tripod?'Statyw, pilot i zapasowy akumulator.':action?'Szybką kartę pamięci i zapasowy akumulator.':'Osłonę przeciwsłoneczną i ściereczkę do obiektywu.'} Ogniskowe podano dla pełnej klatki. Dla podobnego kadru na APS-C podziel je przez 1,5 lub 1,6.</p><p>Wybierz tryb ręczny M i wyłącz Auto ISO. AF-S ustawia ostrość raz, AF-C śledzi ruch, MF oznacza ustawianie ręczne. Wartości są punktem wyjścia. Jeśli obiektyw jest ciemniejszy, zwiększ ISO.</p><p>Podgląd na ilustracji AI przybliża jasność i temperaturę barwową. Nie symuluje ruchu, głębi ostrości ani szumu. </p></details>
 <details><summary>Moje notatki</summary><textarea id="note" placeholder="Co sprawdziło się w terenie?" maxlength="2000"></textarea><button id="noteSave">Zapisz z ustawieniami</button></details><div class="line"><small>Zapis lokalny w tej przeglądarce</small><button onclick="print()">Drukuj / PDF</button></div></section>`
 function update(msg=''){
 v.slice(0,3).forEach((n,i)=>{$('r'+i).value=scales[i].indexOf(n);$('o'+i).textContent=fmt(n,i)})
 $('wb').value=v[3]
 let ev=Math.log2(time(v[1])/time(base[1])*v[2]/base[2]*(base[0]/v[0])**2)
 $('ev').textContent='Tryb M · '+(ev>0?'+':'')+ev.toFixed(1)+' EV względem startu'
-$('good').style.filter='brightness('+2**(Math.max(-5,Math.min(5,ev))*.55)+')'
+preview(ev)
 $('notice').textContent=msg
 calc()
 const target=v[2]*2**(-ev)
@@ -71,6 +83,7 @@ const closest=scales[2].reduce((a,b)=>Math.abs(Math.log2(b/target))<Math.abs(Mat
 $('hint').textContent=Math.abs(ev)<.12?'Punkt wyjścia • '+c.light+'. Sprawdź histogram po zdjęciu próbnym.':(ev>0?'Jaśniej':'Ciemniej')+' niż na starcie. '+(target<50||target>25600?'Aby wrócić do jasności startowej, zmień też czas lub przysłonę.':'Dla jasności startowej przy tej przysłonie i czasie wybierz ISO ≈ '+closest+'.')
 
 }
+const preview=setupPreview(base)
 setupTools(id)
 $('note').value=db.mine[id]?.note||''
 $('note').oninput=()=>$('notice').textContent='Niezapisane zmiany'
@@ -79,10 +92,10 @@ $('reset').onclick=()=>{v=[...base];update('Ustawienia startowe · Zapisz, aby z
 for(let i=0;i<3;i++)$('r'+i).oninput=e=>{v[i]=scales[i][e.target.value];update('Niezapisane zmiany')}
 $('wb').onchange=e=>{v[3]=+e.target.value;update('Niezapisane zmiany')}
 function refreshOptions(){for(const o of $('example').options){const n=+o.value;o.textContent=cards[n-1].name+(db.likes.includes(n)?' ★':'')+(db.mine[n]?' • zapis':'')}}
-function mark(){refreshOptions();$('star').textContent=db.likes.includes(id)?'★':'☆';list()}
+function mark(){refreshOptions();$('star').setAttribute('aria-pressed',String(db.likes.includes(id)));$('star').textContent=db.likes.includes(id)?'★':'☆';list()}
 $('star').onclick=()=>{db.likes=db.likes.includes(id)?db.likes.filter(x=>x!==id):[...db.likes,id];save();mark()}
-function move(d){let a=results.length?results:ordered;choose(a.includes(c)?a[(a.indexOf(c)+d+a.length)%a.length].id:a[0].id)}
+function move(d){if(results.length)choose(results.includes(c)?results[(results.indexOf(c)+d+results.length)%results.length].id:results[0].id)}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1)
-mark();update(db.mine[id]?'Twoje zapisane ustawienia':'');window.scrollTo(0,0)
+mark();update(db.mine[id]?'Twoje zapisane ustawienia':'');window.scrollTo(0,0);const active=$('list').querySelector('.active');if(active)$('list').scrollTop=active.offsetTop-$('list').clientHeight/2
 }
 openCard(1)
