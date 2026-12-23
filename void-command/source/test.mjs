@@ -27,3 +27,23 @@ z.systems[1].vent=false
 for(let i=0;i<400;i++)step(z,.05)
 assert.equal(z.systems[1].hp,100)
 console.log('96 round trips, crew, damage, routes OK')
+import {base,presets,preview,install,retrofit,validBuild} from './shipyard.ts'
+import {chapter,trade} from './campaign.ts'
+for(let ship=0;ship<12;ship++)for(let i=0;i<4;i++){
+ let b=presets(ship,i),r=start(ship),p=preview(b)
+ assert.deepEqual(p.errors,[],ship+' / '+i)
+ assert(install(r,b,true));assert.equal(r.fit.price,p.price)
+ let copy=JSON.parse(JSON.stringify(r));retrofit(copy);assert.deepEqual(copy,r)
+}
+let old=start();delete old.build;delete old.fit;delete old.turrets;delete old.yardBudget;retrofit(old);assert.equal(old.yardBudget,24)
+let b=base();b.parts.fill(3);b.levels.fill(3);let backup=structuredClone(old);assert(!install(old,b));assert.deepEqual(old,backup)
+b=base();b.layout[0]=1;assert(!validBuild(b))
+b=presets(0,1);let a=start(0,3);assert(install(a,b,true));step(a,.01);assert(a.turrets.length===2)
+for(let i=0;i<50;i++)step(a,.05)
+assert(a.turrets.every(x=>x.at>0))
+for(let i=0;i<10;i++)for(let k=0;k<2;k++){let s=start();s.choice='chapter';s.sector=1+i*2;chapter(s,k);let snap=JSON.stringify(s);chapter(s,k);assert.equal(JSON.stringify(s),snap);assert(!s.choice)}
+for(let i=0;i<7;i++){let s=start();trade(s,i,1);trade(s,i,-1);assert(s.money<=120)}
+console.log('48 builds, migration, atomic refit, turrets, 20 decisions and trade OK')
+import {trial} from './trials.ts'
+let ref=presets(0,1),before=JSON.stringify(ref);assert.deepEqual(trial(ref,null),trial(ref,null));assert.equal(JSON.stringify(ref),before)
+console.log('Ship simulator deterministic, no modifications')

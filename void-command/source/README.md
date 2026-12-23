@@ -7,3 +7,10 @@ Node 24. Uruchom npm ci, npm test, npm run dev lub npm run build. Wersja statycz
 Zapis jest lokalny dla danego adresu i urządzenia. Eksportuj JSON, aby przenieść go między przeglądarkami. Import zastępuje slot 5. Tryb offline wymaga pełnego pierwszego załadowania oraz obsługi Service Worker.
 
 Silnik Phaser 3.90. Licencja w public/THIRD_PARTY_NOTICES.md. Ilustracja menu wygenerowana dla tej gry, grafika pokładu i efekty dźwiękowe tworzone programowo.
+
+## 6.0
+
+Konstruktor jest dostępny z menu oraz pomiędzy starciami. Przydział mocy, masa, dostępne punkty, opancerzenie, rozmieszczenie i wyposażenie są sprawdzane przed zatwierdzeniem projektu. Poligon korzysta z osobnych symulacji i nie narusza zapisów. Wczytywanie starszych wypraw dodaje wyposażenie bazowe. Plany pięciu projektów pozostają lokalne. Zapisy wypraw zawierają aktywną konfigurację statku.
+
+Polecenia testowe — npm test oraz node campaign-test.mjs. Test kampanii stosuje jedną strategię automatyczną i stałe ziarna. Wynik nie jest prognozą dla graczy.
+Grafiki flot i pokładów oraz dwa instrumentalne utwory i efekt skoku powstały na potrzeby gry przy użyciu narzędzi generatywnych. Pozostałe efekty są renderowane w przeglądarce.
