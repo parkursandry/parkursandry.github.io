@@ -20,7 +20,7 @@ function popup(title,body,close=true){m.innerHTML='<header><h2>'+title+'</h2>'+(
 function hide(){m.close();page='';if(s)refresh()}
 function home(){
  if(game){game.destroy(true);game=null}s=null;hide()
- root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Hangar','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 1.0</small></footer></div>'
+ root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Hangar','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 1.0.1</small></footer></div>'
 }
 function setup(){
  page='new'
@@ -30,12 +30,17 @@ function today(){return Number(new Date().toISOString().slice(0,10).replaceAll('
 function hangar(){page='hangar';popup('Hangar • wybierz jednostkę',grid(list(D.ships,(a,i)=>B(a+'<small>'+D.spec[i]+'</small>','ship:'+i,sel(i==ship))))+'<h3>Plan pokładu • '+D.ships[ship]+'</h3><p>Dotknij dwóch modułów, aby zamienić ich miejsca.</p><div class="board">'+list(layout??S.arr(17,i=>(i+ship*3)%17),(id,i)=>B(D.short[id],'swap:'+i,sel(i==swap)))+'</div><br>'+B('Wybierz i przejdź dalej','new','primary'))}
 function begin(run){
  s=run;speed=s.enemy?0:1;selected=-1;m.close();page=''
- root.innerHTML='<div class="game"><header>'+logo+'<div id="loc"></div>'+row(B('Zapisy','saves')+B('Menu','menu'))+'</header><div class="stats" id="stats"></div><nav>'+list(['Mapa','Systemy','Załoga','Stocznia','Badania','Flota','Frakcje','Dziennik','☰'],(n,i)=>B(n,['map','systems','team','shop','tech','fleet','rep','journal','menu'][i]))+'</nav><div class="deck"><div class="screen"><div id="space"></div><div class="note" id="note"></div></div><section class="side" id="side"></section></div><div class="crew" id="crew"></div><footer><span id="msg"></span><div class="row" id="clock"></div></footer></div>'
- game=display(()=>s,tap,advance);refresh();save()
+ root.innerHTML='<div class="game"><header>'+logo+'<div id="loc"></div>'+row(B('Zapisy','saves')+B('Menu','menu'))+'</header><div class="stats" id="stats"></div><nav>'+list(['Mapa','Systemy','Załoga','Stocznia','Badania','Flota','Frakcje','Dziennik','☰'],(n,i)=>B(n,['map','systems','team','shop','tech','fleet','rep','journal','menu'][i]))+'</nav><div class="deck"><div class="screen"><div id="space"></div><div class="note" id="note"></div></div><section class="side" id="side"></section></div><div class="crew" id="crew"></div><footer><small id="timer"></small><span id="msg"></span><div class="row" id="clock"></div></footer></div>'
+ game=display(()=>s,tap);clock=performance.now();refresh();save()
  if(mode==7&&!s.end&&!s.choice)popup('Akademia • pierwsza bitwa','<p>Masz aktywną pauzę. Wybierz cel „Uzbrojenie”, potem 1× na dole ekranu. Działa strzelają automatycznie. Przed kolejnym strzałem możesz zmienić cel.</p><p>Gdy pojawi się pożar, wybierz osobę pod statkiem i wskaż pomieszczenie. W zakładce Załoga włącz ponownie automat. Pauza działa także pod spacją.</p>'+B('Na mostek','close','primary'))
 }
+let clock=performance.now()
+setInterval(()=>{
+ let now=performance.now(),dt=(now-clock)/1000;clock=now
+ if(s&&dt>0)advance(Math.min(dt,2))
+},40)
 function advance(dt){
- if(!s||m.open||s.end||document.hidden)return
+ if(!s||m.open||s.end||document.hidden||!speed)return
  let shot=s.shot,hit=s.incoming
  for(let n=dt*speed;n>0;n-=.05)S.step(s,Math.min(n,.05))
  if(shot!==s.shot)sound(164,1,.26)
@@ -55,6 +60,7 @@ function refresh(){
  set('note',(!speed?'Ⅱ PAUZA　':'')+(selected>=0?'Wskaż cel dla '+s.team[selected].name:D.sectors[s.sector].toUpperCase()+'　 /　 '+D.places[s.galaxy[S.idx(s)].type]))
  set('crew',list(s.team,(c,i)=>B('<span style="background:'+colors[c.i]+'"></span>'+c.name+' '+num(c.hp)+'%','select:'+i,sel(i===selected),!c.hp)))
  set('msg',s.message)
+ set('timer',String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0'))
  set('clock',list([0,.5,1,2,4],n=>B(n?n+'×':'Ⅱ','speed:'+n,sel(n===speed))))
  let guns='<h3>'+D.weapons[w]+'　<small>'+Math.max(0,s.cd).toFixed(1)+' s • '+num(s.heat)+'°</small></h3>'+bar(s.heat,100)+row(B(s.auto?'Auto ✓':'Ręcznie','auto')+B('Ogień','fire','primary',!e)+B('Broń','guns'))
  let ui=e?'<small>WROGI KONTAKT / '+D.tactics[e.ai]+'</small><h2>'+e.name+'　'+num(e.hp)+' HP</h2>'+bar(e.hp,e.max)+'<small>Osłona '+num(e.shield)+' • Dystans '+s.range+' AU</small><h3>Cel ostrzału</h3>'+grid(list(['Uzbrojenie','Osłony','Napęd','Mostek'],(a,i)=>B(a+' '+num(e.sys[i])+'%','target:'+i,sel(i==e.target))))+guns+'<br>'+grid(B('Maskowanie','cloak')+B('Abordaż','board')+B('Odwrót','escape','danger',s.mode==3||s.mode==2||s.mode==4||e.boss)+B('Rozmowa','talk')):'<small>NAWIGACJA / '+(s.sector+1)+' Z 20</small><h2>'+D.sectors[s.sector]+' • '+(s.node+1)+'</h2><p>'+D.places[s.galaxy[S.idx(s)].type]+' · '+D.groups[s.owners[S.idx(s)]]+'</p>'+B('Wyznacz kurs →','map','primary')+'<p>'+(s.quest?'Kontrakt • punkt '+(s.quest.n%16+1):s.node==15?'Brama dostępna. Otwórz mapę.':'Dotrzyj do bramy w punkcie 16. Zbadaj ruiny i uratuj mieszkańców kolonii.')+'</p>'+row(B('Handel','shop')+B('Naprawy','repair'))+guns
@@ -111,18 +117,18 @@ function resolve(yes){
  }
  if(s.hull<=0)S.finish(s,'Utracono statek');hide();save()
 }
-function journal(){return '<p>Galaktyka '+s.seed+' • '+s.frags+' zwycięstw • '+s.rescued+' ocalałych • '+s.signals+' sygnałów</p><div class="box">'+s.route.join(' → ')+'</div>'+list(s.log,a=>line(a))}
+function journal(){return '<p>Galaktyka '+s.seed+' • Zwycięstwa '+s.frags+' • Ocaleni '+s.rescued+' • Sygnały '+s.signals+'</p><div class="box">'+s.route.join(' → ')+'</div>'+list(s.log,a=>line(a))}
 function end(){if(!s.recorded){s.recorded=true;unlocks=[...new Set([...unlocks,'Pierwsza ekspedycja',...(s.frags?['Pierwsza wygrana']:[]),...(s.rescued?['Ratownik']:[]),...(s.sector==19?['Na krańcu galaktyki']:[]),...(s.fleet.length>=3?['Admirał floty']:[])])];localStorage.setItem('vc.awards',JSON.stringify(unlocks));save()}popup('Czarna skrzynka • '+s.end,row(B('Menu główne','exit','primary')+B('Powtórz','retry'))+journal(),false)}
 async function saves(){
  history=await Promise.all(S.arr(7,i=>store(i)))
- popup('Zapisy ekspedycji',list(history,(r,i)=>line('<span>'+(i==0?'Automatyczny':i==6?'Zapasowy':'Slot '+i)+'<br><small>'+(r?D.ships[r.ship]+' • '+D.sectors[r.sector]+' • '+num(r.hull)+' HP':'Pusty')+'</small></span>'+(s&&i>0&&i<6?B('Zapisz','save:'+i):'')+B('Wczytaj','load:'+i,'',!r)))+'<br>'+row(B('Eksport JSON','export','',!s&&!history[0])+B('Import JSON','import')+'<input id="file" type="file" accept=".json" hidden>'))
+ popup('Zapisy ekspedycji',list(history,(r,i)=>line('<span>'+(i==0?'Automatyczny':i==6?'Zapasowy':'Slot '+i)+'<br><small>'+(r?D.ships[r.ship]+' • '+D.sectors[r.sector]+' • '+num(r.hull)+' HP':'Pusty')+'</small></span>'+(s&&i>0&&i<6?B('Zapisz','save:'+i):'')+B('Wczytaj','load:'+i,'',!r)))+'<br>'+row(B('Eksport JSON','export','',!s&&!history[0])+B('Import do slotu 5','import')+'<input id="file" type="file" accept=".json" hidden>'))
 }
 function valid(r){
  if(!r||r.v!==1||!Number.isInteger(r.seed)||!D.ships[r.ship]||!D.modes[r.mode]||r.galaxy?.length!==320||r.systems?.length!==17||r.layout?.length!==17||!r.team?.length||!r.galaxy[S.idx(r)])return false
  let safe=x=>typeof x==='string'?!/[<>&"']/.test(x):x&&typeof x==='object'?Object.values(x).every(safe):true
  return safe(r)&&Array.isArray(r.route)&&Array.isArray(r.log)&&Array.isArray(r.stock)&&Array.isArray(r.owners)&&r.team.every(c=>Number.isInteger(c.i)&&c.i>=0&&c.i<9)&&r.layout.every(x=>Number.isInteger(x)&&x>=0&&x<17)&&new Set(r.layout).size===17
 }
-document.addEventListener('change',async e=>{let a=e.target as any;if(a.id=='file'&&a.files[0]){try{let r=JSON.parse(await a.files[0].text());if(!valid(r))throw Error();await store(5,r);saves()}catch{popup('Błąd','<p>Nieprawidłowy plik zapisu.</p>')}}})
+document.addEventListener('change',async e=>{let a=e.target as any;if(a.id=='file'&&a.files[0]){try{if(a.files[0].size>2000000)throw Error();let r=JSON.parse(await a.files[0].text());if(!valid(r))throw Error();await store(5,r);saves()}catch{popup('Błąd','<p>Nieprawidłowy plik zapisu.</p>')}}})
 document.addEventListener('input',e=>{let a=e.target as any;if(a.id=='seed')seed=Number(a.value)>>>0;if(a.type=='range'){volume[a.dataset.key]=Number(a.value);localStorage.setItem('vc.vol',JSON.stringify(volume))}})
 function info(){popup('Encyklopedia pokładowa','<h3>Lot</h3><p>Wybierz punkt na mapie. Paliwo i żywność kupisz w stoczni. Skok wymaga sprawnych silników oraz mostka. Zbierz trzy sygnały z anomalii, ruin lub sond i dotrzyj do bramy w sektorze 20.</p><h3>Walka</h3><p>Spacja zatrzymuje czas. Kliknij pokój, aby wyłączyć zasilanie i przekazać je innemu modułowi. Trafienia w reaktor odcinają zasilanie. Do abordażu włącz teleporter, do ukrycia moduł maskowania. Odwrót kosztuje dwa paliwa.</p><h3>Załoga</h3><p>Automat usuwa awarie i leczy rannych. Ręczny rozkaz wyłącza automat danej osoby. Włącz go ponownie w zakładce Załoga. Śluza obniża tlen, co gasi pożar. Zamknij ją po interwencji.</p><h3>Broń</h3>'+list(D.gun,(g,i)=>line(D.weapons[i]+' • obrażenia '+g[0]+' • ładowanie '+g[1]+' s • celność '+num(g[5]*100)+'%')))}
 m.oncancel=e=>{e.preventDefault();if(!s?.choice&&!s?.end)hide()}
@@ -195,7 +201,7 @@ document.addEventListener('click',async ev=>{
  case 'journal':popup('Dziennik kapitana',journal());return
  case 'target':if(e)e.target=i;break
  case 'auto':s.auto=!s.auto;break
- case 'fire':if(!S.fire(s))S.log(s,'Sprawdź zasilanie, amunicję i chłodzenie');else sound(152);break
+ case 'fire':if(!speed){S.log(s,'Wznów czas, aby oddać strzał');break}if(!S.fire(s))S.log(s,'Sprawdź zasilanie, amunicję i chłodzenie');else sound(152);break
  case 'cloak':if(!S.on(s,16)||s.cool>0)S.log(s,'Maskowanie wymaga mocy • '+Math.max(0,num(s.cool))+' s');else{s.cloak=s.ship==2?12:7;s.cool=28;S.log(s,'Kamuflaż aktywny')}break
  case 'board':if(e&&S.on(s,15)&&e.shield<5){e.board=12;S.log(s,'Abordaż w toku')}else S.log(s,'Włącz teleporter i obniż osłony wroga poniżej 5');break
  case 'escape':if(u[0]>=2&&S.on(s,1)){u[0]-=2;s.enemy=null;s.systems.forEach(a=>a.inv=0);S.log(s,'Udany odwrót')}else S.log(s,'Potrzebujesz sprawnego napędu i 2 paliwa');break
@@ -205,7 +211,7 @@ document.addEventListener('click',async ev=>{
  else refresh()
 })
 document.addEventListener('keydown',e=>{if(e.code=='Space'&&s&&!m.open){e.preventDefault();speed=speed?0:1;refresh()}})
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){speed=0;save();refresh()}})
+document.addEventListener('visibilitychange',()=>{clock=performance.now();if(document.hidden&&s){speed=0;save();refresh()}})
 async function init(){
  try{db=await new Promise((ok,no)=>{let r=indexedDB.open('void-command-1',1);r.onupgradeneeded=()=>r.result.createObjectStore('runs');r.onsuccess=()=>ok(r.result);r.onerror=no})}catch{}
  history[0]=await store(0);unlocks=JSON.parse(localStorage.getItem('vc.awards')||'[]');home()

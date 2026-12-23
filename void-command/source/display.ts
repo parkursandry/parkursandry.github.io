@@ -2,11 +2,11 @@ import Phaser from 'phaser'
 import {short,ships} from './data.ts'
 import {on,cap} from './sim.ts'
 export const colors=['#73edff','#ffbf6a','#ad97ff','#81ff87','#ffe671','#ff7585','#ccd4ff','#e38fd6','#fff']
-export function display(state,tap,advance){
+export function display(state,tap){
  let game=new Phaser.Game({type:Phaser.CANVAS,width:1000,height:580,parent:'space',transparent:true,banner:false,audio:{noAudio:true},scene:{
  create(){let tex=this.textures.createCanvas('deck',1000,580);this.add.image(0,0,'deck').setOrigin(0);this.tex=tex
  this.input.on('pointerdown',p=>{let x=Math.floor((p.x-104)/104),y=Math.floor((p.y-174)/86);if(x>=0&&x<6&&y>=0&&y<3&&y*6+x<17)tap(state().layout[y*6+x])})},
- update(t,delta){advance(Math.min(delta/1000,.15));if(!this.tex||!state())return;paint(this.tex.context,state(),t/1000);this.tex.refresh()}
+ update(t,delta){if(this.lastPaint&&t-this.lastPaint<30)return;this.lastPaint=t;if(!this.tex||!state())return;paint(this.tex.context,state(),t/1000);this.tex.refresh()}
  }})
  return game
 }
@@ -19,10 +19,13 @@ function paint(c,s,t){
  c.save();if(s.cloak>0)c.globalAlpha=.5
  for(let k of [-1,1]){
  c.save();c.translate(0,304);c.scale(1,k)
- let wing=185+s.ship%5*11
+ let wing=[190,218,172,184,226,194,204,182,221,177,223,191][s.ship]
  poly([78,4,60,158,172,wing,432,wing-34,502,169,688,153,807,66,828,0], '#263c50')
  poly([86,12,74,148,185,wing-10,440,wing-47,511,154,678,143,799,57,817,0],'#8ba1ac')
  poly([129,129,160,wing-16,402,wing-45,500,130],'#435b6c')
+ if(s.ship%3==1){poly([132,137,142,wing+5,338,wing-15,371,145],'#384d5d');for(let q=0;q<7;q++){rect(162+q*24,158,20,wing-172,'#14283b');rect(163+q*24,159,18,wing-178,'#77929f')}}
+ if(s.ship%3==2)poly([220,156,111,225,506,158,411,152],'#5b7791')
+ if(s.ship>=6){poly([470,141,522,184,713,147,663,129],'#607e8f');rect(542,149,106,9,'#172a3d');rect(576,151,53,4,accent)}
  for(let j=0;j<20;j++)rect(187+j*10,wing-32-j,6,9,j%4?'#142738':accent)
  for(let i=0;i<2;i++){let y=53+i*94
  rect(52,y-20,110,43,'#122637');rect(61,y-17,88,34,'#5f7386')
