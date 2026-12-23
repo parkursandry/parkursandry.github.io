@@ -26,7 +26,7 @@ function hide(){m.classList.remove('wide');m.close();page='';if(s)refresh()}
 function home(){
  ship=plan.ship;layout=plan.layout.slice();
  if(game){game.destroy(true);game=null}s=null;hide()
- root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Stocznia orbitalna','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 7.0</small></footer></div>'
+ root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Stocznia orbitalna','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 8.0</small></footer></div>'
 }
 function setup(){
  page='new'
@@ -40,7 +40,7 @@ const dock=yard({modal:m,popup,hide,getRun:()=>s,guns,done:b=>{
 }})
 function hangar(){
  if(s){let b=structuredClone(s.build);b.power=s.systems.map(a=>a.on);dock.open(b);return}
- popup('Hangar • wybierz kadłub','<p>Każdy kadłub ma osobny udźwig i specjalizację. Wybierz jednostkę, aby otworzyć konstruktor. Masz 24 punkty na start.</p><div class="catalog">'+list(D.ships,(n,i)=>B(model(i)+n+'<small>'+D.spec[i]+' • '+Y.calc(Y.base(i)).limit+' t</small>','ship:'+i,sel(i===plan.ship)))+'</div>')
+ popup('Hangar • wybierz kadłub','<p>Każdy kadłub ma osobny udźwig i specjalizację. Wybierz jednostkę, aby otworzyć konstruktor. Masz 24 punkty na start.</p>'+B('Zbuduj od podstaw','custom','primary')+'<p>Albo wybierz model i otwórz zakładkę Kadłub.</p><div class="catalog">'+list(D.ships,(n,i)=>B(model(i)+n+'<small>'+D.spec[i]+' • '+Y.calc(Y.base(i)).limit+' t</small>','ship:'+i,sel(i===plan.ship)))+'</div>')
 }
 function begin(run){
  s=run;Y.retrofit(s);speed=s.enemy?0:1;selected=-1;m.close();page=''
@@ -87,6 +87,7 @@ function refresh(){
  if(D.gun[w][3]&&!S.on(s,12))ui+='<p><em>Brak zasilania magazynu</em></p>';if(s.systems.some(a=>a.fire||a.inv>0||a.air<15))ui+=row(...[s.systems.map((a,i)=>a.fire||a.inv>0||a.air<15?B((a.fire?'Pożar':a.inv>0?'Intruz':'Brak tlenu')+' • '+D.short[i],'room:'+i,'danger'):'').join('')]);if(e?.board>0)ui+='<p>Abordaż • '+num(e.board)+' s</p>';if(!S.on(s,3)||w==7&&!S.on(s,8))ui+='<p><em>Włącz '+(w==7?'drony':'działa')+' w Systemach.</em></p>'
  if(!e)ui+=row(B('Galaktyka','galaxy')+B(s.mission?'Kontrakt • '+(s.mission.deadline-s.travel):'Misje','missions'))+(zone(s)>=0?'<p><em>'+phenomena[zone(s)]+'</em></p>':'')+'<div class="refit">'+model(s.ship)+'<small>STOCZNIA • '+s.fit.price+'/'+s.yardBudget+' PKT</small>'+B('Rozbuduj statek','hangar','primary')+'<small>Moduły zewnętrzne • '+s.build.rack.filter(Boolean).length+'/10</small>'+'</div>'
  else if(s.turrets.some(t=>t.w>=0))ui+='<small>'+s.turrets.filter(t=>t.w>=0).map(t=>D.weapons[t.w]+' '+(t.enabled?t.cd.toFixed(1)+' s':'WYŁ.')).join(' / ')+'</small>'
+ if(s.build.frame)ui=row(B(s.outside?'Pokaż wnętrze':'Widok kadłuba','outside')+(s.fit.frame.fighters?'<small>Eskadra ×'+s.fit.frame.fighters+' · '+(!S.on(s,13)||s.systems[0].hp<15?'Brak zasilania':e?Math.ceil(e.wingCD??2.5)+' s':'Gotowa')+'</small>':''))+ui
  set('side',ui)
 }
 function tap(id){if(m.open)return;if(selected>=0){let c=s.team[selected];c.auto=false;c.to=id;S.log(s,c.name+' → '+D.rooms[id]);selected=-1;refresh()}else room(id)}
@@ -164,7 +165,7 @@ function valid(r){
 }
 document.addEventListener('change',async e=>{let a=e.target as any;if(a.id=='file'&&a.files[0]){try{if(a.files[0].size>2000000)throw Error();let r=JSON.parse(await a.files[0].text());if(!valid(r))throw Error();await store(5,r);saves()}catch{popup('Błąd','<p>Nieprawidłowy plik zapisu.</p>')}}})
 document.addEventListener('input',e=>{let a=e.target as any;if(a.id=='seed')seed=Number(a.value)>>>0;if(a.type=='range'){volume[a.dataset.key]=Number(a.value);localStorage.setItem('vc.vol',JSON.stringify(volume))}})
-function info(){popup('Encyklopedia pokładowa','<h3>Stocznia orbitalna</h3><p>Wybierz kadłub i otwórz Montaż. Wskaż gniazdo, wybierz element, a potem poziom. Włącz montaż parami, aby dodać ten sam element po przeciwnej stronie. Dwie zgodne części dają dodatkowe 0,5°C/s chłodzenia. Przyciskiem Przed sprawdzisz stan wyjściowy. Zakładka Projekty zawiera gotowe konfiguracje. Łowca stawia na ostrzał, Twierdza na pancerz, a Badacz na gospodarkę. Na Pokładzie dotknij modułu i wybierz Przenieś, następnie dotknij drugiego pomieszczenia. Poligon porówna projekt z wyjściową wersją w 12 symulacjach. Zmiany wchodzą w życie po zatwierdzeniu.</p><p>Pierwsze 24 punkty są bezpłatne. W czasie wyprawy dodatkowy punkt kosztuje 12 kredytów, a każda rozpoczęta czwórka wymaga części. Demontaż zwraca punkty do puli projektu. Nie naprawia uszkodzonych modułów.</p><h3>Lot</h3><p>Wybierz punkt na mapie. Paliwo i żywność kupisz w stoczni. Skok wymaga sprawnych silników oraz mostka. Zbierz trzy sygnały z anomalii, ruin lub sond i dotrzyj do bramy w sektorze 20.</p><h3>Walka</h3><p>Spacja zatrzymuje czas. Kliknij pokój, aby wyłączyć zasilanie i przekazać je innemu modułowi. Trafienia w reaktor odcinają zasilanie. Do abordażu włącz teleporter, do ukrycia moduł maskowania. Odwrót kosztuje dwa paliwa.</p><h3>Załoga</h3><p>Automat usuwa awarie i leczy rannych. Ręczny rozkaz wyłącza automat danej osoby. Włącz go ponownie w zakładce Załoga. Śluza obniża tlen, co gasi pożar. Zamknij ją po interwencji.</p><h3>Broń</h3>'+list(D.gun,(g,i)=>line(D.weapons[i]+' • obrażenia '+g[0]+' • ładowanie '+g[1]+' s • celność '+num(g[5]*100)+'%')))}
+function info(){popup('Encyklopedia pokładowa','<h3>Stocznia orbitalna</h3><p>Zbuduj własną bryłę w zakładce Kadłub. P1, P2 i P3 to warstwy konstrukcji. Umieść sekcje jedna nad drugą, aby połączyć pokłady. Każdy hangar wysyła dwa myśliwce. Widok kadłuba w locie przełączysz przyciskiem nad nawigacją. Wybierz kadłub i otwórz Montaż. Wskaż gniazdo, wybierz element, a potem poziom. Włącz montaż parami, aby dodać ten sam element po przeciwnej stronie. Dwie zgodne części dają dodatkowe 0,5°C/s chłodzenia. Przyciskiem Przed sprawdzisz stan wyjściowy. Zakładka Projekty zawiera gotowe konfiguracje. Łowca stawia na ostrzał, Twierdza na pancerz, a Badacz na gospodarkę. Na Pokładzie dotknij modułu i wybierz Przenieś, następnie dotknij drugiego pomieszczenia. Poligon porówna projekt z wyjściową wersją w 12 symulacjach. Zmiany wchodzą w życie po zatwierdzeniu.</p><p>Pierwsze 24 punkty są bezpłatne. W czasie wyprawy dodatkowy punkt kosztuje 12 kredytów, a każda rozpoczęta czwórka wymaga części. Demontaż zwraca punkty do puli projektu. Nie naprawia uszkodzonych modułów.</p><h3>Lot</h3><p>Wybierz punkt na mapie. Paliwo i żywność kupisz w stoczni. Skok wymaga sprawnych silników oraz mostka. Zbierz trzy sygnały z anomalii, ruin lub sond i dotrzyj do bramy w sektorze 20.</p><h3>Walka</h3><p>Spacja zatrzymuje czas. Kliknij pokój, aby wyłączyć zasilanie i przekazać je innemu modułowi. Trafienia w reaktor odcinają zasilanie. Do abordażu włącz teleporter, do ukrycia moduł maskowania. Odwrót kosztuje dwa paliwa.</p><h3>Załoga</h3><p>Automat usuwa awarie i leczy rannych. Ręczny rozkaz wyłącza automat danej osoby. Włącz go ponownie w zakładce Załoga. Śluza obniża tlen, co gasi pożar. Zamknij ją po interwencji.</p><h3>Broń</h3>'+list(D.gun,(g,i)=>line(D.weapons[i]+' • obrażenia '+g[0]+' • ładowanie '+g[1]+' s • celność '+num(g[5]*100)+'%')))}
 m.oncancel=e=>{e.preventDefault();if(!s?.choice&&!s?.end)hide()}
 document.addEventListener('click',async ev=>{
  let a=(ev.target as HTMLElement).closest('button')?.dataset.a
@@ -177,6 +178,8 @@ document.addEventListener('click',async ev=>{
  case 'close':hide();return
  case 'new':if(!m.open){seed=Date.now()>>>0;mode=0}setup();return
  case 'hangar':hangar();return
+ case 'custom':dock.open(Y.base(),true);return
+ case 'outside':s.outside=!s.outside;refresh();return
  case 'ship':dock.open(i===plan.ship?plan:Y.base(i));return
 
  case 'mode':mode=i;setup();return
@@ -207,7 +210,7 @@ document.addEventListener('click',async ev=>{
  case 'export':{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s||history[0])],{type:'application/json'}));a.download='void-command.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return}
  case 'import':$('file').click();return
  case 'speed':speed=i;break
- case 'select':selected=selected===i?-1:i;hide();return
+ case 'select':s.outside=false;selected=selected===i?-1:i;hide();return
  case 'send':selected=i;m.close();tap(j);return
  case 'room':room(i);return
  case 'power':{let a=s.systems[i];if(a.on||S.energy(s)>0)a.on=!a.on;else{popup('Brak wolnej mocy','<p>Wyłącz zbędny moduł lub rozbuduj reaktor.</p>'+B('Systemy','systems'));return}if(!S.on(s,2))s.shield=0;let top=m.scrollTop;page=='systems'?systems():room(i);m.scrollTop=top;return}

@@ -1,3 +1,4 @@
+import {drawFrame} from './forge.ts'
 import {outer} from './hull.ts'
 import {paints} from './shipyard.ts'
 const tiles=new Image(),fleet=new Image()
@@ -9,7 +10,7 @@ export const colors=['#73edff','#ffbf6a','#ad97ff','#81ff87','#ffe671','#ff7585'
 export function display(state,tap){
  let game=new Phaser.Game({type:Phaser.CANVAS,width:1000,height:580,parent:'space',transparent:true,banner:false,audio:{noAudio:true},scene:{
  create(){let tex=this.textures.createCanvas('deck',1000,580);this.add.image(0,0,'deck').setOrigin(0);this.tex=tex
- this.input.on('pointerdown',p=>{let x=Math.floor((p.x-104)/104),y=Math.floor((p.y-174)/86);if(x>=0&&x<6&&y>=0&&y<3&&y*6+x<17)tap(state().layout[y*6+x])})},
+ this.input.on('pointerdown',p=>{if(state()?.outside&&state()?.build.frame)return;let x=Math.floor((p.x-104)/104),y=Math.floor((p.y-174)/86);if(x>=0&&x<6&&y>=0&&y<3&&y*6+x<17)tap(state().layout[y*6+x])})},
  update(t,delta){if(document.hidden||this.lastPaint&&t-this.lastPaint<(document.querySelector('dialog[open]')?200:30))return;this.lastPaint=t;if(!this.tex||!state())return;paint(this.tex.context,state(),t/1000);this.tex.refresh()}
  }})
  return game
@@ -21,6 +22,9 @@ function paint(c,s,t){
  let g=c.createRadialGradient(990,370,15,990,370,250);g.addColorStop(0,'#06101a');g.addColorStop(.85,'#0d2135');g.addColorStop(.98,['#315a75','#704536','#235a57'][s.sector%3]);g.addColorStop(1,'#93b7c8');circle(990,370,250,g)
  let accent=paints[s.build.paint]
  c.save();if(s.cloak>0)c.globalAlpha=.5
+ if(s.outside&&s.build.frame){
+ c.save();c.translate(11,64);drawFrame(c,s.build.frame,accent,t,-1,on(s,1));c.restore()
+ }else{
  for(let k of [-1,1]){
  c.save();c.translate(0,304);c.scale(1,k)
  let wing=[190,218,172,184,226,194,204,182,221,177,223,191][s.ship]
@@ -66,6 +70,7 @@ function paint(c,s,t){
  circle(X,Y+3,13,'#0009');rect(X-7,Y+5,5,8+stride,colors[v.i]);rect(X+2,Y+5,5,8-stride,colors[v.i]);rect(X-11,Y,22,6,colors[v.i]);circle(X,Y,10,'#0b1720');circle(X,Y,8,colors[v.i]);rect(X-6,Y-3,12,5,'#192732');rect(X-3,Y-2,5,2,'white');if(v.to!=v.pos)circle(X+7,Y-8,3,'white')}))
  })
  drawCrew.forEach(f=>f())
+ }
  for(let [i,a] of s.turrets.entries())if(a.w>=0){
  let y=i?460:144;circle(598,y,16,'#102132');circle(598,y,12,accent);beam(598,y,632,y+(i?-15:15),'#9bb2bf',9)
  if(s.time-a.at<.3){beam(630,y+(i?-15:15),903,280,'#ffc471',3);glow(632,y,36,'#ffb566')}
@@ -75,6 +80,11 @@ function paint(c,s,t){
  c.restore();txt(426,78,(s.build.name||ships[s.ship]).toUpperCase()+'   /   '+String(s.sector+1).padStart(2,'0'),accent,19)
  let e=s.enemy
  if(e){
+ if(on(s,13)&&s.systems[0].hp>=15)for(let i=0;i<s.fit.frame.fighters;i++){
+ let k=i%2?1:-1,x=550+180*Math.cos(s.time*1.1+i*.7),y=290+k*(170+42*Math.sin(s.time*1.1+i*.7))
+ c.save();c.translate(x,y);c.rotate(Math.atan2(278-y,905-x));glow(-12,0,16,accent);poly([-14,-10,17,0,-14,10,-7,0],'#e1f3fc');rect(-14,-2,18,4,accent);c.restore()
+ if(s.time-e.wingAt<.32)beam(x,y,s.build.wing===2?430:905,278,s.build.wing===2?'#5affce':'#ffce78',2)
+ }
  if(e.board>0){let f=1-(e.board%1);beam(489,310,901,279,'#bf9aff66',6);glow(489+412*f,310-31*f,15,'#ebd4ff');txt(904,365,'ABORDAŻ '+Math.ceil(e.board),'#d0a6ff',15)}
  if(s.time-s.incoming<.45&&s.shield>0){c.beginPath();c.ellipse(431,304,423,236,0,-.8,.8);c.lineWidth=7;c.strokeStyle='#89faff';c.stroke();glow(837,302,70,'#36e8ff')}
   if(fleet.naturalWidth){let row=(e.ai+(e.boss?5:0))%12;c.save();c.translate(909,278+Math.sin(t)*6);c.rotate(Math.PI);c.globalCompositeOperation='screen';c.drawImage(fleet,row%3*fleet.width/3,Math.floor(row/3)*fleet.height/4,fleet.width/3,fleet.height/4,-95,-53,190,106);c.restore();if(e.shield>0){c.beginPath();c.ellipse(907,278,96,58,0,0,Math.PI*2);c.strokeStyle='#f4866f77';c.lineWidth=2;c.stroke()}}else{
@@ -88,5 +98,5 @@ function paint(c,s,t){
  if(s.time-s.explosion<1.6){let u=s.time-s.explosion;glow(899,270,120*(1-u/1.6),'#ffb045');for(let i=0;i<50;i++)circle(899+Math.cos(i)*u*(45+i),270+Math.sin(i)*u*(45+i),4-2*u,i%2?'#ff8b38':'#ffdfae')}
  if(s.time-s.warp<1){let u=s.time-s.warp;for(let i=1;i<95;i++){let x=i*157%1000,y=i*31%580;beam(x,y,x+(1-u)*110,y,'#b4fcff99',1)}}
  s.fleet.forEach((f,i)=>{if(f.hp>0&&fleet.naturalWidth){let row=Math.max(0,ships.indexOf(f.name)),x=130+126*i,y=13+(s.formation==1?i*6:s.formation==2?Math.abs(2-i)*9:4);c.save();c.globalCompositeOperation='screen';c.drawImage(fleet,row%3*fleet.width/3,Math.floor(row/3)*fleet.height/4,fleet.width/3,fleet.height/4,x,y,94,46);c.restore();rect(x+5,y+46,84*f.hp/60,2,['#ff967a','#72ddfe','#71ffad'][f.order])}})
- txt(424,563,'WYBIERZ MODUŁ  /  INSPEKCJA I ROZKAZY','#8eadc4',15)
+ txt(424,563,s.outside&&s.build.frame?'WIDOK KADŁUBA  /  '+s.fit.frame.decks+' POKŁ.':'WYBIERZ MODUŁ  /  INSPEKCJA I ROZKAZY','#8eadc4',15)
 }

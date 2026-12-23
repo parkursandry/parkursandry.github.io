@@ -68,3 +68,31 @@ assert(!validRack([{id:88,rank:9}]))
 delete aurora.build.rack;retrofit(aurora);assert.equal(aurora.build.rack.length,10)
 let plated=start();build.rack[1]={id:3,rank:3};assert(install(plated,build));hit(plated,0,10);assert.equal(plated.hull,111)
 console.log(hullTests,'mount and save combinations, paired shields, rejection, movement and armor OK')
+import {pattern,edit,frameStats,sortie} from './frame.ts'
+import {battle} from './sim.ts'
+for(let i=0;i<12;i++)for(let j=1;j<=3;j++){
+ let b=base(i);b.frame=pattern(j)
+ assert.deepEqual(preview(b).errors,[])
+ let s=start(i);assert(install(s,b,true))
+ let copy=JSON.parse(JSON.stringify(s));retrofit(copy)
+ assert.deepEqual(copy.fit,s.fit);assert(copy.outside);battle(copy)
+ for(let t=0;t<1000&&copy.enemy&&!copy.end;t++){if(copy.choice==='peace')copy.choice='';step(copy,.1)}
+ assert(!copy.enemy||copy.end)
+}
+for(let wing of [0,1,2]){
+ let s=start(),b=base();b.frame=pattern(2);b.wing=wing;assert(install(s,b,true));battle(s)
+ s.shield=0;s.systems[13].on=false;sortie(s,3);assert.equal(s.enemy.wingAt,undefined)
+ s.systems[13].on=true;sortie(s,3)
+ if(wing===2)assert(s.shield>0)
+ else if(wing===1)assert(s.enemy.shield<18)
+ else assert(s.enemy.hp<s.enemy.max)
+}
+{
+ let b=base();b.frame=pattern(0);assert(preview(b).errors.length)
+ edit(b.frame,27,2,true);assert.equal(b.frame[49],2)
+ edit(b.frame,38,1,true);assert.equal(b.frame[38],9)
+ b.frame=pattern(2);b.frame[230]=1;assert(frameStats(b.frame).bad.includes(230))
+ b.frame[230]=0;b.frame[11]=1;assert(frameStats(b.frame).bad.includes(12))
+ b.frame[0]=10;assert(!validBuild(b))
+}
+console.log("36 custom hulls, flights, saves, 3 squadron orders and invalid frame checks OK")

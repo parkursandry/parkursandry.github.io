@@ -1,3 +1,5 @@
+import {forge,forgeUI,tile} from './forge.ts'
+import {pattern,edit} from './frame.ts'
 import {assembly,patchMount,toolsState} from './mounting.ts'
 import {renderHull} from './hull.ts'
 import {empty} from './hardware.ts'
@@ -6,16 +8,17 @@ import * as Y from './shipyard.ts'
 import * as D from './data.ts'
 export const model=i=>'<span class="model" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*100/3+'%"></span>'
 const btn=(a,t,c='',off=false)=>'<button data-a="yard:'+a+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>',each=(a,f)=>a.map(f).join(''),row=x=>'<div class="row">'+x+'</div>',active=x=>x?'sel':''
-const tabs=['Pokład','Wyposażenie','Wieżyczki','Zasilanie','Projekty','Poligon','Montaż']
+const tabs=['Pokład','Wyposażenie','Wieżyczki','Zasilanie','Projekty','Poligon','Montaż','Kadłub']
 const ports=['Uzbrojenie','Tarcze','Silniki','Mostek']
 export function turrets(s){
  return each(s.turrets,(a,i)=>a.w<0?'':'<div class="box"><b>'+D.weapons[a.w]+' • '+(i?'Prawa':'Lewa')+' burta</b><p>'+a.cd.toFixed(1)+' s do strzału • cel '+ports[a.target]+'</p>'+row(btn('toggle:'+i,a.enabled?'Wyłącz':'Włącz')+each(ports,(p,j)=>btn('aim:'+i+':'+j,p,active(a.target==j))))+'</div>')
 }
 export function yard({modal,popup,done,getRun,hide,guns}){
- let ui=toolsState(),future=[],b,tab=0,id=0,move=false,part=0,mount=0,stack=[],message='',slots=[],start
+ let u=forgeUI(),ui=toolsState(),future=[],b,tab=0,id=0,move=false,part=0,mount=0,stack=[],message='',slots=[],start
  try{slots=JSON.parse(localStorage.getItem('vc.plans')||'[]')}catch{}
- function open(plan){
- b=structuredClone(plan);b.rack??=empty();start=structuredClone(b);ui=toolsState();stack=[];future=[];tab=6;id=0;move=false;message='';draw(true)
+ function open(plan,custom=false){
+ u=forgeUI()
+ b=structuredClone(plan);b.rack??=empty();start=structuredClone(b);ui=toolsState();stack=[];future=[];tab=custom?7:6;if(custom)change(()=>{b.frame=pattern(0)});id=0;move=false;message='';draw(true)
  }
  function change(f){future=[];stack.push(structuredClone(b));if(stack.length>50)stack.shift();f()}
  function draw(top=false){
@@ -40,11 +43,13 @@ export function yard({modal,popup,done,getRun,hide,guns}){
  section+='<div class="grid">'+each([prev,result],(a,i)=>a?'<div class="inspector"><small>'+(i?'PROJEKT':'PRZED ZMIANAMI')+'</small><h2>'+a.won+'/12 zwycięstw</h2><p>Średnio '+a.hp+' HP po bitwie<br>Czas walki '+a.seconds+' s<br>Nierozstrzygnięte po 90 s • '+a.stalled+'</p></div>':'')+'</div>'
  }else section+='<p>Usuń błędy montażu przed symulacją.</p>'
  }
+ if(tab===7)section=forge(b,u)
  if(tab===6)section=assembly(b,start,s,ui)
  if(tab===1||tab===2)section='<div class="gearPair">'+assembly(b,start,s,ui,true)+'<div>'+section+'</div></div>'
  let title=(shown.name||D.ships[shown.ship])+' • '+D.spec[shown.ship]
- let body='<div class="blueprint"><div class="dockhead">'+model(shown.ship)+'<div><small>'+D.ships[shown.ship].toUpperCase()+' / '+(s?'MODERNIZACJA':'KONSTRUKTOR')+'</small><h3>'+title+'</h3>'+(!s?row(btn('prev','‹ Poprzedni')+btn('next','Następny ›')):'')+'</div><div class="readouts">'+each([['Kadłub',(shown.ship==1?180:120)+v.hull+10*(s?.level[0]||0)],['Osłona',shown.power[2]?(shown.ship==10?80:40)+v.shield:0],['Siła dział',Math.round(100*v.damage)+'%'],['Chłodzenie',5+v.cool+(s?.level[4]||0)+'°/s'],['Unik sprzętu',(v.dodge*100).toFixed(1)+'%'],['Regeneracja',(shown.power[2]?1.55+v.regen+(s?.level[1]||0)*.45:0).toFixed(1)+'/s']],([a,x])=>'<div><small>'+a+'</small><b>'+x+'</b></div>')+'</div></div><div class="docktabs">'+each([6,0,1,2,3,4,5],i=>btn('tab:'+i,tabs[i],active(i==tab)))+'</div>'+section+'<div class="dockbottom">'+row('<b>Punkty '+v.price+'/'+v.budget+'</b>　<span>Masa '+v.weight+'/'+v.limit+' t</span>　<span>Wolna moc '+v.free+'</span>')+(s?'<small>Koszt '+v.cost+' kr i '+v.spares+' części • Masz '+s.money+' kr i '+s.stock[2]+' części. Dokupione punkty pozostają w stoczni.</small>':'')+'<div class="err">'+(v.errors.join(' ')||message)+'</div>'+row(btn('undo','Cofnij','',!stack.length)+btn('redo','Ponów','',!future.length)+btn('reset','Od początku')+btn('apply',s?'Zatwierdź montaż':'Zatwierdź projekt →','primary',v.errors.length>0||ui.before))+'</div></div>'
- modal.classList.add('wide');popup('Stocznia orbitalna',body);modal.scrollTop=top?0:pos;renderHull(modal.querySelector("#hullview"),ui.before?start:b,v,s,ui.pulse)
+ let body='<div class="blueprint"><div class="dockhead">'+model(shown.ship)+'<div><small>'+D.ships[shown.ship].toUpperCase()+' / '+(s?'MODERNIZACJA':'KONSTRUKTOR')+'</small><h3>'+title+'</h3>'+(!s?row(btn('prev','‹ Poprzedni')+btn('next','Następny ›')):'')+'</div><div class="readouts">'+each([['Kadłub',(shown.ship==1?180:120)+v.hull+10*(s?.level[0]||0)],['Osłona',shown.power[2]?(shown.ship==10?80:40)+v.shield:0],['Siła dział',Math.round(100*v.damage)+'%'],['Chłodzenie',5+v.cool+(s?.level[4]||0)+'°/s'],['Unik sprzętu',(v.dodge*100).toFixed(1)+'%'],['Regeneracja',(shown.power[2]?1.55+v.regen+(s?.level[1]||0)*.45:0).toFixed(1)+'/s']],([a,x])=>'<div><small>'+a+'</small><b>'+x+'</b></div>')+'</div></div><div class="docktabs">'+each([7,6,0,1,2,3,4,5],i=>btn('tab:'+i,tabs[i],active(i==tab)))+'</div>'+section+'<div class="dockbottom">'+row('<b>Punkty '+v.price+'/'+v.budget+'</b>　<span>Masa '+v.weight+'/'+v.limit+' t</span>　<span>Wolna moc '+v.free+'</span>')+(s?'<small>Koszt '+v.cost+' kr i '+v.spares+' części • Masz '+s.money+' kr i '+s.stock[2]+' części. Dokupione punkty pozostają w stoczni.</small>':'')+'<div class="err">'+(v.errors.join(' ')||message)+'</div>'+row(btn('undo','Cofnij','',!stack.length)+btn('redo','Ponów','',!future.length)+btn('reset','Od początku')+btn('apply',s?'Zatwierdź montaż':'Zatwierdź projekt →','primary',v.errors.length>0||ui.before))+'</div></div>'
+ modal.classList.add('wide');popup('Stocznia orbitalna',body);modal.scrollTop=top?0:pos;renderHull(modal.querySelector("#hullview"),ui.before?start:b,v,s,ui.pulse,tab===7?(u.all?-1:u.z):null)
+ for(let el of modal.querySelectorAll('[data-icon]')){let c=el.getContext('2d');c.scale(1.25,1.25);tile(c,+el.dataset.icon,39,35,Y.paints[b.paint],0)}
  }
  modal.addEventListener('input',e=>{if(e.target.id=='shipname'){b.name=e.target.value.replace(/[^\p{L}\d .-]/gu,'');e.target.value=b.name}})
  let source=null
@@ -71,6 +76,10 @@ export function yard({modal,popup,done,getRun,hide,guns}){
  if(k==='pulse'){ui.pulse=true;draw();return}
  if(k==='before'){ui.before=!ui.before;ui.swap=false;draw();return}
  ui.before=false
+ if(k==='floor'){u.z=i;u.all=false;draw();return}
+ if(k==='allFloors'){u.all=!u.all;draw();return}
+ if(k==='sym'){u.sym=!u.sym;draw();return}
+ if(k==='brush'){u.brush=i;u.all=false;draw();return}
  if(k==='mirror'){ui.mirror=!ui.mirror;draw();return}
  if(k==='carry'){ui.swap=!ui.swap;draw();return}
  if(k==='checkclear'){ui.clear=true;draw();return}
@@ -89,13 +98,18 @@ export function yard({modal,popup,done,getRun,hide,guns}){
  else if(k=='mount')mount=i
  else if(k=='save'){slots[i]=structuredClone(b);try{localStorage.setItem('vc.plans',JSON.stringify(slots));message='Zapisano plan '+(i+1)}catch{message='Brak miejsca na zapis'}}
  else change(()=>{
+ if(k==='shape'){b.frame=pattern(i);u=forgeUI();u.all=i>0;b.wing=0}
+ if(k==='original'){delete b.frame;delete b.wing;u=forgeUI()}
+ if(k==='tile')edit(b.frame,i,u.brush,u.sym)
+ if(k==='cloneFloor'&&u.z)for(let j=u.z*77;j<(u.z+1)*77;j++)if(!b.frame[j]&&b.frame[j-77]!==9)b.frame[j]=b.frame[j-77]
+ if(k==='wing')b.wing=i
  if(k=='up'||k=='down')b.levels[id]+=k=='up'?1:-1
  if(k=='plate')b.plates=b.plates.includes(id)?b.plates.filter(n=>n!=id):[...b.plates,id]
  if(k=='fit')b.parts[part]=i
  if(k=='gun')b.aux[mount]=i
  if(k=='power')b.power[i]=!b.power[i]
  if(k=='paint')b.paint=i
- if(k=='preset'){let old=b;b=Y.presets(b.ship,i);b.rack=old.rack;b.name=old.name;b.paint=old.paint}
+ if(k=='preset'){let old=b;b=Y.presets(b.ship,i);b.rack=old.rack;b.frame=old.frame;b.wing=old.wing;b.name=old.name;b.paint=old.paint}
  if(k=='profile')b.power=b.power.map((_,n)=>[[0,1,2,3,4,5,6,7,10,12,14],[0,1,2,3,4,6,7,8,11,12,13],[0,1,2,4,5,6,9,13,14,15]][i].includes(n))
  if(k=='reset')b=structuredClone(start)
  if(k=='load'){b=structuredClone(slots[i]);b.rack??=empty()}

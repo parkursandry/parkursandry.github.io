@@ -18,3 +18,7 @@ Grafiki flot i pokładów oraz dwa instrumentalne utwory i efekt skoku powstały
 ## 7.0 • montaż zewnętrzny
 
 Każdy z 12 kadłubów ma 10 gniazd. Można je obsługiwać dotykiem lub przeciąganiem. Górna i dolna burta obsługują montaż parami. Wspólne obliczenia wykorzystują konstruktor, poligon i walka. Próba trafienia zakłada jednorazowe 100 obrażeń przy pełnym naładowaniu, bez uników, modyfikatorów poziomu i regeneracji. Projekty z 6.0 otrzymują puste gniazda. Grafiki części powstały na potrzeby gry.
+
+## 8.0
+
+Konstruktor kadłuba ma trzy warstwy po 11 × 7 sekcji. Układ wnętrza pozostaje osobnym widokiem taktycznym. Punktem startowym jest mostek. Połączenia pionowe wymagają wspólnego pola, a silniki wolnej przestrzeni w lewo. Puste pola można uzupełnić z niższego pokładu. Szturm uszkadza działa, Nalot daje większe obrażenia, Obrona uzupełnia osłony. Własne kadłuby można zapisać w Projektach i porównać na Poligonie. Starsze zapisy bez pola frame zachowują fabryczną sylwetkę.

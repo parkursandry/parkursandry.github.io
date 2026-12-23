@@ -1,3 +1,4 @@
+import {drawFrame} from './forge.ts'
 import {paints} from './shipyard.ts'
 const sprites=typeof Image==="undefined"?{}:new Image(),ships=typeof Image==="undefined"?{}:new Image()
 sprites.src='./kit.webp';ships.src='./fleet.webp'
@@ -51,7 +52,7 @@ export function outer(c,b,t,shield,live=false,lance=false){
  }
  c.restore()
 }
-export function renderHull(el,b,v,run,impact=0){
+export function renderHull(el,b,v,run,impact=0,layer=null){
  if(!el)return
  let c=el.getContext('2d'),start=performance.now(),last=0
  function frame(now){
@@ -63,10 +64,14 @@ export function renderHull(el,b,v,run,impact=0){
  c.strokeStyle='#8aeaff10';c.lineWidth=1;c.beginPath()
  for(let x=0;x<=840;x+=30){c.moveTo(x,0);c.lineTo(x,480)}
  for(let y=0;y<=480;y+=30){c.moveTo(0,y);c.lineTo(840,y)}c.stroke()
+ if(b.frame)drawFrame(c,b.frame,col,t,layer??-1,b.power[1])
+ if(!b.frame){
  c.save();c.globalCompositeOperation='screen'
  for(let i of [-1,1])if(b.power[1]){shine(c,117,240+25*i,58+Math.sin(t*8)*4,col);if(b.parts[1])shine(c,83,240+25*i,46,col)}
  if(ships.naturalWidth){let u=ships.width/3,h=ships.height/4;c.drawImage(ships,b.ship%3*u,Math.floor(b.ship/3)*h,u,h,74,70,692,340)}
  c.restore()
+ }
+ if(layer===null||!b.frame){
  for(let [j,n] of b.parts.entries())if(n){
  let [x,y]=[[525,240],[173,240],[301,240],[420,240],[367,204],[366,274],[246,240]][j]
  item(c,[[2,2,3,2],[4,4,4,4],[5,5,5,5],[0,0,1,0],[10,10,10,13],[6,6,6,6],[11,11,13,11]][j][n],x,y,52+n*7)
@@ -80,6 +85,7 @@ export function renderHull(el,b,v,run,impact=0){
  let k=Math.floor(age/.65),u=age/.65-k,x=shield?811:706
  c.lineWidth=5;c.strokeStyle='#ffc879';c.beginPath();c.moveTo(880-(880-x)*Math.min(u*3,1),240);c.lineTo(930-(880-x)*Math.min(u*3,1),240);c.stroke()
  if(u>.3){shine(c,x,240,90*(1-u),shield?'#8cffff':'#ffa85c');ring(c,x,240,8+u*24,15+u*60,shield?'#63e8ff':'#ffb064',3)}
+ }
  }
  if(age<.58){c.fillStyle='#90fff735';c.fillRect(0,480*age/.58,840,2)}
  }

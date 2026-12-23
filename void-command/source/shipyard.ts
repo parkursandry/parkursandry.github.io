@@ -1,3 +1,4 @@
+import {validFrame,frameStats,sortie} from './frame.ts'
 import {empty,validRack,rackStats,tickHardware} from './hardware.ts'
 import {gun,rooms} from './data.ts'
 export const grades=['Standard','Mk II','Mk III','Mk IV']
@@ -21,7 +22,7 @@ export function base(ship=0,layout=null){
 }
 export function validBuild(b){
  let ints=(a,n,max,min=0)=>Array.isArray(a)&&a.length===n&&a.every(i=>Number.isInteger(i)&&i>=min&&i<=max)
- return !!b&&validRack(b.rack)&&ints([b.ship],1,11)&&ints(b.layout,17,16)&&new Set(b.layout).size==17&&ints(b.levels,17,3)&&ints(b.parts,7,3)&&ints(b.aux,2,9,-1)&&ints([b.paint],1,5)&&Array.isArray(b.plates)&&b.plates.length<=5&&ints(b.plates,b.plates.length,16)&&new Set(b.plates).size==b.plates.length&&Array.isArray(b.power)&&b.power.length===17&&b.power[0]&&b.power.every(v=>typeof v=='boolean')&&typeof b.name=='string'&&/^[\p{L}\d .-]{0,20}$/u.test(b.name)
+ return !!b&&validFrame(b.frame)&&(b.wing===undefined||[0,1,2].includes(b.wing))&&validRack(b.rack)&&ints([b.ship],1,11)&&ints(b.layout,17,16)&&new Set(b.layout).size==17&&ints(b.levels,17,3)&&ints(b.parts,7,3)&&ints(b.aux,2,9,-1)&&ints([b.paint],1,5)&&Array.isArray(b.plates)&&b.plates.length<=5&&ints(b.plates,b.plates.length,16)&&new Set(b.plates).size==b.plates.length&&Array.isArray(b.power)&&b.power.length===17&&b.power[0]&&b.power.every(v=>typeof v=='boolean')&&typeof b.name=='string'&&/^[\p{L}\d .-]{0,20}$/u.test(b.name)
 }
 export function calc(b){
  let l=b.levels,p=b.parts,aux=b.aux.filter(i=>i>=0),pair=bonds.map(([x,y])=>{let i=b.layout.indexOf(x),j=b.layout.indexOf(y);return Math.abs(i%6-j%6)+Math.abs(Math.floor(i/6)-Math.floor(j/6))===1})
@@ -30,14 +31,19 @@ export function calc(b){
  let weight=sum(p,(x,i)=>weights[i][x])+sum(l,x=>x)+sum(aux,x=>4+Math.floor(x/3))+b.plates.length*3
  let limit=[58,82,50,48,90,64,69,62,78,56,74,63][b.ship]+(p[1]==3?8:0)+(p[5]==3?12:0)
  let surplus=2*l[0]+[0,3,6,2][p[5]]-sum(p,(x,i)=>power[i][x])-aux.length*2
- let ext=rackStats(b.rack);price+=ext.cost;weight+=ext.mass;surplus-=ext.draw;return {ext,price,weight,limit,surplus,pair,hull:ext.hull+[0,24,55,18][p[0]],shield:ext.shield+10*l[2]+(p[3]==1?25:0),dodge:ext.dodge/100+.03*l[1]+[0,.08,0,.12][p[1]]+(pair[1]?.05:0)+(p[0]==3?.04:0)-weight/limit*.055,damage:1+ext.damage/100+l[3]*.09+(pair[0]?.12:0),cool:ext.cool+[0,3,6,4][p[2]],repair:p[4],regen:ext.regen+(p[3]==2?1.8:0)+(pair[3]?1:0),accuracy:ext.accuracy/100+l[7]*.03+(pair[4]?.06:0),study:l[10]+Number(pair[6]),escort:1+.15*l[13]+(pair[5]?.25:0)}
+ let frame=frameStats(b.frame),ext=rackStats(b.rack)
+ price+=frame.cost;weight+=frame.mass;limit+=frame.lift;surplus-=frame.power
+ ext.hull+=frame.hp;ext.shield+=frame.shield;ext.damage+=frame.damage;ext.dodge+=frame.evade
+ price+=ext.cost;weight+=ext.mass;surplus-=ext.draw;return {frame,ext,price,weight,limit,surplus,pair,hull:ext.hull+[0,24,55,18][p[0]],shield:ext.shield+10*l[2]+(p[3]==1?25:0),dodge:ext.dodge/100+.03*l[1]+[0,.08,0,.12][p[1]]+(pair[1]?.05:0)+(p[0]==3?.04:0)-weight/limit*.055,damage:1+ext.damage/100+l[3]*.09+(pair[0]?.12:0),cool:ext.cool+[0,3,6,4][p[2]],repair:p[4],regen:ext.regen+(p[3]==2?1.8:0)+(pair[3]?1:0),accuracy:ext.accuracy/100+l[7]*.03+(pair[4]?.06:0),study:l[10]+Number(pair[6]),escort:1+.15*l[13]+(pair[5]?.25:0)}
 }
 export function preview(b,s=null){
  let v=calc(b),total=12+(b.ship==0?2:0)+(s?.level[2]||0)+v.surplus-Math.ceil((100-(s?.systems[0].hp??100))/20)
  let free=total-b.power.filter(Boolean).length+1
  let budget=s?.yardBudget??24
  let due=Math.max(0,v.price-budget),cost=due*12,spares=Math.ceil(due/4)
- let errors=[]
+ let errors=v.frame.errors.slice()
+ if(v.frame.fighters&&!b.power[13])errors.push('Włącz hangar w Zasilaniu.')
+ if(v.frame.fighters&&b.wing===2&&!b.power[2])errors.push('Obrona wymaga osłon.')
  if(v.weight>v.limit)errors.push('Przekroczony udźwig o '+(v.weight-v.limit)+' t')
  if(free<0)errors.push('Brakuje '+(-free)+' mocy. Rozbuduj reaktor lub wyłącz część systemów.')
  if(!b.power[2]&&(v.ext.shield||v.ext.regen))errors.push('Włącz generator osłon w Zasilaniu.')
@@ -56,6 +62,7 @@ export function install(s,b,initial=false){
  let oldMax=120+(s.ship===1?60:0)+10*s.level[0]+old.hull
  s.hull=Math.max(1,Math.round(s.hull/oldMax*(oldMax+v.hull-old.hull)*100)/100)
  s.shield=Math.min(40+(s.ship===10?40:0)+v.shield,Math.max(0,s.shield+v.shield-old.shield))
+ if(!b.frame)s.outside=false;else if(initial||!s.build?.frame)s.outside=true
  s.build=structuredClone(b);s.layout=b.layout.slice();s.fit=calc(b);s.systems.forEach((a,i)=>a.on=b.power[i]);if(!b.power[2])s.shield=0
  s.turrets=b.aux.map((w,i)=>({w,cd:initial?1+i:Math.max(s.turrets?.[i]?.cd||0,1),target:i+1,enabled:true}));return true
 }
@@ -72,7 +79,7 @@ export function presets(ship,i){
  return b
 }
 export function tickFit(s,dt){
- tickHardware(s,dt);let v=s.fit,l=s.build.levels
+ sortie(s,dt);tickHardware(s,dt);let v=s.fit,l=s.build.levels
  if(v.repair==1){let a=s.systems.find(a=>a.hp<100&&!a.fire);if(a)a.hp=Math.min(100,a.hp+dt*2)}
  if(v.repair==2)for(let a of s.systems)a.fire=Math.max(0,a.fire-dt*.24)
  if(v.repair==3)for(let c of s.team)if(c.hp>0)c.hp=Math.min(100,c.hp+dt*1.6)
