@@ -1,3 +1,4 @@
+import {version} from './package.json'
 import {assignments,ready,claim,awards,phenomena,zone} from './campaign.ts'
 import * as Y from './shipyard.ts'
 import {yard,model,turrets} from './dock.ts'
@@ -26,7 +27,7 @@ function hide(){m.classList.remove('wide');m.close();page='';if(s)refresh()}
 function home(){
  ship=plan.ship;layout=plan.layout.slice();
  if(game){game.destroy(true);game=null}s=null;hide()
- root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Stocznia orbitalna','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 8.0</small></footer></div>'
+ root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div><div class="release">Wersja <b>'+version+'</b></div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Stocznia orbitalna','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487</small></footer></div>'
 }
 function setup(){
  page='new'
