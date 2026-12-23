@@ -20,7 +20,7 @@ function popup(title,body,close=true){m.innerHTML='<header><h2>'+title+'</h2>'+(
 function hide(){m.close();page='';if(s)refresh()}
 function home(){
  if(game){game.destroy(true);game=null}s=null;hide()
- root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Hangar','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 1.0.1</small></footer></div>'
+ root.innerHTML='<div class="home"><header><div class="brand"><img src="./icon.svg"> KORPUS EKSPEDYCYJNY</div>'+B('⚙  Ustawienia','settings')+'</header><section><div><h1><span>VOID</span>COMMAND</h1><div class="tag">Ostatnia ekspedycja</div></div><div class="menu">'+B('Nowa ekspedycja','new','primary')+B('Kontynuuj','load:0','',!history[0])+B('Hangar','hangar')+B('Akademia kapitana','academy')+'</div></section><footer>'+row(B('Zapisy','saves')+B('Encyklopedia','info')+B('Osiągnięcia','awards'))+'<small>ORBITA ZIEMI　 /　 2487　 •　 1.0.2</small></footer></div>'
 }
 function setup(){
  page='new'
@@ -213,8 +213,8 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('keydown',e=>{if(e.code=='Space'&&s&&!m.open){e.preventDefault();speed=speed?0:1;refresh()}})
 document.addEventListener('visibilitychange',()=>{clock=performance.now();if(document.hidden&&s){speed=0;save();refresh()}})
 async function init(){
- try{db=await new Promise((ok,no)=>{let r=indexedDB.open('void-command-1',1);r.onupgradeneeded=()=>r.result.createObjectStore('runs');r.onsuccess=()=>ok(r.result);r.onerror=no})}catch{}
- history[0]=await store(0);unlocks=JSON.parse(localStorage.getItem('vc.awards')||'[]');home()
+ try{db=await new Promise((ok,no)=>{let r=indexedDB.open('void-command-1',1);r.onblocked=no;setTimeout(no,3000);r.onupgradeneeded=()=>r.result.createObjectStore('runs');r.onsuccess=()=>ok(r.result);r.onerror=no})}catch{}
+ home();try{history[0]=await store(0);unlocks=JSON.parse(localStorage.getItem('vc.awards')||'[]');if(!s&&!m.open)home()}catch{toast('Brak dostępu do zapisów')}
  if(import.meta.env.PROD&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Tryb offline niedostępny'))
 }
 init()
