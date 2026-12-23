@@ -1,0 +1,4 @@
+const key='void-command-1798033151306',files=["./","THIRD_PARTY_NOTICES.md","icon.png","icon.svg","index.html","manifest.webmanifest","orbita.webp","assets/index-DDDqAykz.css","assets/index-Dy_yJe4U.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('void-command-')&&k!=key).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
+self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(key).then(c=>c.match(e.request).then(r=>r||fetch(e.request))))})

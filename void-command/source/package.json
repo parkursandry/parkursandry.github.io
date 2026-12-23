@@ -1,0 +1,20 @@
+{
+  "name": "void-command",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.mjs",
+    "dev": "vite",
+    "build": "vite build --base=./ && node cache.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "phaser": "^3.90.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

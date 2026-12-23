@@ -1,0 +1,17 @@
+export const ships=['Aurora','Titan','Spectre','Valkyrie','Atlas','Orion','Nemesis','Phoenix','Leviathan','Eclipse','Sentinel','Genesis']
+export const spec=['+2 energii','+60 kadłuba','Dłuższe maskowanie','Szybszy ostrzał','+180 kredytów','+8 paliwa','+20 rakiet','Regeneracja kadłuba','Darmowa eskorta','Mocniejsze lasery','+40 osłony','+8 badań']
+export const modes=['Kampania','Swobodna eksploracja','Przetrwanie','Bitwa taktyczna','Wyzwanie dnia','Handel','Dowódca floty','Akademia kapitana']
+export const levels=['Rekrut','Porucznik','Kapitan','Komandor','Admirał']
+export const rooms=['Reaktor','Silniki','Osłony','Działa','Tlen','Ambulatorium','Mostek','Radar','Drony','Śluza','Laboratorium','Wyrzutnia','Magazyn','Hangar','Kwatery','Teleporter','Maskowanie']
+export const short=['Rdzeń','Napęd','Tarcza','Laser','Tlen','Medyk','Mostek','Skan','Drony','Śluza','Lab','Rakiety','Ładunek','Hangar','Kabiny','Skok','Kamuflaż']
+export const weapons=['Pulsar','Plazma','Jon','Rakiety','Torpedy','Kinetyk','EMP','Drony','Miny','Osobliwość']
+// damage, reload seconds, heat, ammo, bypass, accuracy
+export const gun=[[11,2.6,13,0,0,.92],[21,4,26,0,.25,.83],[16,3,12,0,0,.95],[25,4,20,1,.75,.9],[42,6,36,2,1,.78],[8,1.5,8,0,.1,.79],[14,3,15,0,0,1],[6,1.3,6,0,.2,.9],[29,5,10,1,.5,.75],[52,7,60,0,.4,.87]]
+export const groups=['Liga Sol','Rój','Kartel Vesta','Strażnicy','Pielgrzymi','Syndykat','Wolne Porty','Archiwiści']
+export const lore=['Chronią pierwsze kolonie i szlaki dostaw.','Kolektyw maszyn szukający energii.','Przemytnicy z pasów asteroid.','Obrońcy dawnych bram.','Wędrujące arki rozbitej Ziemi.','Najemnicy walczący o złoża.','Sieć niezależnych stoczni.','Badacze anomalii czasu.']
+export const tactics=['Agresor','Obrońca','Taktyk','Pirat','Ostrożny','Desperat','Eskadra']
+export const places=['Stacja','Wrak','Kolonia','Patrol','Asteroidy','Mgławica','Anomalia','Laboratorium','Baza piratów','Czarna dziura','Ruiny','Planeta']
+export const goods=['Paliwo','Amunicja','Części','Ruda','Żywność','Badania','Relikty']
+export const tech=['Pancerz','Odbudowa osłon','Reaktor','Siła ognia','Chłodzenie','Naprawy','Uniki','Medyk','Drony','Odzysk']
+export const roles=['Kapitan','Pilot','Inżynier','Lekarz','Mechanik','Żołnierz','Naukowiec','Artylerzysta','Operator dronów']
+export const sectors='Helios Mira Talos Vega Elara Nadir Tycho Vesta Argos Kepler Umbra Kronos Lyra Atlas Nereida Perseusz Ikar Erebus Styks Źródło'.split(' ')
