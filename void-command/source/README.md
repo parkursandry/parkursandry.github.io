@@ -14,3 +14,7 @@ Konstruktor jest dostępny z menu oraz pomiędzy starciami. Przydział mocy, mas
 
 Polecenia testowe — npm test oraz node campaign-test.mjs. Test kampanii stosuje jedną strategię automatyczną i stałe ziarna. Wynik nie jest prognozą dla graczy.
 Grafiki flot i pokładów oraz dwa instrumentalne utwory i efekt skoku powstały na potrzeby gry przy użyciu narzędzi generatywnych. Pozostałe efekty są renderowane w przeglądarce.
+
+## 7.0 • montaż zewnętrzny
+
+Każdy z 12 kadłubów ma 10 gniazd. Można je obsługiwać dotykiem lub przeciąganiem. Górna i dolna burta obsługują montaż parami. Wspólne obliczenia wykorzystują konstruktor, poligon i walka. Próba trafienia zakłada jednorazowe 100 obrażeń przy pełnym naładowaniu, bez uników, modyfikatorów poziomu i regeneracji. Projekty z 6.0 otrzymują puste gniazda. Grafiki części powstały na potrzeby gry.

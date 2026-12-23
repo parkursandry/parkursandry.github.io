@@ -47,3 +47,24 @@ console.log('48 builds, migration, atomic refit, turrets, 20 decisions and trade
 import {trial} from './trials.ts'
 let ref=presets(0,1),before=JSON.stringify(ref);assert.deepEqual(trial(ref,null),trial(ref,null));assert.equal(JSON.stringify(ref),before)
 console.log('Ship simulator deterministic, no modifications')
+import {patchMount,toolsState} from './mounting.ts'
+import {hardware,validRack,rackStats} from './hardware.ts'
+import {cap,hit} from './sim.ts'
+let hullTests=0
+for(let ship=0;ship<12;ship++)for(let id=0;id<hardware.length;id++)for(let rank=1;rank<=3;rank++){
+ let b=base(ship);b.rack[0]={id,rank};b.levels[0]=2
+ let run=start(ship);assert(install(run,b,true));assert(Number.isFinite(run.fit.ext.draw));assert(energy(run)>=0)
+ let copy=JSON.parse(JSON.stringify(run));retrofit(copy);assert.deepEqual(run,copy)
+ hullTests++
+}
+function energy(s){return preview(s.build,s).free}
+let aurora=start(),build=base(),ui=toolsState();ui.mirror=true
+patchMount(build,ui,'equip',0);assert(install(aurora,build,true));assert.equal(cap(aurora),76)
+patchMount(build,ui,'rank',3);assert.equal(preview(build).free,-1);assert(!install(aurora,build));assert.equal(aurora.shield,76)
+ui.slot=2;patchMount(build,ui,'equip',6);assert(install(aurora,build));assert.equal(cap(aurora),112);assert.equal(aurora.fit.ext.pairs,2)
+patchMount(build,ui,'relocate',4);assert.equal(build.rack[4].id,6);assert.equal(build.rack[2],null)
+patchMount(build,ui,'removeAll');assert.equal(rackStats(build.rack).cost,0)
+assert(!validRack([{id:88,rank:9}]))
+delete aurora.build.rack;retrofit(aurora);assert.equal(aurora.build.rack.length,10)
+let plated=start();build.rack[1]={id:3,rank:3};assert(install(plated,build));hit(plated,0,10);assert.equal(plated.hull,111)
+console.log(hullTests,'mount and save combinations, paired shields, rejection, movement and armor OK')

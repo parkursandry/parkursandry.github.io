@@ -1,3 +1,4 @@
+import {outer} from './hull.ts'
 import {paints} from './shipyard.ts'
 const tiles=new Image(),fleet=new Image()
 tiles.src='./rooms.webp';fleet.src='./fleet.webp'
@@ -69,8 +70,9 @@ function paint(c,s,t){
  let y=i?460:144;circle(598,y,16,'#102132');circle(598,y,12,accent);beam(598,y,632,y+(i?-15:15),'#9bb2bf',9)
  if(s.time-a.at<.3){beam(630,y+(i?-15:15),903,280,'#ffc471',3);glow(632,y,36,'#ffb566')}
  }
+ c.save();c.translate(11,64);outer(c,s.build,t,s.shield/cap(s),true,s.time-s.lanceAt<.32);c.restore()
  if(s.shield>0){c.strokeStyle='rgba(87,224,255,'+(.12+.37*s.shield/cap(s))+')';c.lineWidth=3;c.beginPath();c.ellipse(431,304,421,235,0,0,7);c.stroke()}
- c.restore();txt(426,108,ships[s.ship].toUpperCase()+'   /   '+String(s.sector+1).padStart(2,'0'),accent,19)
+ c.restore();txt(426,78,(s.build.name||ships[s.ship]).toUpperCase()+'   /   '+String(s.sector+1).padStart(2,'0'),accent,19)
  let e=s.enemy
  if(e){
  if(e.board>0){let f=1-(e.board%1);beam(489,310,901,279,'#bf9aff66',6);glow(489+412*f,310-31*f,15,'#ebd4ff');txt(904,365,'ABORDAŻ '+Math.ceil(e.board),'#d0a6ff',15)}

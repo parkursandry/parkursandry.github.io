@@ -31,7 +31,7 @@ export function battle(s,boss=false){
  s.range=pick(s,4)+1;s.cd=1;log(s,'Kontakt • '+s.enemy.name+' / '+tactics[s.enemy.ai])
 }
 export function hit(s,i,damage){
- let a=s.systems[i];s.hull=clamp(s.hull-damage*(s.d==0?.74:1)*(s.build.parts[0]==2?.9:1),maxHull(s));a.hp=clamp(a.hp-damage*2.7*(s.build.plates.includes(i)?.45:1)*(s.build.parts[3]==3?.65:1))
+ let a=s.systems[i];s.hull=clamp(s.hull-damage*(1-s.fit.ext.resist/100)*(s.d==0?.74:1)*(s.build.parts[0]==2?.9:1),maxHull(s));a.hp=clamp(a.hp-damage*2.7*(s.build.plates.includes(i)?.45:1)*(s.build.parts[3]==3?.65:1))
  if(rand(s)<.24)a.fire=1
  while(energy(s)<0){let j=s.systems.map(x=>x.on).lastIndexOf(true);if(j<1)break;s.systems[j].on=false;log(s,'Spadek mocy • wyłączono '+rooms[j])}
 }
@@ -53,7 +53,7 @@ export function win(s,capture=false){
  let e=s.enemy
  if(!e)return
  if(capture&&s.fleet.length<5)s.fleet.push(escort(s.frags+2))
- s.explosion=s.time;s.frags++;s.enemy=null;s.money+=48+5*s.level[9];s.stock[5]+=2;s.stock[0]+=2;s.stock[1]+=s.build.levels[12];s.stock[2]+=s.build.parts[6]==3?4:2;if(!e.boss)s.rep[s.owners[idx(s)]]-=1;if(s.rep[s.owners[idx(s)]]<0)s.pacts[s.owners[idx(s)]]=0;if(s.rep[s.owners[idx(s)]]<=-3)s.bounty=(s.bounty||0)+15
+ s.explosion=s.time;s.frags++;s.enemy=null;s.money+=48+s.fit.ext.loot+5*s.level[9];s.stock[5]+=2;s.stock[0]+=2;s.stock[1]+=s.build.levels[12]+s.fit.ext.ammo;s.stock[2]+=s.build.parts[6]==3?4:2;if(!e.boss)s.rep[s.owners[idx(s)]]-=1;if(s.rep[s.owners[idx(s)]]<0)s.pacts[s.owners[idx(s)]]=0;if(s.rep[s.owners[idx(s)]]<=-3)s.bounty=(s.bounty||0)+15
  s.team.forEach(c=>{if(c.hp>0)c.xp=clamp(c.xp+9);c.to=c.home;c.morale=clamp(c.morale+5)})
  s.systems.forEach(a=>a.inv=0);log(s,'Sektor zabezpieczony • odzyskano zapasy')
  if(s.mode==3)finish(s,'Zwycięstwo w bitwie')
