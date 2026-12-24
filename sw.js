@@ -1,5 +1,9 @@
 const CACHE='parkur-6.2.0-r1'; const FILES=["./imu.mjs","./stud.mjs","./stride.mjs", "./materials.mjs", "./rider.mjs", "./textures/aerial_grass_rock-Diffuse.webp", "./textures/forrest_ground_01-Diffuse.webp", "./textures/park_dirt-Diffuse.webp", "./textures/sand_01-Diffuse.webp", "./textures/sand_01-Rough.webp", "./textures/sand_01-nor_gl.webp","./landscape.mjs","./vendor/simplex-noise.mjs","./anatomy.mjs","./warmblood.mjs","./finish.mjs","./lobby.mjs","./lobby.css","./", "./index.html", "./game.css", "./stable-yard.webp", "./tack-room.webp", "./game.mjs","./riding.mjs","./venues.mjs","./academy.mjs","./series.mjs","./vendor/three.core.min.js","./vendor/three.module.min.js", "./rank.mjs", "./woodland.mjs", "./cross-country.mjs", "./share.mjs", "./progression.mjs", "./stable-sync.mjs", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{if(e.data==='activate')self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();})()));
-self.addEventListener('fetch',e=>{if(new URL(e.request.url).pathname.startsWith(new URL('film/',self.registration.scope).pathname))return; if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return; e.respondWith((async()=>{const c=await caches.open(CACHE); return await c.match(e.request,{ignoreSearch:true})|| (e.request.mode==='navigate'?await c.match('./index.html'):fetch(e.request));})());});
+self.addEventListener('fetch',e=>{
+const route = new URL(e.request.url).pathname;
+const fitness = new URL('do-formy', self.registration.scope).pathname;
+if (route === fitness || route.startsWith(fitness + '/')) return;
+if(new URL(e.request.url).pathname.startsWith(new URL('film/',self.registration.scope).pathname))return; if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return; e.respondWith((async()=>{const c=await caches.open(CACHE); return await c.match(e.request,{ignoreSearch:true})|| (e.request.mode==='navigate'?await c.match('./index.html'):fetch(e.request));})());});
