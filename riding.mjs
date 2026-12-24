@@ -43,6 +43,9 @@ export function sky(w,r,dt){
     const [bg,hue,hemi,intensity]=light[time]||light.day;
     const sun=scene.children.find(n=>n.isDirectionalLight);
     sun.color.set(hue);sun.intensity=intensity*(weather==='rain'?.56:1);
+    const fill=scene.children.find(n=>n.isHemisphereLight);
+    fill.color.set(time==='sunset'?0xffdfc4:weather==='rain'?0xe1e6fd:0xfff5e5);
+    fill.groundColor.set(time==='night'?0x394252:0x9a8b70);
     sun.position.set(time==='dawn'?48:-34,time==='sunset'?17:54,23);
     w.sun=sun;w.sunOffset=sun.position.clone();
     if(!sun.target.parent)scene.add(sun.target);
@@ -52,7 +55,7 @@ export function sky(w,r,dt){
     scene.background.set(bg);
     if(['fog','rain','snow'].includes(weather))scene.background.lerp(new T.Color(0x9caab1),.54);
     scene.fog.color.copy(scene.background);
-    scene.fog.near=weather==='fog'?10:58;scene.fog.far=weather==='fog'?78:202;
+    scene.fog.near=weather==='fog'?10:weather==='rain'?25:40;scene.fog.far=weather==='fog'?78:weather==='rain'?137:186;
     w.renderer.shadowMap.enabled=['high','ultra'].includes(w.q)||w.q==='auto'&&w.renderer.getPixelRatio()>=1;
     if(w.renderer.shadowMap.enabled)sun.shadow.camera.updateProjectionMatrix();
   }

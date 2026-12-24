@@ -24,7 +24,21 @@ function face(){
     }
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+    g.morphTargetsRelative=true;
+    g.morphAttributes.position=[0,1].map(mode=>{
+        const values=new Float32Array(pos.length);
+        for(let i=0;i<pos.length;i+=3){
+            const x=Math.abs(pos[i]),y=pos[i+1];
+            if(pos[i+2]>-.06)continue;
+            const corners=bell((x-.025)/.016)*bell((y+.052)/.012);
+            const brow=bell((x-.039)/.023)*bell((y-.033)/.016);
+            values[i+1]=mode?-.005*brow:.006*corners+.002*brow;
+            values[i+2]=mode?-.001*brow:-.003*corners;
+        }
+        return new T.BufferAttribute(values,3);
+    });
+    return g;
 }
 function complexion(closed){
     const c=document.createElement('canvas');c.width=1024;c.height=640;
@@ -38,6 +52,7 @@ function complexion(closed){
     }
     function dot(x,y,r,c){b.fillStyle=c;b.beginPath();b.arc(x,y,r,0,Math.PI*2);b.fill()}
     wash(0,26,170,'#ffd7af');
+    wash(0,90,35,'#994d402e');wash(0,23,15,'#fff6dcb0');
     for(const s of [-1,1]){
         b.save();b.scale(s,1);
         wash(90,37,62,'#cd685e60');wash(61,-16,48,'#8e483689');
@@ -48,6 +63,8 @@ function complexion(closed){
             dot(57,-14,12,'#332621');dot(57,-13,10,'#78513a');dot(57,-14,6,'#211d1e');dot(54,-18,2.8,'#fff');b.restore();
             arc('M 32 -9 Q 56 ' + (-35+39*closed) + ' 87 -14 L 92 -17','#432b26',3);
         }else arc('M 32 -9 Q 63 4 87 -14','#432b26',3);
+        arc('M 34 -7 Q 58 10 84 -12','#ae705450',2);
+        for(let i=0;i<15;i++)arc('M '+(32+i*4)+' '+(-46-6*Math.sin(i*.22))+' l 5 -3','#39211673',1.25);
         arc('M 33 -21 Q 57 -43 83 -22','#a060474f',2);
         for(let i=0;i<8;i++)dot(35+i*6,20+Math.sin(i*12.7+s)*8,1.1+i%3*.28,'#9f573856');
         arc('M 9 42 Q 15 38 20 41','#9b5744',2.8);
@@ -64,7 +81,9 @@ export function riderFace(gaze){
     const head=new T.Mesh(shape,lids[0]);
     head.position.set(0,.133,-.025);
     head.castShadow=true;head.receiveShadow=true;gaze.add(head);
-    return elapsed=>{
+    return (elapsed,focus=0,smile=0)=>{
+        head.morphTargetInfluences[0]=smile;
+        head.morphTargetInfluences[1]=focus;
         const t=elapsed%11.8;
         const delta=t<4?t-2.7:t<8?t-6.02:t-10.95;
         const blink=Math.max(0,1-Math.abs(delta)/(delta<0?.082:.15));

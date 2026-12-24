@@ -45,3 +45,11 @@ for(const back of [false,true])for(const lead of [false,true]){
  assert.ok(prev.every(v=>Math.abs(v)<1e-8));
 }
 console.log('960 jump samples OK');
+import {impulse} from '../stride.mjs';
+for(const gait of [1,2,3]){
+ const values=Array.from({length:1001},(_,i)=>impulse(i/1000,gait));
+ assert.ok(Math.max(...values.map(Math.abs))>.99&&Math.min(...values)<-.2&&Math.max(...values)>.2);
+ assert.ok(Math.abs(values[0]-values.at(-1))<1e-8);
+ assert.ok(values.every((v,i)=>!i||Math.abs(v-values[i-1])<.08));
+}
+console.log('Three IMU pulse loops OK');

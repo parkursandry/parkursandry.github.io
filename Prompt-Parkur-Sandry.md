@@ -73,3 +73,46 @@ Wydanie 5.1 zachowuje lokalne mapy 512 × 512 i skalę piasku z wersji 5.0. Zmie
 Uruchomiono `node qa/stride.mjs` i `node qa/rides.mjs`. Sprawdzono 12 960 próbek chodu, 960 próbek skoku, zmianę chodów, zatrzymanie i cofanie dla 10 koni, 120 symulacji i 100 kontroli układów oraz drągów. W Chromium trzy cykle po 10 zmian konia kończyły się odczytem 208 geometrii i 44 tekstur w Three.js. To liczba zasobów w tej scenie. Test sprawdzał też położenie butów i skończoną długość wodzy. Nie wyklucza wszystkich przecięć powierzchni w ruchu.
 
 Porównanie korzysta z kontrolowanych ustawień w działającym silniku gry. Luna, dzień, bez opadów, okser nr 4, faza 0,72, kamera obrotowa 90° i 180° w odległości 5. Las i dolina w fazie 0,27. Portret przy ustawieniu odległości 59, kąty 180° i 90°. Dodatkowy najazd o zachodzie słońca w deszczu przy niskiej jakości. Na ekranie 390 × 844 w Chromium sprawdzono zmianę konia, zapis PNG, przywrócenie kamery, start stadionu Grand Prix i ponowne otwarcie offline z wyjazdem do doliny oraz lasu. Na komputerze sprawdzono m.in. komunikat wybicia i zapętlenie próby z powrotem do pauzy. Testy wykonano w odizolowanych profilach przeglądarki. Pozostają testy na fizycznych telefonach i pomiar rzeczywistego zużycia pamięci.
+
+## 7. Realizacja w 6.0.0
+
+### Dane pomiarowe i animacja
+
+[Jacob Kamminga, Horsing Around — A Dataset Comprising Horse Movement, 2019, wersja 1](https://doi.org/10.4121/uuid:2e08745c-4178-4183-8551-f248c992cb14), 4TU.ResearchData, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Opis zbioru i sposobu rejestracji](https://www.mdpi.com/2306-5729/4/4/131).
+
+Z archiwum pobrano zakres obejmujący plik CSV konia Patron i zweryfikowano sumę kontrolną pliku. Z kolumny A3D, czyli wartości wypadkowej przyspieszenia, odczytano po 1000 próbek przy 100 Hz.
+
+| Chód pod jeźdźcem | Etykieta | Segment | Zastosowanie |
+|---|---|---|---|
+| Stęp | walking-rider | 1474029 | Dwa impulsy w cyklu |
+| Kłus | trotting-rider | 1474017 | Dwa impulsy w cyklu |
+| Galop | galloping-rider | 1474015 | Jeden impuls w cyklu |
+
+Plik źródłowy to `csv/subject_11_Patron_part_1.csv`. Polecenie `python qa/imu.py data.zip > imu.mjs` wymaga NumPy i archiwum 4TU. Skrypt wybiera oznaczone odcinki, wyszukuje częstotliwość dominującą w wybranym paśmie, składa cztery harmoniczne, wyrównuje maksima i normalizuje 48 wartości na wzorzec. Faza względem kontaktu kopyta, liczba powtórzeń i amplitudy są dopasowane ręcznie. Gra skaluje tę składową ruchu tułowia, szyi i jeźdźca z prędkością i wyłącza ją przy skoku oraz cofaniu. Nie pobiera archiwum w czasie jazdy.
+
+Pomiary dotyczą jednego konia i nie zawierają pełnych pozycji stawów. Każdy z dziesięciu koni ma odrębny zestaw proporcji, wspólny szkielet i wspólne wzorce. Podstawą faz nóg pozostaje analiza Muybridge’a opisana wyżej. Skok jest animacją autorską. W grze zachowano oryginalną symulację i zasady oceniania.
+
+### Zastosowanie porównania dziesięciu gier
+
+| Inspiracja z analizy w części 6 | Co jest dostępne w wydaniu |
+|---|---|
+| Horse World Show Jumping | Edytor, podpowiedzi przy najeździe, pętla próby i cel pięciu czystych skoków |
+| Rival Stars Horse Racing | Przejazdy z porównaniem tempa, praca z terenem i dystans w dolinie |
+| Horse Riding Tales | Personalizacja, opieka, indywidualne cele dla pary |
+| My Horse | Portret, zdjęcia konia i źrebaka, odznaka za różne zabiegi |
+| Horse World My Riding Horses | Przejście od zadania do treningu, ćwiczenie zmian chodu |
+| Star Stable Online | Zadania na dwóch trasach dostępne bez sieci |
+| Horse Paradise | Leśna wyprawa, zróżnicowane drzewa, podszyt, misja dystansowa |
+| Horse Legends | Osobne wyniki zadań dla dziesięciu koni i cele startów bez kar |
+| Wildshade | Dobór pary rodziców, maść w podglądzie potomka i etapy dorastania |
+| Horse Riding – Horse Games | Stopniowanie celów od opieki do konkursu 120 cm bez kar |
+
+Powyższe rozwiązania obejmują funkcje zachowane i nowe. Zakres zmian w 6.0.0 opisuje README. Modele, nazwy postaci, kod i materiały innych gier nie zostały przeniesione. Nie przeprowadzano testów porównawczych na fizycznych urządzeniach ani pełnych sesji we wszystkich tytułach.
+
+### Weryfikacja
+
+- `node qa/stride.mjs` sprawdza 12 960 próbek chodu, 960 próbek skoku, fazy zawieszenia po obu stronach i trzy zapętlone sygnały IMU. Normalizacja odnosi się do największej wartości bezwzględnej.
+- `node qa/rides.mjs` obejmuje 120 symulacji, 100 kontroli układów i drągów, odmowy, klasyfikację, zmianę chodów, zatrzymanie i cofanie dla wszystkich koni. Test odznak sprawdza też konkurs przerwany, przejazd z karami i próg wysokości.
+- Chromium z renderowaniem programowym, komputer i emulacja dotykowa 390 × 844. W teście powtórki odtworzono skok, zapętlono próbę i zmieniono kamerę. W stajni sprawdzono utworzenie źrebaka, widok 3D, opiekę, odznakę, zmianę konia, portret, przywrócenie kamery i pobranie PNG. Sprawdzono start na stadionie Grand Prix. Po napełnieniu pamięci podręcznej przeglądarkę przełączono w tryb offline i ponownie otwarto grę oraz obie trasy.
+- W trzech cyklach po dziesięć zmian konia oraz przełączeniu na las i dolinę odczytano liczniki Three.js. Dwa ostatnie cykle dały identyczne wyniki. Na padoku było 212 geometrii i 52 tekstury, w lesie i dolinie po 201 geometrii i 41 tekstur. Kontrola położenia butów i długości obu części wodzy nie wykryła odchylenia od założonych granic. Nie jest to pełny test przecięć każdej powierzchni w każdej fazie.
+- Porównanie 5.1 i 6.0 wykorzystuje te same parametry kadrów co w części 6. Dodatkowe ujęcie w deszczu przedstawia ustawienie niskiej jakości. Nie mierzono wydajności, zużycia pamięci w bajtach ani działania na fizycznym telefonie.

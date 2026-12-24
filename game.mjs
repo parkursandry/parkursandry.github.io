@@ -1,5 +1,5 @@
 import {riderFace,ridingHat} from './rider.mjs';
-import {foot,headMotion,jumpLeg} from './stride.mjs';
+import {foot,headMotion,jumpLeg,impulse} from './stride.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,hairBands,timber} from './anatomy.mjs';
@@ -3919,7 +3919,8 @@ function poseReins(model) {
     for (const [i, rein] of model.reins.entries()){
         const side = i ? 1 : -1;
         const limb=model.limbs[i], lean=Math.max(0,-model.rider.rotation.x);
-        const hand=v(side*.245,.325,-.315-.11*lean);
+        const follow=.047*Math.sin(model.neck.rotation.x);
+        const hand=v(side*(.245+.025*lean),.325-follow,-.315-.145*lean+follow);
         const elbow=v(side*.255,.355+.12*lean,-.045-.05*lean);
         joint(limb.upper,v(side*.19,.591,-.013),elbow);
         joint(limb.lower,elbow,hand);
@@ -3932,11 +3933,12 @@ function poseReins(model) {
         limb.knee.position.set(knee.x,knee.y,knee.z);
         const from = parentPoint(model.rider, hand);
         const to = parentPoint(model.neck, parentPoint(model.head, v(side * 0.139, -0.061, -0.327)));
-        const delta = to.clone().sub(from);
-        const center = from.clone().lerp(to, 0.5);
-        rein.position.set(center.x, center.y, center.z);
-        rein.scale.y = delta.length();
-        rein.quaternion.setFromUnitVectors(v(0, 1, 0), delta.normalize());
+        const guide=from.clone().lerp(to,.55);
+        const midline=parentPoint(model.neck,v(0,.45,-.26)).x;
+        guide.x=midline+side*Math.max(.237*model.width,side*(guide.x-midline));
+        guide.y-=.036*(1-lean);
+        joint(rein.children[0],from,guide);
+        joint(rein.children[1],guide,to);
     }
 }
 let santaMode=false;
@@ -3955,7 +3957,14 @@ const girthShape=classic?null:new T.TorusGeometry(.376,.019,8,48);
 const bitShape=classic?null:new T.TorusGeometry(.032,.005,7,24);
 function horseModel(parent, horse, clothing = defaultEquipment) {
 const festive=santaMode&&santaToday();
-    const build = horseBuilds[[0,1,2,3,4,5,4,3,0,2][horses.indexOf(horse)]] ?? horseBuilds[1];
+    const breedIndex=horses.indexOf(horse);
+    const base=horseBuilds[[0,1,2,3,4,5,4,3,0,2][breedIndex]]??horseBuilds[1];
+    const build=breedIndex<6?base:{...base,...[
+        {barrel:.965,neck:1.04,legs:1.015,length:.97},
+        {barrel:1.075,neck:1.06,legs:1.045,length:1.07},
+        {barrel:.99,neck:1.01,legs:1.035,length:1.015},
+        {barrel:.975,neck:1.075,legs:1.04,length:1.03}
+    ][breedIndex-6]};
     const root = group(parent);
     root.scale.set(horse.size, horse.size, horse.size);
     const standingHeight = 1.33 * build.legs;
@@ -4183,7 +4192,9 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
           }
           if(classic)beam(rider,helmet,v(side*.121,.89,-.086),v(side*.077,.727,-.12),.007);
         }
-        reins.push(beam(body, saddle.leather, v(side * 0.27, 0.8, -0.30), v(side * 0.13, 0.9, -1.4), 0.012));
+        const rein=group(body);
+        for(let piece=0;piece<2;piece++)beam(rein,saddle.leather,v(0,0,0),v(0,1,0),.011);
+        reins.push(rein);
     }
     // Stabilise the gaze as the torso folds over a fence.
     const gaze=group(rider,0,.687,-.03);
@@ -5078,7 +5089,8 @@ class World {
         this.camera.updateProjectionMatrix();
         this.phase = ride.rhythm * 2 * Math.PI;
         const strength = ride.backRemaining>0 ? .65 : Math.min(1, ride.speed / (ride.gait === 1 ? 1.4 : 3));
-        const bounce = ride.flight ? 0 : strength*(ride.gait===3?.055*Math.cos(this.phase+.9)-.042:Math.cos(this.phase*2)*(ride.gait===2?.034:.014)-.023);
+        const pulse=ride.flight||ride.backRemaining>0?0:strength*impulse(ride.rhythm,ride.gait);
+        const bounce = ride.flight ? 0 : -.012*pulse+strength*(ride.gait===3?.055*Math.cos(this.phase+.9)-.042:Math.cos(this.phase*2)*(ride.gait===2?.034:.014)-.023);
         if(this.companion){
             if(ride.pacer)ride.ghostPose=ride.pacer(ride.time);
             const escort=challenge?.title==='Spacer z kucykiem';
@@ -5107,7 +5119,7 @@ class World {
         if(model.skin)model.skin.morphTargetInfluences[0]=.5+.5*Math.sin(ride.elapsed*1.72);
         model.body.rotation.x = (ride.course.valley?Math.atan(valley.grade(ride.x,ride.z,ride.a)):0) + ride.pitch + Math.sin(this.phase) * strength * 0.025;
         model.body.rotation.z = ride.bend * strength * -0.17;
-        model.neck.rotation.x = .012*Math.sin(ride.elapsed*1.72) + headMotion(ride.rhythm,ride.backRemaining>0?1:ride.gait)*strength + ride.pitch * 0.22 - ride.recovery * 0.08;
+        model.neck.rotation.x = .019*pulse + .012*Math.sin(ride.elapsed*1.72) + headMotion(ride.rhythm,ride.backRemaining>0?1:ride.gait)*strength + ride.pitch * 0.22 - ride.recovery * 0.08;
         model.neck.rotation.y = -ride.bend * 0.16;
         const wind=el('weather').value==='wind'?.16:.025;
         model.neck.locks.forEach((lock,i)=>lock.rotation.z=(lock.rest??.23)+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
@@ -5121,12 +5133,14 @@ class World {
             ear.rotation.x = 0.46 - lift * 0.37 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
         model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
-        model.blinkRider?.(ride.elapsed);
+        model.rider.rotation.x+=.028*pulse;
+        model.rider.rotation.z=-.064*ride.bend+.018*strength*Math.sin(this.phase);
+        model.blinkRider?.(ride.elapsed,lift,ride.stage==='finished'?1:0);
         model.gaze.rotation.x=-.76*model.rider.rotation.x-.57*model.body.rotation.x;
         const target=ride.next;
         const aim=target?Math.atan2(target.x-ride.x,ride.z-target.z)-ride.a:0;
         model.gaze.rotation.y=-ride.bend*.18-(target&&Math.cos(aim)>.62?.29*Math.sin(aim)*(1-lift):0);
-        model.rider.position.y = 0.49 + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
+        model.rider.position.y = 0.49-.009*pulse + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
         poseReins(model);
         this.crowdTime += dt;
         this.crowdArms.forEach((arm, i)=>{
@@ -5144,24 +5158,45 @@ class World {
         }
         const animatedGait = ride.backRemaining>0 ? 1 : ride.gait;
         const contacts = legFootfalls(animatedGait, ride.lead);
+        const motion=ride.backRemaining>0?-1:animatedGait===3?3*ride.lead:animatedGait;
+        const changed=model.motion!==undefined&&motion!==model.motion;
+        model.motion=motion;
         for (const [i, leg] of model.legs.entries()){
             const { hip, knee, hoof, back } = leg;
+            if(changed)leg.blend={angles:[hip.rotation.x,knee.rotation.x,hoof.rotation.x],time:0};
+            if(snap||ride.flight)leg.blend=null;
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
             if (ride.flight) {
                 const [h,k,f]=jumpLeg(p,back,ride.lead>0?i%2===1:i%2===0);
                 poseGroundLeg(leg,0,0,0);
-                hip.rotation.x+=h;knee.rotation.x+=k;hoof.rotation.x+=f;
+                const envelope=Math.min(1,p*6,(1-p)*6);
+                const weight=envelope*envelope*(3-2*envelope);
+                const neutral=[hip.rotation.x+h,knee.rotation.x+k,hoof.rotation.x+f];
+                animateGroundLeg(leg,ride.rhythm,contacts[i],animatedGait,strength,0,ride.strideLength,ride.horse.size);
+                [hip,knee,hoof].forEach((part,j)=>part.rotation.x+=(neutral[j]-part.rotation.x)*weight);
                 continue;
             }
             const phase=(1+ride.rhythm-contacts[i])%1;
             const [reach,stepHeight,flex]=foot(phase,animatedGait,back,contacts[i],strength,ride.strideLength,ride.horse.size);
             const localX=hip.position.x*ride.horse.size,localZ=(leg.z+reach)*ride.horse.size;
-            const groundRise=ride.course.valley?(altitude(ride.x+Math.cos(ride.a)*localX-Math.sin(ride.a)*localZ,
-                ride.z+Math.sin(ride.a)*localX+Math.cos(ride.a)*localZ)-baseY)/ride.horse.size:0;
-            const rise = bounce - Math.sin(model.body.rotation.x) * leg.z + Math.sin(model.body.rotation.z) * hip.position.x-groundRise;
-            poseGroundLeg(leg,reach,stepHeight,rise);
-            hoof.rotation.x+=flex;
-            hoof.rotation.x -= model.body.rotation.x;
+            const X=ride.x+Math.cos(ride.a)*localX-Math.sin(ride.a)*localZ;
+            const Z=ride.z+Math.sin(ride.a)*localX+Math.cos(ride.a)*localZ;
+            const groundRise=(altitude(X,Z)-baseY)/ride.horse.size;
+            const tilt=model.body.rotation.x;
+            const vertical=groundRise-model.body.position.y+.077+stepHeight;
+            const depth=leg.z+reach;
+            const localDown=hip.position.y-(vertical*Math.cos(tilt)+depth*Math.sin(tilt))
+                + Math.sin(model.body.rotation.z)*hip.position.x;
+            const reachZ=depth*Math.cos(tilt)-vertical*Math.sin(tilt)-leg.z;
+            poseGroundLeg(leg,reachZ,stepHeight,localDown-leg.standing+stepHeight);
+            const grade=ride.course.valley?Math.atan(valley.grade(X,Z,ride.a)):0;
+            hoof.rotation.x+=flex+grade-tilt;
+            if(leg.blend){
+                const t=Math.min(1,(leg.blend.time+=dt)/.16);
+                const weight=t*t*(3-2*t);
+                [hip,knee,hoof].forEach((part,j)=>part.rotation.x=leg.blend.angles[j]*(1-weight)+part.rotation.x*weight);
+                if(t>=1)leg.blend=null;
+            }
         }
         for (const [ob, visual] of this.obstacles){
             visual.halo.visible = guide && ob === ride.next;
@@ -6170,7 +6205,7 @@ function finishTraining(finished=false) {
     const log=ride.training;
     ride.training=null;
     if(log.metres<1)return;
-    const detail={...log, horse:ride.horse.name,finished,terrain:!!ride.course.trail,course:ride.course.title,
+    const detail={...log, horse:ride.horse.name,finished,terrain:!!ride.course.trail,valley:!!ride.course.valley,woodland:!!ride.course.trail&&!ride.course.valley&&challenge?.title==='Leśna pętla',course:ride.course.title,
         time:ride.time||ride.elapsed,competition:ride.official,penalties:ride.totalPenalties,height:ride.course.obstacles[0]?.height||height};
     window.dispatchEvent(new CustomEvent('parkur:finish',{detail}));
 }
@@ -6373,6 +6408,7 @@ function drawReplay(dt = 0) {
         const delta = next.pose[i] - base.pose[i];
         replayRide[key] = key === 'gait' || key === 'tempo' || key === 'lead' ? base.pose[i] : key === 'rhythm' ? (1 + base.pose[i] + (base.pose[replayFields.indexOf('backRemaining')]>0 ? -((1-delta)%1) : (delta+1)%1)*mix) % 1 : base.pose[i] + delta * mix;
     }
+    replayRide.elapsed=replayAt;
     replayRide.flight = base.flight ? {...base.flight,t:Math.min(base.flight.duration,base.flight.t+replayAt-base.at)} : null;
     positionReplayRails(replayAt);
     compareAt(replayAt);
@@ -7258,6 +7294,15 @@ else if(world){
     el('quality').onchange=()=>{try{localStorage.setItem('parkur-detail',el('quality').value)}catch{}quality(world);backdrop()};
     for(const id of ['daytime','weather'])el(id).addEventListener('change',()=>backdrop());
 }
+let youngster=null;
+window.addEventListener('parkur:young',({detail})=>{
+    if(!world||classic)return;
+    youngster=detail;previousHorse=-1;
+    stableDialog.classList.add('junior');
+    choice.value=String(detail.coat);choice.disabled=true;
+    for(const id of ['next-horse','prev-horse','in-saddle','portrait','choose-yard'])el(id).disabled=true;
+    stableDialog.showModal();yardDraw();
+});
 const stableDialog=el('yard'),stableCanvas=el('yard-view'),choice=el('yard-horse');
 horses.forEach((h,i)=>choice.add(new Option(h.name,String(i))));
 let room,subject,previousHorse,queued=false;
@@ -7281,17 +7326,32 @@ function yardDraw(){
     if(i!==previousHorse||!subject){
         if(subject){subject.skin?.skeleton.dispose();room.remove(subject.root)}
         subject=horseModel(room,horse,normalizeEquipment(equipmentByHorse[horse.name]));
+        if(youngster){
+            // Keep the offspring out of the roster and its mesh cache.
+            const {body,neck,head,tail,legs}=subject;
+            for(const child of body.children)if(![subject.skin,neck,tail,...legs.map(l=>l.hip)].includes(child))child.visible=false;
+            for(const child of head.children)if(child.geometry===bitShape||child.geometry?.type==='CylinderGeometry')child.visible=false;
+            const size=.61+.085*youngster.age;
+            subject.root.scale.set(size*.91,size,size*.89);
+            head.scale.multiplyScalar(1.13-.03*youngster.age);
+            tail.scale.multiplyScalar(.57+.11*youngster.age);
+            subject.skin.material=subject.skin.material.clone();
+            subject.skin.material.color.lerp(new T.Color(horses[youngster.coat===youngster.sire?youngster.mare:youngster.sire].color),.32);
+            subject.junior=true;
+        }
         previousHorse=i;
     }
-    const show=el('in-saddle').checked;
+    const show=!youngster&&el('in-saddle').checked;
     subject.rider.visible=show;legsVisible(subject,show);subject.reins.forEach(r=>r.visible=show);
     subject.root.rotation.y=Number(el('yard-angle').value)*Math.PI/180;
     if(room.shade)shadeGround(room.shade,subject,0,null);
-    el('yard-heading').textContent=horse.name+' · '+breeds[i];
+    el('yard-heading').textContent=youngster?youngster.name+' · '+['Źrebię','Roczniak','Dwulatek','Trzylatek'][youngster.age]:horse.name+' · '+breeds[i];
     const camera=new T.PerspectiveCamera(36,stableCanvas.width/stableCanvas.height,.1,80);
     camera.position.set(0,1.65,Number(el('yard-zoom').value)/10);
     camera.lookAt(0,(show?1.46:1.19)*horse.size,0);
-    if(el('portrait').checked){
+    if(youngster){camera.position.y=1.1;camera.position.z*=subject.root.scale.y;camera.lookAt(0,subject.root.scale.y*1.14,0)}
+    subject.blinkRider?.(0,0,.84);
+    if(!youngster&&el('portrait').checked){
         const target=subject.gaze.getWorldPosition(new T.Vector3());
         target.y+=.04*horse.size;
         camera.position.set(target.x,target.y+.05, target.z+horse.size*Number(el('yard-zoom').value)/47);
@@ -7303,7 +7363,15 @@ function yardDraw(){
 }
 function yardSchedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;yardDraw()})}
 el('photo').onclick=()=>{if(!world)return;choice.value=String(horseIndex);previousHorse=-1;stableDialog.showModal();yardDraw()};
-stableDialog.onclose=()=>{if(world&&view==='menu')backdrop()};
+stableDialog.onclose=()=>{
+    if(youngster){
+        if(subject?.junior)subject.skin.material.dispose();
+        stableDialog.classList.remove('junior');
+        youngster=null;previousHorse=-1;choice.disabled=false;
+        for(const id of ['next-horse','prev-horse','in-saddle','portrait','choose-yard'])el(id).disabled=false;
+    }
+    if(world&&view==='menu')backdrop()
+};
 el('leave-yard').onclick=()=>stableDialog.close();
 el('choose-yard').onclick=()=>{el('horse-'+choice.value).click();stableDialog.close()};
 el('prev-horse').onclick=()=>{choice.selectedIndex=(choice.selectedIndex+horses.length-1)%horses.length;yardDraw()};
@@ -7328,7 +7396,7 @@ el('in-saddle').oninput=()=>{
 };
 stableCanvas.onpointerdown=e=>{stableCanvas.setPointerCapture(e.pointerId);stableCanvas.start=[e.clientX,Number(el('yard-angle').value)]};
 stableCanvas.onpointermove=e=>{if(!stableCanvas.hasPointerCapture(e.pointerId))return;const [x,v]=stableCanvas.start;el('yard-angle').value=((e.clientX-x+v+1980)%360)-180;yardSchedule()};
-el('yard-shot').onclick=()=>stableCanvas.toBlob(blob=>download(blob,'Stajnia-'+horses[choice.selectedIndex].name+'.png'));
+el('yard-shot').onclick=()=>stableCanvas.toBlob(blob=>download(blob,'Stajnia-'+(youngster?.name||horses[choice.selectedIndex].name)+'.png'));
 const movie=el('movie');let capture;
 if(arena.captureStream&&window.MediaRecorder){
     movie.hidden=false;

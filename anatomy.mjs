@@ -12,7 +12,7 @@ const fur=new Uint8Array(256*256*4);
 let seed=438;
 for(let i=0;i<fur.length;i+=4){
     seed=Math.imul(seed,1664525)+1013904223|0;
-    const c=229+(seed>>>28)+9*Math.sin(i*.006+Math.sin((i%1024)*.03));
+    const c=227+(seed>>>27)*.73+5*Math.sin(i*.17+Math.sin((i%1024)*.03));
     fur.set([c,c,c,255],i);
 }
 const grain=new T.DataTexture(fur,256,256);
@@ -43,13 +43,18 @@ function surface(horse,b){
             bones.push(0,1,2,0);weights.push(1-neck,neck-head,head,0);
         }
         const stretch=1+(b.legs-1)*smooth(-.04,-.57,y);
-        pos.push(x*(b.barrel+(b.head-b.barrel)*head),
+        const bulge=(cy,cz,ry,rz)=>Math.exp(-(((y-cy)/ry)**2+((z-cz)/rz)**2));
+        const muscle=.057*bulge(-.03,.72,.24,.28)+.047*bulge(-.03,-.57,.28,.18)
+            -.031*bulge(-.07,.33,.2,.17)+.038*bulge(-.51,.7,.15,.13)
+            -.028*bulge(.04,-.36,.19,.09)+.055*bulge(.37,-.81,.18,.16);
+        pos.push(x*(b.barrel+(b.head-b.barrel)*head)*(1+muscle),
             y*stretch+neck*(Math.min(y,.84)-.1)*(b.neck-1)+head*(y-.84)*(b.head-1),
             z*b.length+neck*(z+.61)*(1-b.length)+head*(z+1.17)*(b.head-1));
         const color=base.clone();
         const dapple=horse.name==='Luna'?.075*fleck((z+x)*10,y*12)+.045*fleck(x*3+y*3,z*4):0;
         const flank=Math.exp(-((z-.37)**2)*22-((y+.08)**2)*11);
-        const contour=1+.094*Math.cos(z*8+y*3)+.19*Math.sin(y*5)+dapple-.13*flank;
+        const contour=1+.065*Math.cos(z*8+y*3)+.17*Math.sin(y*5)+dapple-.14*flank+1.6*muscle
+            -.12*bulge(.31,0,.16,.41)-.13*bulge(-.38,-.55,.09,.16)+.035*fleck(y*29,z*26);
         color.multiplyScalar(contour*(1-.39*smooth(-.31,-.96,y)));
         if(head>.4){
             color.lerp(muzzle,smooth(-.235,-.44,hz));
@@ -85,7 +90,7 @@ function surface(horse,b){
     geo.morphAttributes.position=[new T.BufferAttribute(breath,3)];
     cache.set(horse,geo);return geo;
 }
-const coat=new T.MeshPhysicalMaterial({vertexColors:true,map:grain,roughness:.51,sheen:.39,sheenColor:0xe6d4bb,sheenRoughness:.65});
+const coat=new T.MeshPhysicalMaterial({vertexColors:true,map:grain,roughness:.44,sheen:.53,sheenColor:0xe6d4bb,sheenRoughness:.65});
 export function bindHorse(model,horse,build){
     const {body,neck,head,legs}=model;
     const joints=[body,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.hoof])];
@@ -112,11 +117,11 @@ export function hairBands(parent,horse,tail){
                 const tint=new T.Color(horse.mane).multiplyScalar(.69+.26*Math.cos(n*16)).lerp(new T.Color(0xe4cc9d),.021+.019*phase);
                 for(let j=0;j<=16;j++){
                     const u=j/16, tuft=(1-u**4)*(.89+.11*Math.cos(4*u+a));
-                    const radius=(tail?.025:.021)*tuft;
+                    const radius=(tail?.022:.015)*tuft;
                     const x=tail?(.045+.074*Math.sin(u*2.65))*r*Math.cos(a)+u*.018*Math.sin(7*u+a):
-                        (.082+.086*t)*u+.083*Math.sin(Math.PI*u)+.022*r*Math.cos(a);
+                        (.082+.086*t)*u+.083*Math.sin(Math.PI*u)+.022*r*Math.cos(a)+.012*u*Math.sin(10*u+a);
                     const y=tail?-u*(1.245+.11*phase):
-                        -u*((horse.name==='Figa'?.41:.293)+.055*phase)-.016*Math.cos(a);
+                        -u*((horse.name==='Figa'?.41:.293)+.055*phase)-.016*Math.cos(a)+.024*r*(1-u);
                     const z=tail?.29*(1-Math.exp(-4*u))+.16*u*u+.092*r*Math.sin(a)*(.4+u)+.025*Math.sin(u*6+a)*u:
                         .062*r*Math.sin(a)+.074*u+.021*u*Math.sin(7*u+a);
                     const start=pos.length/3;
@@ -136,7 +141,7 @@ export function hairBands(parent,horse,tail){
         }
         const band=new T.Mesh(geo,silk);
         if(!tail){
-            band.position.set(.061,.822-.35*t-.079*t*t,-.451+.59*t);
+            band.position.set(.028,.841-.35*t-.079*t*t,-.451+.59*t);
             band.rotation.z=band.rest=.105+.061*t;
             parent.locks.push(band);
         }

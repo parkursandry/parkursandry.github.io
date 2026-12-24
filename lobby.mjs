@@ -1,3 +1,4 @@
+import {installStud} from './stud.mjs';import {onlineName} from './rank.mjs';
 // Keep the game's controls and event listeners intact. Each control has one home.
 const $=id=>document.getElementById(id),menu=$('menu'),q=s=>menu.querySelector(s)
 const node=(tag,cls='',text='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el}
@@ -22,10 +23,10 @@ const [series,profile,stable,academy,world,ranking,contest,equipment,controls,ru
 const hero=q('.yard-sign'),top=q('.topline'),footer=q('.menu-footer'),version=q('.game-version')
 const sections={
  ride:['Jazda','Trening i wyprawy',[['pad','Padok'],['trail','Wyprawy'],['scene','Sceneria'],['build','Edytor']]],
- barn:['Stajnia','Konie i opieka',[['choose','Konie'],['care','Opieka'],['fitness','Rozwój'],['farm','Ośrodek']]],
+ barn:['Stajnia','Konie i opieka',[['choose','Konie'],['care','Opieka'],['fitness','Rozwój'],['farm','Ośrodek'],['nursery','Hodowla']]],
  award:['Zawody','Konkursy i puchary',[['contest','Konkurs'],['cup','Puchar'],['series','Sezon'],['club','Klub']]],
  gear:['Wyposażenie','Koń i jeździec',[['tack','Sprzęt konia'],['rider','Strój jeźdźca']]],
- star:['Kariera','Postępy i wyniki',[['career','Postępy'],['history','Historia'],['ranking','Ranking'],['contract','Kontrakt']]],
+ star:['Kariera','Postępy i wyniki',[['career','Postępy'],['badges','Odznaki'],['history','Historia'],['ranking','Ranking'],['contract','Kontrakt']]],
  settings:['Ustawienia','Gra i pomoc',[['game','Opcje gry'],['keys','Sterowanie'],['rules','Zasady']]],
  person:['Profil jeźdźca','',[['profile','Profil']]]
 }
@@ -75,6 +76,7 @@ page('contract',title('Sponsor'),$('patron'),$('sponsor'))
 page('game',graphics,field('ride-style'),field('gentle-controls'),version)
 pages.keys=controls;pages.rules=rules;pages.profile=profile
 profile.querySelector('.accordion-body').append(status,$('stable-import'))
+const badges=page('badges'),nursery=page('nursery')
 const common=node('div','horse-context');common.append(horsePicker,money)
 const bar=node('div','lobby-bar'),heading=node('h2','lobby-title'),nav=node('nav','room-nav')
 heading.tabIndex=-1;nav.setAttribute('aria-label','Zakładki')
@@ -155,7 +157,7 @@ function display(){
  const start=!active,shown=pages[tab];warning.hidden=!offlineGraphics||!start&&!['ride','award'].includes(active)
  menu.dataset.area=active||'home';menu.dataset.tab=tab
  hub.hidden=!start;bar.hidden=start;nav.hidden=start||active==='person'
- common.hidden=![care,fitness,farm].includes(shown)
+ common.hidden=![care,fitness,farm,badges].includes(shown)
  for(const p of [...original,...newPages]){
    const selected=p===shown
    p.hidden=!selected
@@ -185,3 +187,11 @@ if($('club-invite'))open('award','club');else display()
 menu.inert=false
 document.documentElement.removeAttribute('data-starting')
 document.getElementById('startup')?.remove()
+installStud(onlineName,badges,nursery,mode=>{
+ if(mode==='care')return open('barn','care')
+ if(mode==='contest')return open('award','contest')
+ if(mode==='pad')return open('ride','pad')
+ if(mode==='trail'){$('itinerary').value='classic';$('itinerary').dispatchEvent(new Event('change'))}
+ $(mode+'-mode').click()
+ open('ride','trail')
+},offlineGraphics||new URLSearchParams(location.search).has('classic'))

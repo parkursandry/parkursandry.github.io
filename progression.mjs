@@ -120,7 +120,7 @@ function renderRanking() {
     $('ai-ranking').replaceChildren(...entries);
 }
 const costs={feed:8,water:0,groom:0,hooves:4,tack:0};
-document.querySelectorAll('[data-care]').forEach(btn=>btn.onclick=()=>{const action=btn.dataset.care,h=horse(),cost=costs[action];if(state.coins<cost){$('care-message').textContent='Brakuje monet. Zdobądź je podczas jazdy.';return}state.coins-=cost;if(action==='feed')h.hunger=clamp(h.hunger+22);if(action==='water')h.thirst=clamp(h.thirst+25);if(action==='groom')h.grooming=clamp(h.grooming+28);if(action==='hooves')h.hooves=clamp(h.hooves+30);if(action==='tack')h.tacked=!h.tacked;h.trust=clamp(h.trust+2);$('care-message').textContent=action==='tack'?(h.tacked?'Koń jest osiodłany i gotowy.':'Zdjęto sprzęt po jeździe.'):'Opieka wykonana. Zaufanie konia wzrosło.';render();save()});
+document.querySelectorAll('[data-care]').forEach(btn=>btn.onclick=()=>{const action=btn.dataset.care,h=horse(),cost=costs[action];if(state.coins<cost){$('care-message').textContent='Brakuje monet. Zdobądź je podczas jazdy.';return}state.coins-=cost;if(action==='feed')h.hunger=clamp(h.hunger+22);if(action==='water')h.thirst=clamp(h.thirst+25);if(action==='groom')h.grooming=clamp(h.grooming+28);if(action==='hooves')h.hooves=clamp(h.hooves+30);if(action==='tack')h.tacked=!h.tacked;h.trust=clamp(h.trust+2);window.dispatchEvent(new CustomEvent('parkur:care',{detail:{name:state.selected,action}}));$('care-message').textContent=action==='tack'?(h.tacked?'Koń jest osiodłany i gotowy.':'Zdjęto sprzęt po jeździe.'):'Opieka wykonana. Zaufanie konia wzrosło.';render();save()});
 function mode(value) {
     state.mode = value;
     for (const id of ['valley','trail', 'pony', 'arena']) {

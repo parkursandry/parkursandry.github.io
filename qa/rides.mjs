@@ -88,3 +88,20 @@ for(const horse of horses){
     assert.equal(test.speed,0);
 }
 console.log('10 transitions, halts and reverse sequences OK');
+import {advance} from '../stud.mjs';
+const medal={counts:Array(8).fill(0),metres:0};
+const attempt={seconds:50,metres:501,clean:2,transitions:3,woodland:true};
+advance(medal,attempt);
+assert.deepEqual(medal.counts,[0,3,2,500,0,0,0,0]);
+advance(medal,{...attempt,woodland:false,valley:true,metres:810});
+assert.deepEqual(medal.counts,[0,6,4,500,800,0,0,0]);
+const official={...attempt,woodland:false,competition:true,penalties:0,height:120};
+advance(medal,official);
+assert.deepEqual(medal.counts.slice(-3),[0,0,0]);
+advance(medal,{...official,finished:true,penalties:4});
+assert.deepEqual(medal.counts.slice(-3),[1,0,0]);
+advance(medal,{...official,finished:true,height:90});
+assert.deepEqual(medal.counts.slice(-3),[1,1,0]);
+advance(medal,{...official,finished:true});
+assert.deepEqual(medal.counts,[0,6,5,500,800,1,1,1]);
+console.log('Badge thresholds and unfinished competition OK');

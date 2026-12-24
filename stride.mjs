@@ -53,3 +53,12 @@ export function jumpLeg(t,back,leading){
         (back?.63:-1.55)*tuck+.3*trail+.15*extend,
         (back?-.32:.46)*tuck-.39*extend];
 }
+
+import {pulses} from './imu.mjs';
+// Normalised resultant acceleration, phase-locked for secondary motion only.
+export function impulse(phase,gait){
+    const row=pulses[gait]||pulses[0];
+    const x=(phase-(gait===3?.04:.02))*(gait===3?1:2);
+    const u=(x-Math.floor(x))*row.length,i=Math.floor(u),t=u-i;
+    return row[i]+(row[(i+1)%row.length]-row[i])*t;
+}

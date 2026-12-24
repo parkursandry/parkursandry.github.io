@@ -113,3 +113,13 @@ body:has(.lobby[data-no-graphics]:not([hidden])){background:#203e37 url('./stabl
 .lobby .room #ai-ranking:empty::after{content:"Nie ma jeszcze przejazdów w tym okresie.";color:var(--muted)}
 .lobby .room label:has(>select){display:block}
 .lobby .room label[hidden]{display:none!important}
+.lobby .stud{color:#fff3d8}
+.lobby .stud h3{margin:4px 0 10px;font:600 1.4rem Georgia,serif}
+.lobby .stud article{margin:10px 0;padding:14px;border:1px solid #e8dfb338;background:#0b2926c9;border-radius:14px}
+.lobby .stud p{font-size:.92rem;color:#d4dfd6;line-height:1.4;margin:6px 0 9px}
+.lobby .stud progress{display:block;width:100%;height:10px;accent-color:#dbb66b;margin-top:8px}
+.lobby .stud button{min-height:44px;background:#ffe6ae;color:#172e29;border:0;border-radius:10px;padding:8px 16px}
+.lobby .stud .parents{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lobby .stud label{display:grid;gap:5px;margin-bottom:12px;min-width:0}
+.lobby .stud :is(input,select){min-width:0;width:100%;min-height:44px;background:#153630;color:white;border:1px solid #ffffff50;border-radius:9px;padding:9px;font-size:16px}
+#yard.junior #yard-view + .studio,#yard.junior #yard-view + .studio + label,#yard.junior #choose-yard{display:none}

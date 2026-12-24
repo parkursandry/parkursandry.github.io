@@ -40,7 +40,14 @@ const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.
     const g=c.createRadialGradient(64,64,2,64,64,64);
     g.addColorStop(0,'#1a2013');g.addColorStop(.55,'#1a201387');g.addColorStop(1,'#1a201300');c.fillStyle=g;c.fillRect(0,0,128,128);
 })});
-const bark=new T.MeshStandardMaterial({roughness:1});
+const bark=new T.MeshStandardMaterial({roughness:1,map:paint(256,c=>{
+    const r=random(837);
+    c.fillStyle='#efe7de';c.fillRect(0,0,256,256);
+    for(let i=0;i<510;i++){
+        const x=r()*256,y=r()*256;c.strokeStyle=i%3?'#3a302638':'#fff4dc96';
+        c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+r()*12-6,y+23,x+r()*9-4,y+r()*85);c.lineWidth=.5+r()*3;c.stroke();
+    }
+})});
 const board=new T.PlaneGeometry(),stem=new T.CylinderGeometry(.56,1,1,7);
 const grass=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.42,map:paint(256,c=>{
     const r=random(71);
@@ -71,7 +78,7 @@ function batch(parent,geo,mat,rows){
     parent.add(mesh);
 }
 export function woodland(root,trees,ground=()=>0){
-    const rng=random(838),o=new T.Object3D(),axis=new T.Vector3(0,1,0),boughs=[],broad=[],needles=[],patches=[],blades=[];
+    const rng=random(838),flora=random(116),o=new T.Object3D(),axis=new T.Vector3(0,1,0),boughs=[],broad=[],needles=[],patches=[],blades=[];
     function place(list,x,y,z,w,h,angle,tilt,color){
         o.position.set(x,y,z);o.scale.set(w,h,1);o.rotation.set(tilt,angle,0,'YXZ');o.updateMatrix();
         list.push([o.matrix.clone(),color]);
@@ -81,17 +88,25 @@ export function woodland(root,trees,ground=()=>0){
         o.scale.set(r,d.length(),r);o.position.set(x+dx/2,y+dy/2,z+dz/2);
         o.quaternion.setFromUnitVectors(axis,d.normalize());o.updateMatrix();boughs.push([o.matrix.clone(),c]);
     }
-    for(const {x,z,height:h,radius:r,birch} of trees){
+    for(const {x,z,height:baseHeight,radius:r,birch} of trees){
+        const h=baseHeight*(.91+.2*flora());
         const y=ground(x,z),a=rng()*tau,wood=new T.Color(birch?0xb7ab90:0x5b4431);
         const tint=new T.Color().setHSL((birch?.19:.26)+rng()*.05,.29,.62+rng()*.28);
-        limb(x,y-.14,z,0,h*.87,0,r,wood);
+        limb(x,y-.14,z,.045*h*Math.cos(a),h*.87,.045*h*Math.sin(a),r,wood);
+        if(flora()>.48){
+            for(let j=0;j<4;j++){
+                const v=a+j*1.53,X=x+Math.sin(v)*.84,Z=z+Math.cos(v)*.84;
+                const H=.65+flora()*.9;
+                place(broad,X,ground(X,Z)+.28*H,Z,1.56*H,H,v,-.15,new T.Color(0xc3ca84));
+            }
+        }
         place(patches,x,y+.015,z,h*.97,h*.83,0,-Math.PI/2);
         const n=birch?10:12;
         for(let i=0;i<n;i++){
             const t=i/n,b=a+i*2.4,spread=h*(birch?.16+.085*rng():.18*(1-t)+.025);
             const dx=Math.cos(b)*spread,dz=Math.sin(b)*spread;
             const Y=y+h*(.39+t*.51),w=h*(birch?.59:.72-.45*t);
-            if(i%2===0)limb(x,Y-.085*h,z,dx,.115*h,dz,r*.33,wood);
+            if(i%2===0)limb(x+.045*h*t*Math.cos(a),Y-.085*h,z+.045*h*t*Math.sin(a),dx,.115*h,dz,r*.33,wood);
             place(birch?broad:needles,x+dx,Y+.055*h,z+dz,w,w*(birch?.94:.64),b+(i%2?.54:0),rng()*.8-.4,tint);
         }
         for(let i=0;i<3;i++)place(birch?broad:needles,x,y+h*.89,z,h*(birch?.47:.19),h*.35,i*1.05,0,tint);
