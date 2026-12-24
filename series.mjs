@@ -97,8 +97,8 @@ export function yard(T,stage,box,oval,mesh,cylinder){
       box(stage,0xffedc4,0,4.21,z+1.93,1.8,.1,.18);
     }
     for(let i=0;i<3;i++){
-      box(stage,0xc7994f,side*1.23,.29+i*.58,3.6,.9,.57,1.27);
-      for(const dz of [-.35,.35])box(stage,0x755539,side*1.23,.31+i*.58,3.6+dz,.915,.58,.04);
+      box(stage,0xc7994f,side*1.23,.29+i*.58,8.6,.9,.57,1.27);
+      for(const dz of [-.35,.35])box(stage,0x755539,side*1.23,.31+i*.58,8.6+dz,.915,.58,.04);
     }
     box(stage,slate,side*1.6,4.9,0,3.9,.2,21).rotation.z=-side*.33;
     box(stage,0x46603f,0,-.23,side*16,80,.36,20);

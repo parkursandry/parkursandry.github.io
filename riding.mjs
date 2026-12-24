@@ -20,7 +20,7 @@ export function batch(root){
 }
 export function quality(w){
   const level=value('quality')||'auto';
-  const ratios={low:.72,auto:matchMedia('(pointer:coarse)').matches?1:1.15,high:1.4,ultra:1.8};
+  const ratios={low:.72,auto:matchMedia('(pointer:coarse)').matches?1.2:1.3,high:1.6,ultra:2};
   w.renderer.setPixelRatio(Math.min(devicePixelRatio,ratios[level]));
   w.q=level;w.times=0;w.frames=0;
 }
@@ -31,7 +31,7 @@ export function sky(w,r,dt){
     w.times+=dt;w.frames++;
     if(w.times>3){
       const fps=w.frames/w.times,ratio=w.renderer.getPixelRatio();
-      const next=Math.max(.65,Math.min(devicePixelRatio,1.25,ratio+(fps<28?-.12:fps>54?.08:0)));
+      const next=Math.max(.65,Math.min(devicePixelRatio,1.45,ratio+(fps<28?-.12:fps>54?.08:0)));
       if(next!==ratio)w.renderer.setPixelRatio(next);
       w.times=w.frames=0;
     }

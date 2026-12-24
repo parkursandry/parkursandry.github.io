@@ -1,3 +1,4 @@
+import {mane,contact,fenceShade,ground as shadeGround} from './finish.mjs';
 import {eventCard,pacer,yard} from './series.mjs';
 import {archive,sample,routeKey,trackCoach} from './academy.mjs';
 import { onlineName, beginRank, endRank } from './rank.mjs';
@@ -3113,7 +3114,7 @@ const horseBuilds = [
 ];
 function horseLoft(rings, sides = 32) {
     const positions = [], normals = [], uv = [];
-    const subdivisions = 4;
+    const subdivisions = classic ? 4 : 6;
     const rowCount = (rings.length - 1) * subdivisions;
     const sample = (row, column)=>{
         const n = Math.min(rowCount, Math.max(0, row)) / subdivisions;
@@ -3121,7 +3122,7 @@ function horseLoft(rings, sides = 32) {
         const t = n - i;
         const ring = rings[i].map((a, k)=>{
             const b = rings[i + 1][k];
-            if (k === 0) return a + (b - a) * t;
+            if (classic && k === 0) return a + (b - a) * t;
             const before = rings[Math.max(0, i - 1)][k], after = rings[Math.min(rings.length - 1, i + 2)][k];
             const start = (b - before) * 0.5;
             const end = (after - a) * 0.5;
@@ -3150,6 +3151,19 @@ function horseLoft(rings, sides = 32) {
         normals.push(normal.x, normal.y, normal.z);
         uv.push(col / sides, row / rowCount);
     };
+    if(!classic){
+        const index=[];
+        for(let row=0;row<=rowCount;row++)for(let col=0;col<=sides;col++){
+            write(row,col);
+            if(row===rowCount||col===sides)continue;
+            const a=row*(sides+1)+col,b=a+sides+1;
+            index.push(a,a+1,b+1,a,b+1,b);
+        }
+        return new T.BufferGeometry().setIndex(index)
+            .setAttribute('position',new T.Float32BufferAttribute(positions,3))
+            .setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+            .setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    }
     for(let row = 0; row < rowCount; row++)for(let col = 0; col < sides; col++){
         write(row, col);
         write(row, col + 1);
@@ -3835,7 +3849,11 @@ function horseCoat(horse, build, part) {
         const grain = (rng() - 0.5) * 6 + Math.sin(x * 1.7 + y * .21 + Math.sin(y*.045)*3) * 2.4 + Math.sin(u*19+v*12)*2;
         const dapple = horse.name === 'Luna' && part === 'barrel' ? 9 * Math.cos(x * 0.107 + Math.sin(y * 0.13)) * Math.cos(y * 0.13) : 0;
         const stripe = part === 'head' && v > 0.24 && v < 0.87 && Math.abs(u - 0.25 - Math.sin(v * 17) * 0.003) < build.white * 0.22 * Math.sin((v - 0.24) / 0.63 * Math.PI) * (build.white < 0.12 && v < 0.60 ? 0 : 1);
-        const tint = bodyColor.map((c, i)=>stripe ? 221 - i * 7 + grain : Math.max(0, (c * (1 - cheek) + muzzle[i] * cheek) * (0.94 + 0.15 * vertical + .035*Math.cos(v*18+u*7)) + grain + dapple));
+        const flank = Math.cos(2*Math.PI*u);
+        const contour = part==='barrel'
+            ? flank*flank*(.09*Math.cos(v*12-1.6)-.095*Math.exp(-((v-.64)**2)*130)-.09*Math.exp(-((v-.34)**2)*90))
+            : .036*Math.cos(v*15+vertical*3);
+        const tint = bodyColor.map((c, i)=>stripe ? 221 - i * 7 + grain : Math.max(0, (c * (1 - cheek) + muzzle[i] * cheek) * (0.94 + 0.16 * vertical + contour) + grain + dapple));
         const idx=(y*384+x)*4;
         pixels.data[idx]=tint[0];pixels.data[idx+1]=tint[1];pixels.data[idx+2]=tint[2];pixels.data[idx+3]=255;
     }
@@ -3845,8 +3863,13 @@ function horseCoat(horse, build, part) {
     const material = new T.MeshStandardMaterial({
         color: 0xffffff,
         map,
-        roughness: 0.65
+        roughness: part==='head'?.54:.61
     });
+    if(!classic){
+        map.anisotropy=4;
+        material.bumpMap=map;
+        material.bumpScale=.003;
+    }
     coatMaterials.set(key, material);
     return material;
 }
@@ -3936,7 +3959,8 @@ const festive=santaMode&&santaToday();
     neckSkin.material = horseCoat(horse, build, 'neck');
     mesh(neck, crestGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.33 : 1, build.neck, 1);
     neck.locks=[];
-    const neckLocks = horse.name === 'Figa' ? 15 : 11;
+    if(!classic) mane(neck,m,build,horse.name==="Figa");
+    const neckLocks = !classic ? 0 : horse.name === 'Figa' ? 15 : 11;
     for(let i = 0; i < neckLocks; i++){
         const t = i / neckLocks;
         const strand = oval(neck, i % 3 === 0 ? mixHorseColor(m, 0xe5d3b1, 0.10) : m, 0.053 + 0.09 * t, (0.66 - t * 0.37) * build.neck, -0.49 + t * 0.74, 0.042, 0.13 + (horse.name === 'Figa' ? 0.04 : 0), 0.078);
@@ -3999,6 +4023,10 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         const side=(i-2)*.028;
         mesh(tail, tailGeometry, mixHorseColor(m,i%2?0xc6ac86:0x211c22,.13),side,-.018,.012,.16,.91+i*.018,1.02).rotation.y=side*1.5;
     }
+    if(!classic)tail.children.slice(-5).forEach((strand,i)=>{
+        strand.scale.y*=.95+.045*Math.sin(i*3.9);
+        strand.scale.z*=1+.08*Math.cos(i*3.5);
+    });
     const legs = [];
     for (const back of [
         false,
@@ -4409,10 +4437,12 @@ function buildArena(scene) {
     tex.colorSpace = T.SRGBColorSpace;
     tex.wrapS = tex.wrapT = T.RepeatWrapping;
     tex.repeat.set(10, 12);
+    if(!classic)tex.anisotropy=4;
     const plane = new T.Mesh(new T.PlaneGeometry(88, 106), new T.MeshStandardMaterial({
         map: tex,
         roughness: 1
     }));
+    if(!classic){plane.material.bumpMap=tex;plane.material.bumpScale=.009;}
     plane.rotation.x = -Math.PI / 2;
     plane.receiveShadow = true;
     scene.add(plane);
@@ -4778,7 +4808,7 @@ class World {
         this.paceMaterial?.dispose();this.paceMaterial=null;this.referenceModel?.ghostMaterial?.dispose();this.referenceModel=null;
         this.track.traverse((node)=>{
             if(node.isInstancedMesh)node.dispose();
-            if (node instanceof T.Mesh && node.geometry.type === 'PlaneGeometry' && node.material.map) {
+            if (node instanceof T.Mesh && !node.isInstancedMesh && node.geometry.type === 'PlaneGeometry' && node.material.map) {
                 node.material.map.dispose();
                 node.material.dispose();
                 node.geometry.dispose();
@@ -4859,7 +4889,7 @@ class World {
                 oval(this.track, 0x748385, x, 0.008, z, 2.2, 0.003, 1.15).castShadow = false;
             }
         }
-        this.shadow = oval(this.track, 0x9c805e, 0, 0.008, 0, 0.78, 0.012, 1.21);
+        this.shadow = !classic ? (this.shadow || contact(this.scene)) : oval(this.track, 0x9c805e, 0, 0.008, 0, 0.78, 0.012, 1.21);
         this.shadow.castShadow = false;
         this.takeoff = box(this.track, 0x6bb78b, 0, 0.019, 0, 3.6, 0.024, 0.12);
         this.takeoff.castShadow = false;
@@ -4870,6 +4900,7 @@ class World {
             box(arrow, i < 2 ? 0xf2bb54 : 0xd6ac60, 0.34, 0.024, 0, 0.14, 0.032, 0.9).rotation.y = 0.88;
             this.markers.push(arrow);
         }
+        if(!classic)fenceShade(this.track,ride.course.obstacles,specFor);
         for (const ob of ride.course.obstacles)this.obstacles.set(ob, obstacleAt(this.track, ob));
         if (!ride.warmup || (practice&&ride.course.title===training.title&&!ride.course.trail)) {
             gateAt(this.track, ride.course.start, 'START');
@@ -4960,14 +4991,14 @@ class World {
         model.reins.forEach(rein=>rein.visible=!fromSaddle);
         model.root.rotation.y = -ride.a;
         this.shadow?.position.set(ride.x, baseY+0.008, ride.z);
-        if (this.shadow) this.shadow.rotation.y = -ride.a;
+        if (classic && this.shadow) this.shadow.rotation.y = -ride.a;
         model.body.position.y = model.standingHeight + bounce;
         model.body.rotation.x = (ride.course.valley?Math.atan(valley.grade(ride.x,ride.z,ride.a)):0) + ride.pitch + Math.sin(this.phase) * strength * 0.025;
         model.body.rotation.z = ride.bend * strength * -0.17;
         model.neck.rotation.x = Math.sin(this.phase) * strength * 0.075 + ride.pitch * 0.22 - ride.recovery * 0.08;
         model.neck.rotation.y = -ride.bend * 0.16;
         const wind=el('weather').value==='wind'?.16:.025;
-        model.neck.locks.forEach((lock,i)=>lock.rotation.z=.23+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
+        model.neck.locks.forEach((lock,i)=>lock.rotation.z=(lock.rest??.23)+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
         const transition = Math.max(-1, Math.min(1, (ride.targetSpeed - ride.speed) / 2));
         const lift = ride.flight ? Math.sin(Math.PI * ride.flight.t / ride.flight.duration) : 0;
         const blink=Math.max(0,1-Math.abs(ride.elapsed%4.7-3.1)*9);
@@ -4988,6 +5019,11 @@ class World {
         model.hair.rotation.x=-lift*.5+strength*.23*Math.sin(this.phase);
         model.tail.rotation.z = Math.sin(ride.elapsed * 4.5) * (0.045 + strength * 0.16);
         model.tail.rotation.x = -strength * 0.17 - lift * 0.21;
+        if(!classic)for(let i=0;i<5;i++){
+            const strand=model.tail.children[i+3];
+            strand.rotation.z=(i-2)*.034+(.025+.065*strength)*Math.sin(ride.elapsed*5.2-i*.57);
+            strand.rotation.x=-.04*strength*Math.sin(this.phase-i*.55);
+        }
         const animatedGait = ride.backRemaining>0 ? 1 : ride.gait;
         const contacts = legFootfalls(animatedGait, ride.lead);
         for (const [i, leg] of model.legs.entries()){
@@ -5146,6 +5182,7 @@ class World {
         this.camera.lookAt(this.target);
         if(!classic){
             sky(this,ride,dt);
+            shadeGround(this.shadow,model,Math.max(0,ride.y),ride.course.valley?valley.elevation:null,this.renderer.shadowMap.enabled);
             venue(this,arenaVenue);
             this.extra.visible=!ride.course.trail;
             for(const rotor of this.rotors)rotor.rotation.z=ride.elapsed*(el('weather').value==='wind'?1.3:.38);
@@ -5153,6 +5190,8 @@ class World {
             if(view==='replay'&&width<660){
                 const shift=Math.min(height*.21,el('replay-panel').offsetHeight*.44);
                 this.camera.setViewOffset(width,height,0,shift,width,height);
+             }else if(mobileRide&&narrow&&cameraMode==='ride'){
+                this.camera.setViewOffset(width,height,0,height*.078,width,height);
             }else if(this.camera.view?.enabled)this.camera.clearViewOffset();
         }
         this.renderer.render(this.scene, this.camera);
@@ -7080,12 +7119,10 @@ function yardDraw(){
         room=new T.Scene();room.background=new T.Color(0xc3dadb);lighting(room);
         const barn=group(room);yard(T,barn,box,oval,mesh,tube);
         if(!classic){
-            const pad=document.createElement('canvas');pad.width=pad.height=128;
-            const c=pad.getContext('2d'),shadow=c.createRadialGradient(64,64,5,64,64,64);
-            shadow.addColorStop(0,'rgba(40,20,10,.63)');shadow.addColorStop(1,'rgba(40,20,10,0)');
-            c.fillStyle=shadow;c.fillRect(0,0,128,128);
-            room.shade=new T.Mesh(new T.PlaneGeometry(1.95,3.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,depthWrite:false}));
-            room.shade.position.y=.006;room.shade.rotation.x=-Math.PI/2;room.add(room.shade);
+            room.shade=contact(room);
+            const rim=new T.DirectionalLight(0xffedcc,1.35);
+            rim.position.set(3,4,-5);room.add(rim);
+            room.fog=new T.FogExp2(0xf8e7c9,.041);
         }
         if(!classic)batch(barn);
     }
@@ -7097,7 +7134,7 @@ function yardDraw(){
     const show=el('in-saddle').checked;
     subject.rider.visible=show;legsVisible(subject,show);subject.reins.forEach(r=>r.visible=show);
     subject.root.rotation.y=Number(el('yard-angle').value)*Math.PI/180;
-    if(room.shade){room.shade.rotation.z=subject.root.rotation.y;room.shade.scale.setScalar(horse.size)}
+    if(room.shade)shadeGround(room.shade,subject,0,null);
     el('yard-heading').textContent=horse.name+' · '+breeds[i];
     const camera=new T.PerspectiveCamera(36,stableCanvas.width/stableCanvas.height,.1,80);
     camera.position.set(0,1.65,Number(el('yard-zoom').value)/10);
