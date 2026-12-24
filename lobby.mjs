@@ -1,3 +1,4 @@
+import {character,characters,chooseCharacter} from './rider.mjs';
 import {installStud} from './stud.mjs';import {onlineName} from './rank.mjs';
 // Keep the game's controls and event listeners intact. Each control has one home.
 const $=id=>document.getElementById(id),menu=$('menu'),q=s=>menu.querySelector(s)
@@ -25,7 +26,7 @@ const sections={
  ride:['Jazda','Trening i wyprawy',[['pad','Padok'],['trail','Wyprawy'],['scene','Sceneria'],['build','Edytor']]],
  barn:['Stajnia','Konie i opieka',[['choose','Konie'],['care','Opieka'],['fitness','Rozwój'],['farm','Ośrodek'],['nursery','Hodowla']]],
  award:['Zawody','Konkursy i puchary',[['contest','Konkurs'],['cup','Puchar'],['series','Sezon'],['club','Klub']]],
- gear:['Wyposażenie','Koń i jeździec',[['tack','Sprzęt konia'],['rider','Strój jeźdźca']]],
+ gear:['Postać i sprzęt','Jeździec, strój, siodło',[['avatar','Postać'],['rider','Strój'],['tack','Sprzęt konia']]],
  star:['Kariera','Postępy i wyniki',[['career','Postępy'],['badges','Odznaki'],['history','Historia'],['ranking','Ranking'],['contract','Kontrakt']]],
  settings:['Ustawienia','Gra i pomoc',[['game','Opcje gry'],['keys','Sterowanie'],['rules','Zasady']]],
  person:['Profil jeźdźca','',[['profile','Profil']]]
@@ -76,6 +77,44 @@ page('contract',title('Sponsor'),$('patron'),$('sponsor'))
 page('game',graphics,field('ride-style'),field('gentle-controls'),version)
 pages.keys=controls;pages.rules=rules;pages.profile=profile
 profile.querySelector('.accordion-body').append(status,$('stable-import'))
+const studioPage=page('avatar')
+const preview=node('canvas','character-preview')
+preview.width=620;preview.height=398;preview.setAttribute('role','img')
+const turns=node('div','avatar-buttons'),sex=node('div','avatar-buttons'),options=node('div','avatar-options')
+const caption=node('p','avatar-status')
+let yaw=162
+const last=[0,4]
+last[Number(character.male)]=character.id
+const avatarShortcut=goto('Zmień postać','gear','avatar')
+function previewRider(changed=false){
+ const a=character
+ avatarShortcut.textContent='Postać · '+a.name
+ preview.setAttribute('aria-label','Portret 3D · '+a.name)
+ for(const [i,b] of [...sex.children].entries())b.setAttribute('aria-pressed',String(i===Number(a.male)))
+ for(const b of turns.children)b.setAttribute('aria-pressed',String((b.dataset.angle===''?null:Number(b.dataset.angle))===yaw))
+ for(const [i,b] of [...options.children].entries()){
+   const item=characters[i+Number(a.male)*4]
+   b.textContent=item.name;b.dataset.avatar=item.id
+   b.setAttribute('aria-pressed',String(item===a))
+   b.style.setProperty('--swatch',item.skin)
+ }
+ window.dispatchEvent(new CustomEvent('parkur:portrait',{detail:{canvas:preview,angle:yaw,changed}}))
+}
+function pick(id){
+ const saved=chooseCharacter(id)
+ last[Number(character.male)]=id
+ caption.textContent=character.name+(saved?' · wybrano dla wszystkich koni':' · wybór na czas tej sesji')
+ previewRider(true)
+}
+for(const [i,label] of ['Kobieta','Mężczyzna'].entries())sex.append(button(label,()=>pick(last[i])))
+for(let i=0;i<4;i++)options.append(button('',e=>pick(Number(e.currentTarget.dataset.avatar))))
+for(const [label,angle] of [['Przód',180],['Półprofil',142],['Profil',90],['Sylwetka',null]]){
+ const b=button(label,()=>{yaw=angle;previewRider()});b.dataset.angle=angle===null?'':angle;turns.append(b)
+}
+caption.setAttribute('aria-live','polite');caption.textContent=character.name+' · jedna postać dla wszystkich koni'
+studioPage.append(sex,preview,turns,options,caption,goto('Dobierz strój i fryzurę','gear','rider'))
+avatarShortcut.textContent='Postać · '+character.name
+profile.querySelector('.accordion-body').prepend(avatarShortcut)
 const badges=page('badges'),nursery=page('nursery')
 const common=node('div','horse-context');common.append(horsePicker,money)
 const bar=node('div','lobby-bar'),heading=node('h2','lobby-title'),nav=node('nav','room-nav')
@@ -123,7 +162,7 @@ const terrain=()=>['trail','valley','pony'].find(id=>pressed(id+'-mode'))
 const currentRide=()=>terrain()?'trail':'pad'
 function refresh(){
  const name=q('.horse[aria-pressed=true] .name')?.textContent||$('career-horse').value||'Wybierz konia'
- horseName.textContent=name;changeHorse.textContent=name+' · zmień'
+ horseName.textContent=name;deckButtons.gear.querySelector('small').textContent=character.name+' · strój i siodło';changeHorse.textContent=name+' · zmień'
  const where=terrain()
  tripHint.hidden=!where
  const destination=where==='trail'?$('itinerary').selectedOptions[0].textContent:where?$(where+'-mode').textContent:$('venue').disabled?'Padok':$('venue').selectedOptions[0]?.textContent
@@ -151,6 +190,7 @@ function open(area,which){
  if(tab==='contest'||tab==='cup')eventBox.insertBefore(modeInfo,$('competition-prep'))
  if(tab==='tack'||tab==='rider')gearLabels.forEach((l,i)=>l.hidden=(i<2)!==(tab==='tack'))
  display()
+ if(tab==='avatar'){preview.hidden=offlineGraphics;previewRider()}
  heading.focus({preventScroll:true});menu.scrollTop=0
 }
 function display(){
@@ -170,7 +210,7 @@ function display(){
    }))
  }
  footer.hidden=!start&&!['pad','trail','scene','build','contest','cup'].includes(tab)
- returnToRide.hidden=!['choose','care','fitness','farm','tack','rider'].includes(tab)
+ returnToRide.hidden=!['choose','care','fitness','farm','tack','rider','avatar'].includes(tab)
  refresh()
 }
 menu.addEventListener('change',()=>queueMicrotask(refresh))

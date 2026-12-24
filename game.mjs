@@ -1,4 +1,4 @@
-import {riderFace,ridingHat} from './rider.mjs';
+import {riderFace,ridingHat,character,coatShape} from './rider.mjs';
 import {foot,headMotion,jumpLeg,impulse} from './stride.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
@@ -3920,14 +3920,18 @@ function poseReins(model) {
         const side = i ? 1 : -1;
         const limb=model.limbs[i], lean=Math.max(0,-model.rider.rotation.x);
         const follow=.047*Math.sin(model.neck.rotation.x);
-        const hand=v(side*(.245+.025*lean),.325-follow,-.315-.145*lean+follow);
-        const elbow=v(side*.255,.355+.12*lean,-.045-.05*lean);
-        joint(limb.upper,v(side*.19,.591,-.013),elbow);
+        const hand=v(side*(.205+.049*lean),.31+.085*lean-follow,-.31-.148*lean+follow);
+        // Keep the forearm aimed towards the bit as the hip closes.
+        const shoulder=character.male?.211:.188;
+        const elbow=v(side*(shoulder+.028),.34+.086*lean,.011-.068*lean);
+        joint(limb.upper,v(side*shoulder,.57,-.013),elbow);
         joint(limb.lower,elbow,hand);
+        limb.glove.rotation.x=.32+.23*lean;
+        limb.foot.rotation.x=.113+.085*lean;
         limb.glove.position.set(hand.x,hand.y,hand.z);
         limb.elbow.position.set(elbow.x,elbow.y,elbow.z);
         const hip=parentPoint(model.rider,v(side*.124,.121,0));
-        const knee=v(side*.421*model.width,.326+.07*lean,-.17-.08*lean);
+        const knee=v(side*.421*model.width,.315+.058*lean,-.155-.073*lean);
         const ankle=v(side*.447*model.width,-.022,.094);
         joint(limb.thigh,hip,knee);joint(limb.calf,knee,ankle);
         limb.knee.position.set(knee.x,knee.y,knee.z);
@@ -3948,7 +3952,7 @@ function santaToday() {
     }).format(new Date()).endsWith('-12-06');
 }
 const limbShapes=classic?null:[
-    [[.92,-.52],[1.14,-.38],[1.02,-.17],[.91,.15],[.86,.42],[.79,.52]],
+    [[0,-.806],[.40,-.79],[.73,-.74],[.95,-.66],[1.08,-.55],[1.11,-.44],[1.08,-.28],[1.02,-.13],[.91,.15],[.86,.42],[.79,.52]],
     [[1.14,-.52],[1.11,-.26],[1,.04],[.79,.35],[.86,.48],[.85,.51]],
     [[1.09,-.56],[1.15,-.36],[1.12,-.22],[.98,.14],[.86,.33],[.91,.5]],
     [[1.19,-.52],[1.21,-.46],[1.08,-.42],[1.14,-.18],[1.1,.04],[.83,.34],[.93,.52]]
@@ -4003,6 +4007,7 @@ const festive=santaMode&&santaToday();
     const bridleColor = saddle.leather;
     head.blinks=[];
     const darkEye = horse.name === 'Luna' ? 0x292321 : 0x2a1812;
+    head.breath=[];
     for (const side of [
         -1,
         1
@@ -4011,7 +4016,7 @@ const festive=santaMode&&santaToday();
         eyeLid.rotation.x = -0.18;head.blinks.push(eyeLid);
         oval(head, darkEye, side * 0.155, 0.094, 0.025, 0.013, 0.019, 0.033);
         oval(head, 0x171310, side*.166,.094,.024,.003,.009,.023);
-        oval(head, 0xe7d8bd, side*.168,.102,.016,.002,.003,.005);
+        oval(head, 0xe7d8bd, side*.168,.102,.016,.002,.0028,.006);
         oval(head, 0xb9a388, side * 0.165, 0.104, 0.008, 0.0035, 0.0065, 0.007);
         const ear = group(head, side * 0.077, 0.102, 0.158);
         ear.rotation.x = 0.63;
@@ -4022,6 +4027,7 @@ const festive=santaMode&&santaToday();
         ears.push(ear);
         const nostril = oval(head, mixHorseColor(build.muzzle, 0x2b211f, 0.35), side * 0.109, 0.033, -0.426, 0.021, 0.032, 0.05);
         nostril.rotation.y = side * 0.40;
+        head.breath.push(nostril);
         oval(head, 0x2b211f, side * 0.12, 0.037, -0.43, 0.014, 0.021, 0.036).rotation.y = side * 0.40;
         beam(head, mixHorseColor(build.muzzle, 0x291e1a, 0.50), v(side * 0.076, -0.055, -0.478), v(side * 0.105, -0.057, -0.327), 0.007);
         beam(head, bridleColor, v(side * 0.113, 0.118, 0.156), v(side * 0.164, 0.015, 0.09), 0.012);
@@ -4125,32 +4131,43 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     }
     const rider = group(body, 0, 0.49, 0.03);
     const reins = [],limbs=[];
+    const male=character.male,skin=parseInt(character.skin.slice(1),16);
+    const strand=[character.hair,0x743c27,0xd3a05d,0x30231d][clothing.hair||0];
     const helmet=accentGear[clothing.helmet||0],boot=[0x342c28,0x161b23,0x7f442b][clothing.boots||0];
     const glove=[0x322826,0x11151c,0xeee9da][clothing.gloves||0];
     if(clothing.vest)oval(rider,accentGear[clothing.vest-1],0,.44,0,.255,.30,.162);
     const hair=group(rider,0,.82,.055);
-    if(clothing.hair){
-        const count=[0,5,7,2][clothing.hair];
-        for(let i=0;i<count;i++)oval(hair,[0,0x743c27,0xd3a05d,0x30231d][clothing.hair],(i%2?.014:-.014),-i*.047,i*.029,.055-i*.004,.061,.05);
+    if(clothing.hair===1||clothing.hair===2){
+        const braid=clothing.hair===2;
+        for(let i=0;i<9;i++){
+            const t=i/8;
+            oval(hair,strand,braid?(i%2?.012:-.012):.009*Math.sin(5*t),-.30*t,.037+.113*Math.sin(t*1.6),.046-.022*t,.061-.018*t,.048-.018*t).rotation.x=-.32;
+        }
+        oval(hair,helmet,0,-.041,.053,.052,.022,.048);
     }
     if(!classic){
         oval(rider,outfit.breeches,0,.117,.012,.194,.117,.139);
         oval(rider,outfit.jacket,0,.22,.006,.196,.137,.139);
         oval(rider,0x382e27,0,.176,.005,.203,.04,.145);
         box(rider,brass,0,.175,-.144,.047,.035,.01);
-        oval(rider,0xd4a180,0,.686,-.032,.079,.095,.073);
+        oval(rider,skin,0,.692,-.032,.077,.106,.074);
 
         for(let j=0;j<4;j++)oval(rider,brass,.021,.34+j*.074,-.153,.008,.008,.005);
     }
-    oval(rider, outfit.jacket, 0, 0.43, -0.015, 0.24, 0.33, 0.14);
+    if(!classic){
+        mesh(rider,coatShape(male),outfit.jacket,0,0,-.008,1,1,male?.63:.694);
+        for(const side of [-1,1]){
+            beam(rider,outfit.trim,v(side*.092,.325,-.121),v(side*.166,.34,-.081),.004);
+        }
+    }else oval(rider, outfit.jacket, 0, 0.43, -0.015, 0.24, 0.33, 0.14);
     oval(rider, outfit.trim, 0, 0.675, -0.053, 0.091, 0.035, 0.083);
     if(!classic){
         for(const side of [-1,1]){
-            oval(rider,outfit.jacket,side*.078,.572,-.115,.037,.089,.015).rotation.z=-side*.43;
-            beam(rider,outfit.trim,v(side*.107,.638,-.125),v(side*.006,.476,-.159),.005);
+            oval(rider,outfit.jacket,side*.078,.572,-.135,.037,.089,.016).rotation.z=-side*.43;
+            beam(rider,outfit.trim,v(side*.107,.638,-.149),v(side*.006,.476,-.163),.004);
         }
     }
-    box(rider, outfit.trim, 0, 0.416, -0.147, 0.009, 0.145, 0.012);
+    box(rider, outfit.trim, 0, 0.416, -0.15, 0.006, 0.145, 0.012);
     if(classic)oval(rider, 0xd8a987, 0, 0.82, -0.055, 0.128, 0.155, 0.13);
     if(festive){
 oval(rider,0xfff6e5,0,.91,-.067,.16,.045,.16);
@@ -4178,11 +4195,11 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         }
         if(!festive){
           if(classic)oval(rider,0x382519,side*.054,.811,-.169,.012,.008,.009);
-          oval(rider,0xd19373,side*.112,.806,-.043,.014,.028,.018);
+          oval(rider,skin,side*.112,.806,-.043,.014,.028,.018);
           if(!classic){
-              const strand=[0x4c3025,0x743c27,0xd3a05d,0x30231d][clothing.hair||0];
-              oval(rider,strand,side*.092,.852,-.022,.033,.059,.079);
-              oval(rider,strand,side*.07,.803,.017,.05,.077,.068);
+              if(side===1)oval(rider,strand,0,.833,.022,.114,.104,.082);
+              oval(rider,strand,side*.091,.858,-.021,.031,.053,.077);
+              oval(rider,strand,side*.065,.814,.026,.046,.069,.069);
           }
           if(classic)beam(rider,helmet,v(side*.121,.89,-.086),v(side*.077,.727,-.12),.007);
         }
@@ -4692,6 +4709,28 @@ const obstacleColors = {
     triple: 0x48719e,
     liverpool: 0x397d8d
 };
+// One cached painted cylinder per colour. Falling bars retain their own pivot.
+const railFinishes=new Map();
+function enamel(color){
+    if(railFinishes.has(color))return railFinishes.get(color);
+    const c=document.createElement('canvas');c.width=128;c.height=1152;
+    const g=c.getContext('2d');
+    for(let i=0;i<9;i++){
+        g.fillStyle='#'+(i%2?cream:color).toString(16).padStart(6,'0');
+        g.fillRect(0,i*128,128,128);
+        if(i%2===0)for(const y of [8,115]){
+            g.fillStyle='#fff4d8';g.fillRect(0,i*128+y,128,4);
+        }
+    }
+    for(let i=0;i<610;i++){
+        g.fillStyle=i%3?'#44322814':'#fffcec2c';
+        g.fillRect((i*73)%128,(i*i*31+i*51)%1152,1,6+(i%21));
+    }
+    for(const y of [0,1140]){g.fillStyle='#38453f';g.fillRect(0,y,128,12)}
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    const finish=new T.MeshStandardMaterial({map,roughness:.55});
+    railFinishes.set(color,finish);return finish;
+}
 function obstacleAt(parent, ob) {
     const spec = specFor(ob), color = obstacleColors[ob.kind];
     const root = group(parent, ob.x, ob.natural ? valley.elevation(ob.x,ob.z) : 0, ob.z);
@@ -4711,7 +4750,10 @@ function obstacleAt(parent, ob) {
     function rail(y, z, angle = 0) {
         const bar = group(root, 0, y, z);
         bar.rotation.z = angle;
-        for(let i = -4; i <= 4; i++){
+        if(!classic){
+            const pole=new T.Mesh(tube,enamel(color));pole.scale.set(.07,spec.width,.07);
+            pole.castShadow=true;pole.receiveShadow=true;pole.rotation.z=Math.PI/2;bar.add(pole);
+        }else for(let i = -4; i <= 4; i++){
             const piece = mesh(bar, tube, i % 2 ? cream : color, i * spec.width / 9, 0, 0, 0.07, spec.width / 9 + 0.003, 0.07);
             piece.rotation.z = Math.PI / 2;
         }
@@ -4903,7 +4945,7 @@ class World {
         this.renderer.render(this.scene, camera);
         canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
     }
-    equipmentPortrait(canvas, horse, clothing) {
+    equipmentPortrait(canvas, horse, clothing, portraitAngle=null) {
         const studio = new T.Scene();
         lighting(studio);
         studio.background = new T.Color(0x596f63);
@@ -4911,6 +4953,15 @@ class World {
         const camera = new T.PerspectiveCamera(33, canvas.width / canvas.height, 0.1, 30);
         camera.position.set(6.8, 2.9, -2.9);
         camera.lookAt(0, horse.size * 1.39, -0.05);
+        if(portraitAngle!==null){
+            mannequin.root.rotation.y=portraitAngle*Math.PI/180;
+            const target=mannequin.gaze.getWorldPosition(new T.Vector3());
+            target.y+=.068*horse.size;
+            camera.position.copy(target);camera.position.z+=1.045*horse.size;
+            camera.lookAt(target);studio.background=new T.Color(0x697f75);
+            const rim=new T.DirectionalLight(0xffe6bf,1.3);
+            rim.position.set(3,3,-4);studio.add(rim);
+        }
         this.renderer.setSize(canvas.width, canvas.height, false);
         this.renderer.render(studio, camera);
         canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
@@ -5125,6 +5176,8 @@ class World {
         const transition = Math.max(-1, Math.min(1, (ride.targetSpeed - ride.speed) / 2));
         const lift = ride.flight ? Math.sin(Math.PI * ride.flight.t / ride.flight.duration) : 0;
         model.neck.rotation.x-=.21*lift;
+        const breath=(.5+.5*Math.sin(ride.elapsed*1.72+this.phase*.5))*(.04+.13*strength);
+        for(const n of model.head.breath){n.scale.y=.032*(1+breath);n.scale.z=.05*(1+.6*breath)}
         const blink=Math.max(0,1-Math.abs(ride.elapsed%4.7-3.1)*9);
         for(const lid of model.head.blinks)lid.scale.x=.020+.014*blink;
         model.head.rotation.x = -.91 + lift * .44 + .028*Math.sin(this.phase+.52)*strength - transition * 0.055;
@@ -5132,7 +5185,9 @@ class World {
             ear.rotation.y = (i?1:-1)*(.09+.46*Math.pow(Math.max(0,Math.sin(ride.elapsed*1.53+i*2.7)),6)*(1-lift));
             ear.rotation.x = 0.63 - lift * 0.37 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
-        model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
+        const seat=ride.gait===2?.103:ride.gait>=3?.157:.045;
+        const forward=ride.flight?Math.sin(Math.PI*Math.min(1,ride.flight.t/ride.flight.duration))**1.25:0;
+        model.rider.rotation.x = -seat*strength -.52*forward + (1-forward)*Math.sin(this.phase*(ride.gait===2?2:1)-.37)*strength*.052 - transition*.064+ride.recovery*.082;
         model.rider.rotation.x+=.028*pulse;
         model.rider.rotation.z=-.064*ride.bend+.018*strength*Math.sin(this.phase);
         model.blinkRider?.(ride.elapsed,lift,ride.stage==='finished'?1:0);
@@ -5140,7 +5195,7 @@ class World {
         const target=ride.next;
         const aim=target?Math.atan2(target.x-ride.x,ride.z-target.z)-ride.a:0;
         model.gaze.rotation.y=-ride.bend*.18-(target&&Math.cos(aim)>.62?.29*Math.sin(aim)*(1-lift):0);
-        model.rider.position.y = 0.49-.009*pulse + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
+        model.rider.position.y = 0.49-.009*pulse + lift * .083 + (ride.gait===2 ? strength*(1-lift)*.038*(1-Math.cos(this.phase*2-.37)):0);
         poseReins(model);
         this.crowdTime += dt;
         this.crowdArms.forEach((arm, i)=>{
@@ -7397,6 +7452,13 @@ el('in-saddle').oninput=()=>{
 stableCanvas.onpointerdown=e=>{stableCanvas.setPointerCapture(e.pointerId);stableCanvas.start=[e.clientX,Number(el('yard-angle').value)]};
 stableCanvas.onpointermove=e=>{if(!stableCanvas.hasPointerCapture(e.pointerId))return;const [x,v]=stableCanvas.start;el('yard-angle').value=((e.clientX-x+v+1980)%360)-180;yardSchedule()};
 el('yard-shot').onclick=()=>stableCanvas.toBlob(blob=>download(blob,'Stajnia-'+(youngster?.name||horses[choice.selectedIndex].name)+'.png'));
+window.addEventListener('parkur:portrait',e=>{
+    if(!world)return;
+    const {canvas,angle,changed}=e.detail;
+    if(changed)previousHorse=-1;
+    world.equipmentPortrait(canvas,horses[horseIndex],selectedEquipment(),angle);
+    world.draw(ride,0,true,true,false,false);
+});
 const movie=el('movie');let capture;
 if(arena.captureStream&&window.MediaRecorder){
     movie.hidden=false;

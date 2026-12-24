@@ -1,6 +1,20 @@
-# Parkur Sandry · 6.1.1
+# Parkur Sandry · 6.2.0
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
+
+## Postać i sprzęt w 6.2.0
+
+Na ekranie głównym wybierz **Postać i sprzęt → Postać**. Możesz wybrać Sandrę, Maję, Lenę, Julię, Adama, Filipa, Leona lub Michała. Cztery przyciski pokazują przód, półprofil, profil albo sylwetkę na koniu. Wybór działa od razu. Przeglądarka przechowuje go lokalnie pod osobnym kluczem `parkur-avatar-v1` dla wszystkich koni. Po zablokowaniu zapisu wybór obowiązuje do przeładowania. Ubranie i sprzęt nadal dobierasz dla konkretnego konia. Nowe twarze są częścią standardowego widoku Three.js. Uproszczony tryb klasyczny nie pokazuje wszystkich szczegółów.
+
+W 3D zmieniliśmy kształt twarzy, ramion i marynarki, włosy, kask, pracę rąk, ustawienie butów oraz płynność przejścia do półsiadu. U koni chrapy poruszają się w rytmie oddechu. Drągi mają paski, ślady zużycia i zabezpieczone końce. Boksy mają zasuwy i okucia, a pobocza w terenie kępy kwiatów i trawę w różnych odcieniach. Zmiany nie modyfikują parametrów jazdy, kar ani zapisów kariery.
+
+### Jak dopasowano ruch
+
+W analizie wykorzystano 946 zdjęć [COCO 2017](https://cocodataset.org/#download) i 296 zdjęć [Stanford 40 Actions](https://vision.stanford.edu/Datasets/40actions.html). Oznaczenia COCO oraz estymator RTMPose pozwoliły oszacować kąty w 981 kadrach. W 416 zdjęciach z widocznymi punktami COCO mediana odchylenia tułowia od pionu wyniosła około 8°, a kąta w kolanie 135°. To pomiary w płaszczyźnie obrazu, zależne od perspektywy. Posłużyły do ręcznego dostrojenia animacji.
+
+Ponownie wykorzystano 288 klipów [UCF101](https://www.crcv.ucf.edu/research/data-sets/ucf101/) z 50 grup. Tym razem oszacowano pozycję jeźdźca w 864 klatkach. W 94 klipach uzyskano wynik dla tułowia, w 35 również dla nogi. W pozostałych zabrakło wystarczająco czytelnych punktów. Gra nie zawiera tych zdjęć, nagrań ani modeli analitycznych. Twarze są autorskie.
+
+Testy objęły symulacje `node qa/rides.mjs`, ciągłość ruchu `node qa/stride.mjs`, widok komputerowy oraz mobilny 390 × 844 w Chromium. Nie mierzono wydajności na fizycznym telefonie.
 
 ## Konie w 6.1.1
 

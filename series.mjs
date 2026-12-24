@@ -93,6 +93,17 @@ export function yard(T,stage,box,oval,mesh,cylinder){
       box(stage,slate,side*1.84,.92,z,.14,1.74,2.26);
       for(const sign of [-1,1])box(stage,oak,side*1.74,.94,z,.08,.105,2.7).rotation.x=.64*sign;
       box(stage,0xd7b567,side*1.72,1.93,z,.08,.28,.84);
+      // Recessed door panels, bolt plates, studs and slide latch.
+      for(let j=-5;j<=5;j++)box(stage,0x203831,side*1.762,.93,z+.19*j,.019,1.64,.012);
+      for(const y of [.36,1.56]){
+          box(stage,iron,side*1.69,y,z-.89,.038,.105,.52);
+          for(const d of [-1.04,-.78])oval(stage,0xc0ad89,side*1.658,y,z+d,.023,.024,.024);
+      }
+      box(stage,pine,side*1.727,1.783,z,.12,.064,2.29);
+      box(stage,iron,side*1.67,1.56,z+1.12,.08,.09,.39);
+      box(stage,0xc3b194,side*1.62,1.56,z+1.085,.042,.052,.32);
+      for(const d of [-.35,.35])oval(stage,iron,side*1.674,1.93,z+d,.012,.017,.017);
+      for(let j=-3;j<=3;j++)box(stage,pine,side*1.81,3.994,z+.55*j,.17,.84,.026);
       box(stage,pine,0,4.4,z+1.93,5,.21,.23);
       box(stage,0xffedc4,0,4.21,z+1.93,1.8,.1,.18);
     }

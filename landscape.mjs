@@ -220,7 +220,7 @@ export function cloudMap(){
 
 // Grass tufts follow both sides of the trail, leaving the measured lane clear.
 export function verges(parent,path,elevation,wet){
-    const rows=[],o=new T.Object3D(),rnd=random(319);
+    const rows=[],blooms=[],o=new T.Object3D(),rnd=random(319),seed=random(942);
     for(let i=1;i<path.length;i++){
         const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz);
         for(let j=0;j<d*2;j++){
@@ -232,9 +232,20 @@ export function verges(parent,path,elevation,wet){
             o.scale.set(.55+rnd()*.62,h,1);o.rotation.y=rnd()*tau;
             const yaw=o.rotation.y,dx2=Math.cos(yaw)*.5,dz2=-Math.sin(yaw)*.5;
             o.rotation.order="YXZ";o.rotation.z=Math.atan(elevation(x+dx2,z+dz2)-elevation(x-dx2,z-dz2));o.updateMatrix();
-            rows.push([o.matrix.clone()]);
+            rows.push([o.matrix.clone(),new T.Color().setHSL(.19+.035*noise(x*.17,z*.17),.25,.78+.11*seed())]);
+            if(seed()<.09 && noise(x*.073,z*.073)>.05){
+                const hue=seed()<.4?0xf9cb59:0xfff1de;
+                for(let k=0;k<6;k++){
+                    const u=x+.46*(seed()-.5),v=z+.46*(seed()-.5);
+                    if(wet?.(u,v))continue;
+                    o.position.set(u,elevation(u,v)+h*(.34+.23*seed()),v);
+                    o.scale.set(.036,.024,.036);o.updateMatrix();
+                    blooms.push([o.matrix.clone(),new T.Color(hue)]);
+                }
+            }
         }
     }
+    batch(parent,flower,painted,blooms);
     batch(parent,board,grass,rows);
 }
 
