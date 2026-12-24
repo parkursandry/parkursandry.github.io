@@ -102,7 +102,7 @@ export function yard(T,stage,box,oval,mesh,cylinder){
     }
     box(stage,slate,side*1.6,4.9,0,3.9,.2,21).rotation.z=-side*.33;
     box(stage,0x46603f,0,-.23,side*16,80,.36,20);
-    for(let i=0;i<11;i++)oval(stage,0x5b7950,(i-5)*2.1,1.3,side*14,2,2+i%3,2);
+    if(!T.InstancedMesh)for(let i=0;i<11;i++)oval(stage,0x5b7950,(i-5)*2.1,1.3,side*14,2,2+i%3,2);
  }
  if(cylinder)mesh(stage,cylinder,0x45646d,-1.28,.27,-2.7,.34,.52,.34);
 }

@@ -5,7 +5,7 @@ export function batch(root){
   root.updateMatrixWorld(true);
   const inverse=root.matrixWorld.clone().invert(), sets=new Map();
   root.traverse(n=>{
-    if(!n.isMesh||n.material.map||n.children.length)return;
+    if(!n.isMesh||n.isInstancedMesh||n.material.map||n.children.length)return;
     const k=n.geometry.uuid+n.material.uuid;
     if(!sets.has(k))sets.set(k,[]);
     sets.get(k).push(n);
@@ -14,6 +14,7 @@ export function batch(root){
     if(list.length<3)continue;
     const first=list[0],mesh=new T.InstancedMesh(first.geometry,first.material,list.length);
     mesh.receiveShadow=true;
+    mesh.castShadow=first.castShadow&&first.geometry.type==="CylinderGeometry";
     list.forEach((m,i)=>{mesh.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld));m.removeFromParent()});
     root.add(mesh);
   }
@@ -24,7 +25,7 @@ export function quality(w){
   w.renderer.setPixelRatio(Math.min(devicePixelRatio,ratios[level]));
   w.q=level;w.times=0;w.frames=0;
 }
-const light={day:[0xaaceda,0xffefd9,2.1,2.3],sunset:[0xf6c29d,0xffb278,1.55,2.65],night:[0x283b61,0xc3deff,1.84,1.92],dawn:[0xd6c6d6,0xffd0ab,1.8,1.9]};
+const light={day:[0xa4c5dc,0xffefd9,1.63,3.04],sunset:[0xf6c29d,0xffb278,1.55,2.65],night:[0x283b61,0xc3deff,1.84,1.92],dawn:[0xd6c6d6,0xffd0ab,1.8,1.9]};
 export function sky(w,r,dt){
   if(w.q!==value('quality'))quality(w);
   if(dt>0&&w.q==='auto'){
@@ -43,14 +44,25 @@ export function sky(w,r,dt){
     const sun=scene.children.find(n=>n.isDirectionalLight);
     sun.color.set(hue);sun.intensity=intensity*(weather==='rain'?.56:1);
     sun.position.set(time==='dawn'?48:-34,time==='sunset'?17:54,23);
+    w.sun=sun;w.sunOffset=sun.position.clone();
+    if(!sun.target.parent)scene.add(sun.target);
+    Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.5,far:115});
+    sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;
     scene.children.find(n=>n.isHemisphereLight).intensity=hemi;
     scene.background.set(bg);
     if(['fog','rain','snow'].includes(weather))scene.background.lerp(new T.Color(0x9caab1),.54);
     scene.fog.color.copy(scene.background);
     scene.fog.near=weather==='fog'?10:58;scene.fog.far=weather==='fog'?78:202;
-    w.renderer.shadowMap.enabled=['high','ultra'].includes(w.q);
+    w.renderer.shadowMap.enabled=['high','ultra'].includes(w.q)||w.q==='auto'&&w.renderer.getPixelRatio()>=1;
     if(w.renderer.shadowMap.enabled)sun.shadow.camera.updateProjectionMatrix();
   }
+  if(w.q==='auto'){
+    const ratio=w.renderer.getPixelRatio();
+    if(ratio<.94)w.renderer.shadowMap.enabled=false;
+    if(ratio>=1.15)w.renderer.shadowMap.enabled=true;
+  }
+  w.sun.target.position.set(r.x,w.horse.root.position.y-r.y,r.z);
+  w.sun.position.copy(w.sunOffset).add(w.sun.target.position);
   if(!w.flakes){
     const points=Float32Array.from({length:1800},()=>Math.random()*36-18);
     w.flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(points,3)),new T.PointsMaterial({transparent:true,opacity:.67,depthWrite:false}));

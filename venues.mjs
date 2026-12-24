@@ -1,3 +1,4 @@
+import {ridge,woodland,cloudMap} from './landscape.mjs';
 import * as T from './vendor/three.module.min.js';
 import {batch} from './riding.mjs';
 export const venues=['Akademia Sandry','Hala treningowa','Stadion Grand Prix','Polana w lesie','Przełęcz górska','Dziedziniec stadniny','Brzeg jeziora','Pola i wiatraki','Arena nocna','Finał mistrzostw'];
@@ -44,18 +45,14 @@ export function venue(w,id){
    for(let j=-2;j<=2;j++)box(0xfff9d4,x+j*1.35,18,s*54,1.2,2,.42);
   }
  }
- if([0,3,4,6,7].includes(id)){
-  for(let i=0;i<32;i++){
-   const h=(id===4?66:23)*(rng()*.7+.4),a=i*Math.PI/16;
-   const x=Math.sin(a)*137,z=Math.cos(a)*137;
-   peak(id===4?0x687789:0x587b66,x,h*.45,z,54,h,46);
-   if(id===4)peak(0xe4eeed,x,h*.868,z,10,h*.19,9);
-  }
- }
- if(id===3)for(let i=0;i<310;i++){
-   const a=rng()*Math.PI*2,r=72+rng()*24,x=r*Math.sin(a),z=r*Math.cos(a),h=7+rng()*10;
-   box(0x523d27,x,h*.26,z,.6,h*.52,.6);
-   peak(i%2?0x214c41:0x3c6349,x,h*.65,z,3.8,h,3.8);
+ if(id!==1)ridge(g,id===4,id===6?143:99);
+ if(id===3){
+   const forest=[];
+   for(let i=0;i<230;i++){
+     const a=rng()*Math.PI*2,r=72+rng()*24;
+     forest.push({x:r*Math.sin(a),z:r*Math.cos(a),height:7+rng()*10,radius:.35,birch:i%5===0});
+   }
+   woodland(g,forest);
  }
  if(id===5)for(const s of [-1,1])for(let i=-3;i<=3;i++){
    box(0xdcbf91,i*12,4,s*67,11.9,8,9);
@@ -77,12 +74,14 @@ export function venue(w,id){
 export function horizon(w,sun,time){
  if(!w.dome){
    const shader=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
-    uniforms:{uSky:{value:new T.Color()},uTop:{value:new T.Color()},uSun:{value:new T.Vector3()}},
+    uniforms:{uCloud:{value:cloudMap()},uSky:{value:new T.Color()},uTop:{value:new T.Color()},uSun:{value:new T.Vector3()}},
     vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 dir;uniform vec3 uSky,uTop,uSun;
+    fragmentShader:`varying vec3 dir;uniform sampler2D uCloud;uniform vec3 uSky,uTop,uSun;
     void main(){vec3 d=normalize(dir);float l=max(dot(d,uSun),0.);
     vec3 col=mix(uSky,uTop,smoothstep(.0,.68,d.y));
     col+=vec3(1.,.79,.52)*(.36*pow(l,38.)+1.1*smoothstep(.999,.9995,l));
+    float clouds=texture2D(uCloud,vec2(.5)+d.xz*.485/(.99+d.y*.55)).r;
+    col=mix(col,uSky*1.14+vec3(.11),smoothstep(.26,.88,clouds)*smoothstep(.01,.24,d.y)*.86);
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -93,5 +92,5 @@ export function horizon(w,sun,time){
  const u=w.dome.material.uniforms;
  u.uSky.value.copy(w.scene.background);
  u.uTop.value.set(({dawn:0x587bb0,day:0x387fb7,night:0x080f28,sunset:0x774966})[time]);
- u.uSun.value.copy(sun.position).normalize();
+ u.uSun.value.copy(sun.position).sub(sun.target.position).normalize();
 }

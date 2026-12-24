@@ -1,3 +1,4 @@
+import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,hairBands,timber} from './anatomy.mjs';
 import {contact,fenceShade,ground as shadeGround} from './finish.mjs';
 import {eventCard,pacer,yard} from './series.mjs';
@@ -2994,7 +2995,7 @@ function matte(color) {
 }
 const cube = new T.BoxGeometry();
 const round = new T.SphereGeometry(1, 16, 11);
-const tube = new T.CylinderGeometry(1, 1, 1, 12);
+const tube = new T.CylinderGeometry(1, 1, 1, 16);
 const wood = 0x69513e, cream = 0xe9ddd0, dark = 0x303d38, brass = 0xf0cd75;
 function mesh(parent, geometry, color, x, y, z, sx, sy, sz) {
     const m = new T.Mesh(geometry, matte(color));
@@ -3890,13 +3891,17 @@ function poseGroundLeg(leg, reach, lift, rise) {
     knee.rotation.x = kneeAngle;
     hoof.rotation.x = -hip.rotation.x - kneeAngle + lift * (leg.back ? -0.5 : 0.8);
 }
-function animateGroundLeg(leg, cycle, contact, gait, strength, rise) {
+function animateGroundLeg(leg, cycle, contact, gait, strength, rise, stride=0, size=1) {
     const phase = ((cycle - contact) % 1 + 1) % 1;
-    const planted = gait === 3 ? .47 : gait === 2 ? .54 : .64;
-    const amplitude = strength * (gait === 3 ? .35 : gait === 2 ? .31 : .27);
-    const swing = Math.max(0, (phase - planted) / (1 - planted));
-    const reach = phase <= planted ? amplitude * (2 * phase / planted - 1) : amplitude * Math.cos(Math.PI * swing);
-    const lift = Math.sin(Math.PI * swing) * strength * (gait === 3 ? .26 : gait === 2 ? .21 : .15);
+    // Match travel during support, round off the toe-off and landing.
+    const planted = gait===3?.34:gait===2?.48:.615;
+    const metres=stride>0?stride:gait===3?3.45:gait===2?2.1:1.55;
+    const amplitude=Math.min(.53,metres*planted/(2*size))*strength;
+    const swing=Math.max(0,(phase-planted)/(1-planted));
+    const u=swing*swing*(3-2*swing);
+    const reach=amplitude*(phase<=planted?2*phase/planted-1:
+        1-2*u+.62*Math.sin(2*Math.PI*swing)*swing*(1-swing));
+    const lift=Math.sin(Math.PI*swing)**2*strength*(gait===3?.32:gait===2?.235:.145)*(leg.back?.87:1);
     poseGroundLeg(leg, reach, lift, rise);
 }
 function parentPoint(node, point) {
@@ -3944,6 +3949,12 @@ function santaToday() {
         timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit'
     }).format(new Date()).endsWith('-12-06');
 }
+const limbShapes=classic?null:[
+    [[.92,-.52],[1.14,-.38],[1.02,-.17],[.91,.15],[.86,.42],[.79,.52]],
+    [[1.14,-.52],[1.11,-.26],[1,.04],[.79,.35],[.86,.48],[.85,.51]],
+    [[1.09,-.56],[1.15,-.36],[1.12,-.22],[.98,.14],[.86,.33],[.91,.5]],
+    [[1.19,-.52],[1.21,-.46],[1.08,-.42],[1.14,-.18],[1.1,.04],[.83,.34],[.93,.52]]
+].map(points=>new T.LatheGeometry(points.map(([x,y])=>new T.Vector2(x,y)),16));
 function horseModel(parent, horse, clothing = defaultEquipment) {
 const festive=santaMode&&santaToday();
     const build = horseBuilds[[0,1,2,3,4,5,4,3,0,2][horses.indexOf(horse)]] ?? horseBuilds[1];
@@ -4100,6 +4111,17 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         beam(stirrup, 0xb5afa5, v(0, 0.105, 0), v(0, -0.015, 0.059), 0.01);
         box(stirrup, 0x7f8882, 0, -0.019, -0.004, 0.071, 0.025, 0.14);
     }
+    if(!classic){
+        const girth=new T.Mesh(new T.TorusGeometry(.376,.019,8,48),matte(saddle.leather));
+        girth.scale.set(build.barrel,1.07,1.8);girth.position.set(0,-.013,-.27);body.add(girth);
+        for(const side of [-1,1]){
+            const ring=new T.Mesh(new T.TorusGeometry(.032,.005,7,24),matte(0xd0b575));
+            ring.rotation.y=Math.PI/2;ring.position.set(side*.14,-.061,-.327);head.add(ring);
+            beam(head,bridleColor,v(side*.153,.136,.146),v(side*.164,.016,.07),.011);
+            beam(head,bridleColor,v(side*.164,.016,.07),v(side*.139,-.061,-.327),.011);
+            oval(head,0xcab081,side*.169,.017,.07,.006,.016,.016);
+        }
+    }
     const rider = group(body, 0, 0.49, 0.03);
     const reins = [],limbs=[];
     const helmet=accentGear[clothing.helmet||0],boot=[0x342c28,0x161b23,0x7f442b][clothing.boots||0];
@@ -4109,6 +4131,15 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     if(clothing.hair){
         const count=[0,5,7,2][clothing.hair];
         for(let i=0;i<count;i++)oval(hair,[0,0x743c27,0xd3a05d,0x30231d][clothing.hair],(i%2?.014:-.014),-i*.047,i*.029,.055-i*.004,.061,.05);
+    }
+    if(!classic){
+        oval(rider,outfit.breeches,0,.117,.012,.194,.117,.139);
+        oval(rider,outfit.jacket,0,.22,.006,.196,.137,.139);
+        oval(rider,0x382e27,0,.176,.005,.203,.04,.145);
+        box(rider,brass,0,.175,-.144,.047,.035,.01);
+        oval(rider,0xd4a180,0,.686,-.032,.079,.095,.073);
+        oval(rider,0xd6a381,0,.792,-.174,.022,.031,.023);
+        for(let j=0;j<4;j++)oval(rider,brass,.021,.34+j*.074,-.153,.008,.008,.005);
     }
     oval(rider, outfit.jacket, 0, 0.43, -0.015, 0.24, 0.33, 0.14);
     oval(rider, outfit.trim, 0, 0.67, -0.07, 0.125, 0.035, 0.09);
@@ -4134,6 +4165,10 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
           knee:oval(body,outfit.breeches,0,0,0,.092,.091,.092),
           foot:oval(body,boot,side*.445,-.04,.018,.07,.056,.144)
         });
+        if(!classic){
+            const limb=limbs.at(-1);
+            [limb.upper,limb.lower,limb.thigh,limb.calf].forEach((part,i)=>part.geometry=limbShapes[i]);
+        }
         if(!festive){
           oval(rider,0x382519,side*.054,.811,-.169,.012,.008,.009);
           oval(rider,0xc68a6a,side*.12,.802,-.04,.021,.032,.022);
@@ -4141,8 +4176,16 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         }
         reins.push(beam(body, saddle.leather, v(side * 0.27, 0.8, -0.30), v(side * 0.13, 0.9, -1.4), 0.012));
     }
+    // Stabilise the gaze as the torso folds over a fence.
+    const gaze=group(rider,0,.687,-.03);
+    if(!classic){
+        for(const node of [...rider.children]){
+            if(node===gaze||node.position.y<.715)continue;
+            node.position.sub(gaze.position);gaze.add(node);
+        }
+    }
     const model = {
-        hair,root,limbs,
+        gaze,hair,root,limbs,
         body,
         rider,
         neck,
@@ -4369,7 +4412,10 @@ function buildWoodland(scene, countryside = false) {
     if (countryside) valley.paintValley(ctx, random);
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.beginPath();
-    (countryside ? valley.route : trailPath).forEach(([x,z], i) => i ? ctx.lineTo(x,z) : ctx.moveTo(x,z));
+    const route=countryside?valley.route:trailPath;
+    const [[sx,sz],[tx,tz]]=route, approach=14/Math.hypot(tx-sx,tz-sz);
+    ctx.moveTo(sx+(sx-tx)*approach,sz+(sz-tz)*approach);
+    route.forEach(([x,z])=>ctx.lineTo(x,z));
     for (const [width,color] of [[6.5,'#777344'],[4.7,'#99845d'],[3.2,'#a58c65']]) {
         ctx.lineWidth = width;
         ctx.strokeStyle = color;
@@ -4407,6 +4453,11 @@ function buildWoodland(scene, countryside = false) {
     const ground = new T.Mesh(geometry,
         new T.MeshStandardMaterial({ map: new T.CanvasTexture(floor) }));
     ground.material.map.colorSpace=T.SRGBColorSpace;
+    if(!classic){
+        soil(ground.material);ground.receiveShadow=true;
+        ground.material.map.anisotropy=4;
+        verges(scene,countryside?valley.route:trailPath,countryside?valley.elevation:()=>0,countryside?valley.inRiver:null);
+    }
     if(!countryside)ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
     if (countryside) {
@@ -4420,6 +4471,11 @@ function buildWoodland(scene, countryside = false) {
             })) continue;
             box(scene,i%3 ? 0xc4a65f : 0xa38e49,x,valley.elevation(x,z)+.22,z,.12,.44,.13);
         }
+    }
+    if(!classic){
+        woodland(scene,countryside?valleyTrees:woodlandTrees,countryside?valley.elevation:undefined);
+        ridge(scene,false,215);
+        return;
     }
     const pine = new T.CylinderGeometry(0.08,1,1,8);
     for (const {x,z,height:h,radius:r,birch} of (countryside ? valleyTrees : woodlandTrees)) {
@@ -4517,7 +4573,14 @@ function buildArena(scene) {
         28
     ]){
         const barn = group(scene, x, 0, -65 - random() * 5);
-        box(barn, 0xd4b89c, 0, 2.05, 0, 12, 4.1, 7.5);
+        box(barn, 0xc3aa86, 0, 2.05, 0, 12, 4.1, 7.5);
+        for(let i=-12;i<=12;i++){
+            const h=1.89-.147*Math.abs(i);
+            box(barn,0x784c35,i*.49,4.08+h*.5,0,.5,h,7.44);
+            box(barn,0x4a3b30,i*.49,4.1+h*.5,3.737,.046,h,.05);
+        }
+        box(barn,0x493729,0,4.06,3.8,12.4,.15,.23);
+        box(barn,0x4d3025,0,6.01,0,12.98,.17,.27);
         for (const dir of [
             -1,
             1
@@ -4551,6 +4614,7 @@ function buildArena(scene) {
             box(barn,0xc8ae8a,x,3.35,-3.84,.07,.8,.07);
         }
     }
+    if(!classic){perimeter(scene);return;}
     for(let i = 0; i < 84; i++){
         let x = random() * 196 - 98, z = random() * 192 - 113;
         if (Math.abs(x) < 49 && z > -76 && z < 60) x += x < 0 ? -52 : 52;
@@ -4703,7 +4767,7 @@ function obstacleAt(parent, ob) {
         box(root, cream, x, h / 2, z, 0.16, h, 0.18);
         box(root, color, x, h - 0.12, z, 0.18, 0.36, 0.19);
         box(root, dark, x, h + 0.2, z, 0.045, 0.43, 0.045);
-        box(root, side === -1 ? 0xffffff : 0xdd4239, x + 0.16, h + 0.32, z, 0.34, 0.20, 0.042);
+        if(classic)box(root, side === -1 ? 0xffffff : 0xdd4239, x + 0.16, h + 0.32, z, 0.34, 0.20, 0.042);
     }
     if (ob.kind !== 'poles' && ob.kind !== 'water') for (const side of [
         -1,
@@ -4717,6 +4781,7 @@ function obstacleAt(parent, ob) {
     }
     const label = placard(ob.num, '#2b4138', '#fff1d1', 1, 0.79);
     label.position.set(-spec.width / 2 - 0.67, 0.48, spec.depth / 2 + 0.45);
+    if(!classic)box(root,0x273b31,label.position.x,.48,label.position.z-.034,1.023,.814,.06);
     root.add(label);
     const halo = box(root, brass, -spec.width / 2 - 0.67, 0.021, spec.depth / 2 + 0.48, 1.35, 0.035, 0.90);
     const bars = railGroups.map((bar)=>({
@@ -4931,7 +4996,10 @@ class World {
             box(arrow, i < 2 ? 0xf2bb54 : 0xd6ac60, 0.34, 0.024, 0, 0.14, 0.032, 0.9).rotation.y = 0.88;
             this.markers.push(arrow);
         }
-        if(!classic)fenceShade(this.track,ride.course.obstacles,specFor);
+        if(!classic){
+            fenceShade(this.track,ride.course.obstacles,specFor);
+            fenceDetails(this.track,ride.course.obstacles,specFor);
+        }
         for (const ob of ride.course.obstacles)this.obstacles.set(ob, obstacleAt(this.track, ob));
         if (!ride.warmup || (practice&&ride.course.title===training.title&&!ride.course.trail)) {
             gateAt(this.track, ride.course.start, 'START');
@@ -4998,7 +5066,7 @@ class World {
         this.camera.updateProjectionMatrix();
         this.phase = ride.rhythm * 2 * Math.PI;
         const strength = ride.backRemaining>0 ? .65 : Math.min(1, ride.speed / (ride.gait === 1 ? 1.4 : 3));
-        const bounce = ride.flight ? 0 : Math.cos(this.phase * 2) * strength * (ride.gait === 3 ? 0.09 : 0.04);
+        const bounce = ride.flight ? 0 : strength*(ride.gait===3?.055*Math.cos(this.phase+.9)-.042:Math.cos(this.phase*2)*(ride.gait===2?.034:.014)-.023);
         if(this.companion){
             if(ride.pacer)ride.ghostPose=ride.pacer(ride.time);
             const escort=challenge?.title==='Spacer z kucykiem';
@@ -5024,6 +5092,7 @@ class World {
         this.shadow?.position.set(ride.x, baseY+0.008, ride.z);
         if (classic && this.shadow) this.shadow.rotation.y = -ride.a;
         model.body.position.y = model.standingHeight + bounce;
+        if(model.skin)model.skin.morphTargetInfluences[0]=.5+.5*Math.sin(ride.elapsed*1.72);
         model.body.rotation.x = (ride.course.valley?Math.atan(valley.grade(ride.x,ride.z,ride.a)):0) + ride.pitch + Math.sin(this.phase) * strength * 0.025;
         model.body.rotation.z = ride.bend * strength * -0.17;
         model.neck.rotation.x = .012*Math.sin(ride.elapsed*1.72) + Math.sin(this.phase) * strength * 0.075 + ride.pitch * 0.22 - ride.recovery * 0.08;
@@ -5040,6 +5109,8 @@ class World {
             ear.rotation.x = -0.29 - lift * 0.14 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
         model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
+        model.gaze.rotation.x=-.76*model.rider.rotation.x-.57*model.body.rotation.x;
+        model.gaze.rotation.y=-ride.bend*.18;
         model.rider.position.y = 0.49 + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
         poseReins(model);
         this.crowdTime += dt;
@@ -5070,8 +5141,11 @@ class World {
                 hoof.rotation.x += (back ? -0.32 : 0.46) * tuck;
                 continue;
             }
-            const rise = bounce - Math.sin(model.body.rotation.x) * leg.z + Math.sin(model.body.rotation.z) * hip.position.x;
-            animateGroundLeg(leg, this.phase / (2*Math.PI), contacts[i], animatedGait, strength, rise);
+            const localX=hip.position.x*ride.horse.size,localZ=leg.z*ride.horse.size;
+            const groundRise=ride.course.valley?(altitude(ride.x+Math.cos(ride.a)*localX-Math.sin(ride.a)*localZ,
+                ride.z+Math.sin(ride.a)*localX+Math.cos(ride.a)*localZ)-baseY)/ride.horse.size:0;
+            const rise = bounce - Math.sin(model.body.rotation.x) * leg.z + Math.sin(model.body.rotation.z) * hip.position.x-groundRise;
+            animateGroundLeg(leg, this.phase / (2*Math.PI), contacts[i], animatedGait, strength, rise,ride.strideLength,ride.horse.size);
             hoof.rotation.x -= model.body.rotation.x;
         }
         for (const [ob, visual] of this.obstacles){
@@ -7157,7 +7231,10 @@ function yardDraw(){
             rim.position.set(3,4,-5);room.add(rim);
             room.fog=new T.FogExp2(0xf8e7c9,.041);
         }
-        if(!classic){batch(barn);timber(barn)}
+        if(!classic){
+            batch(barn);timber(barn);
+            woodland(room,Array.from({length:18},(_,i)=>({x:(i%9-4)*3.1,z:i<9?-14:14,height:5+Math.sin(i)*1.5,radius:.18,birch:i%3})));
+        }
     }
     if(i!==previousHorse||!subject){
         if(subject){subject.skin?.skeleton.dispose();room.remove(subject.root)}
