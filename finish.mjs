@@ -1,41 +1,5 @@
 import * as T from './vendor/three.module.min.js';
 
-// Tapered locks with the pivot at the root, so wind moves the tips first.
-function lockGeometry(){
-  const p=[], indices=[], colors=[];
-  for(let j=0;j<=16;j++){
-    const t=j/16, r=Math.pow(1-t,.66)*(.65+.4*Math.sin(Math.PI*t));
-    for(let i=0;i<16;i++){
-      const a=i*Math.PI/8, k=.84+.11*Math.cos(5*a)+.05*Math.cos(7*a);
-      p.push(.055*Math.sin(Math.PI*t)+.042*r*Math.cos(a),-t,.08*t*t+.052*r*Math.sin(a));
-      colors.push(k,k,k);
-      const n=j*16+i,m=j*16+(i+1)%16;
-      if(j<16)indices.push(n,m,n+16,m,m+16,n+16);
-    }
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geo.setIndex(indices);geo.computeVertexNormals();return geo;
-}
-const locks=lockGeometry(), hairMaterials=new Map();
-export function mane(neck,color,build,long){
-  const count=long?18:14;
-  for(let i=0;i<count;i++){
-    const t=i/(count-1), key=color+'/'+(i%4);
-    if(!hairMaterials.has(key)){
-      const tint=new T.Color(color).lerp(new T.Color(0xdac597),[.012,.045,0,.026][i%4]);
-      hairMaterials.set(key,new T.MeshStandardMaterial({color:tint,vertexColors:true,roughness:.69}));
-    }
-    const strand=new T.Mesh(locks,hairMaterials.get(key));
-    strand.position.set(.042+.084*Math.sin(Math.PI*t*.83),(.832-.35*t-.18*t*t)*build.neck,-.49+.71*t);
-    strand.scale.set(1,(long?.39:.287)*(.88+.13*Math.sin(i*2.7)),1.18);
-    strand.rotation.set(-.04-.095*t,0,.34+.24*t);
-    strand.rest=strand.rotation.z;
-    neck.add(strand);neck.locks.push(strand);
-  }
-}
-
 // A single transparent plane for the body, plus small contact patches at the feet.
 const pad=document.createElement('canvas');pad.width=pad.height=128;
 const ctx=pad.getContext('2d'), gradient=ctx.createRadialGradient(64,64,0,64,64,64);

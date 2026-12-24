@@ -1,4 +1,5 @@
-import {mane,contact,fenceShade,ground as shadeGround} from './finish.mjs';
+import {bindHorse,hairBands,timber} from './anatomy.mjs';
+import {contact,fenceShade,ground as shadeGround} from './finish.mjs';
 import {eventCard,pacer,yard} from './series.mjs';
 import {archive,sample,routeKey,trackCoach} from './academy.mjs';
 import { onlineName, beginRank, endRank } from './rank.mjs';
@@ -3949,28 +3950,41 @@ const festive=santaMode&&santaToday();
     const root = group(parent);
     root.scale.set(horse.size, horse.size, horse.size);
     const standingHeight = 1.33 * build.legs;
-    const body = group(root, 0, standingHeight);
+    const bone=(parent,x,y,z)=>{
+        if(classic)return group(parent,x,y,z);
+        const joint=new T.Bone();joint.position.set(x,y,z);parent.add(joint);return joint;
+    };
+    const body = bone(root, 0, standingHeight);
     const c = horse.color, m = horse.mane;
     const saddle = saddles[clothing.saddle], cloth = saddlecloths[clothing.cloth], outfit = festive ? {jacket:0xb51d29,trim:0xfff6e5,breeches:0xb51d29} : riderOutfits[clothing.outfit];
-    const hide = mesh(body, barrelGeometry, c, 0, 0, 0, build.barrel, 1, build.length);
-    hide.material = horseCoat(horse, build, 'barrel');
-    const neck = group(body, 0, 0.10, -0.61 * build.length);
-    const neckSkin = mesh(neck, neckGeometry, c, 0, 0, 0, build.barrel, build.neck, 1);
-    neckSkin.material = horseCoat(horse, build, 'neck');
+    if(classic){
+        const hide = mesh(body, barrelGeometry, c, 0, 0, 0, build.barrel, 1, build.length);
+        hide.material = horseCoat(horse, build, 'barrel');
+    }
+    const neck = bone(body, 0, 0.10, -0.61 * build.length);
+    if(classic){
+        const neckSkin = mesh(neck, neckGeometry, c, 0, 0, 0, build.barrel, build.neck, 1);
+        neckSkin.material = horseCoat(horse, build, 'neck');
     mesh(neck, crestGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.33 : 1, build.neck, 1);
+    }
     neck.locks=[];
-    if(!classic) mane(neck,m,build,horse.name==="Figa");
+    if(!classic){
+        hairBands(neck,horse,false);
+        for(const lock of neck.locks)lock.position.y*=build.neck;
+    }
     const neckLocks = !classic ? 0 : horse.name === 'Figa' ? 15 : 11;
     for(let i = 0; i < neckLocks; i++){
         const t = i / neckLocks;
         const strand = oval(neck, i % 3 === 0 ? mixHorseColor(m, 0xe5d3b1, 0.10) : m, 0.053 + 0.09 * t, (0.66 - t * 0.37) * build.neck, -0.49 + t * 0.74, 0.042, 0.13 + (horse.name === 'Figa' ? 0.04 : 0), 0.078);
         neck.locks.push(strand);strand.rotation.set(0.35 - t * 0.30, 0, 0.23);
     }
-    const head = group(neck, 0, 0.74 * build.neck, -0.56);
+    const head = bone(neck, 0, 0.74 * build.neck, -0.56);
     head.scale.set(build.head, build.head, build.head);
-    head.rotation.x = -0.67;
-    const headSkin = mesh(head, headGeometry, c, 0, 0, 0, 1, 1, 1);
-    headSkin.material = horseCoat(horse, build, 'head');
+    head.rotation.x = -.67;
+    if(classic){
+        const headSkin = mesh(head, headGeometry, c, 0, 0, 0, 1, 1, 1);
+        headSkin.material = horseCoat(horse, build, 'head');
+    }
     const ears = [];
     const bridleColor = saddle.leather;
     head.blinks=[];
@@ -4014,6 +4028,10 @@ beam(head,0x85552f,a,b,.027);beam(head,0x85552f,b,d,.024);beam(head,0x85552f,d,v
 beam(head,0x85552f,b,v(side*.36,.48,.12),.018);beam(head,0x85552f,d,v(side*.46,.72,.16),.016);beam(head,0x85552f,d,v(side*.22,.77,.12),.015);}
 beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     const tail = group(body, 0, 0.235, 0.98 * build.length);
+    if(!classic){
+        hairBands(tail,horse,true);
+        tail.scale.y=build.legs;
+    }else{
     mesh(tail, tailGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.17 : 1, 1, 1);
     for (const side of [
         -1,
@@ -4023,10 +4041,7 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         const side=(i-2)*.028;
         mesh(tail, tailGeometry, mixHorseColor(m,i%2?0xc6ac86:0x211c22,.13),side,-.018,.012,.16,.91+i*.018,1.02).rotation.y=side*1.5;
     }
-    if(!classic)tail.children.slice(-5).forEach((strand,i)=>{
-        strand.scale.y*=.95+.045*Math.sin(i*3.9);
-        strand.scale.z*=1+.08*Math.cos(i*3.5);
-    });
+    }
     const legs = [];
     for (const back of [
         false,
@@ -4038,16 +4053,18 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         const upper = (back ? 0.60 : 0.55) * build.legs, lower = (back ? 0.58 : 0.588) * build.legs;
         const standing = (1.33 - 0.145) * build.legs - 0.077;
         const z = (back ? 0.655 : -0.628) * build.length;
-        const hip = group(body, side * 0.231 * build.barrel, -0.145 * build.legs, z);
-        const knee = group(hip, 0, -upper, 0);
-        const hoof = group(knee, 0, -lower, 0);
+        const hip = bone(body, side * 0.231 * build.barrel, -0.145 * build.legs, z);
+        const knee = bone(hip, 0, -upper, 0);
+        const hoof = bone(knee, 0, -lower, 0);
         const sock = build.socks[Number(back) * 2 + Number(side === 1)];
         const points = horse.name === 'Atlas' || horse.name === 'Nela' ? mixHorseColor(c, m, 0.56) : mixHorseColor(c, m, 0.16);
+        if(classic){
         mesh(hip, back ? haunchGeometry : shoulderGeometry, mixHorseColor(c, m, 0.11), 0, 0.04, 0, build.barrel, 1, upper / 0.60).rotation.x = Math.PI / 2;
         mesh(knee, cannonGeometry, points, 0, 0.028, 0, 1, 1, lower / 0.59).rotation.x = Math.PI / 2;
         if (sock) oval(knee, 0xe0d5c4, 0, -lower * 0.78, -0.004, 0.060, lower * 0.22, 0.061);
         oval(hoof, sock ? 0xe2d5be : points, 0, 0.058, 0.003, 0.064, 0.085, 0.069).rotation.x = -0.18;
-        mesh(hoof, hoofGeometry, sock ? 0x8e7967 : 0x3f3534, 0, 0, -0.025, 1, 1, 1);
+    }
+    mesh(hoof, hoofGeometry, sock ? 0x8e7967 : 0x3f3534, 0, 0, -0.025, 1, 1, 1);
         oval(hoof, 0x77736a, 0,-.037,-.025,.071,.012,.084);
         const leg = {
             hip,
@@ -4060,7 +4077,6 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
             standing,
             z
         };
-        poseGroundLeg(leg, 0, 0, 0);
         legs.push(leg);
     }
     oval(body, saddle.leather, 0, 0.43, 0.03, 0.27 * build.barrel, 0.074, saddle.seat);
@@ -4137,6 +4153,9 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         reins,
         standingHeight
     };
+    if(!classic)bindHorse(model,horse,build);
+    if(!classic)head.rotation.x=-.74;
+    for(const leg of legs)poseGroundLeg(leg,0,0,0);
     poseReins(model);
     return model;
 }
@@ -4432,6 +4451,16 @@ function buildArena(scene) {
     for(let i = 0; i < 42000; i++){
         ctx.fillStyle = random() < 0.5 ? '#e5cbaa55' : '#85694338';
         ctx.fillRect(random() * 512, random() * 512, 0.6 + random() * 2.5, 0.4 + random());
+    }
+    const sandRng=seeded(9128);
+    for(let row=0;row<64;row++){
+        ctx.fillStyle=row%8===0?'#73543a17':'#73543a09';
+        ctx.fillRect(0,row*8,512,1.3);
+    }
+    for(let i=0;i<230;i++){
+        ctx.save();ctx.translate(sandRng()*512,sandRng()*512);ctx.rotate(sandRng()*6.28);
+        ctx.beginPath();ctx.ellipse(0,0,3.8,4.7,0,0,Math.PI*1.26);
+        ctx.lineWidth=1.6;ctx.strokeStyle='#583b2424';ctx.stroke();ctx.restore();
     }
     const tex = new T.CanvasTexture(canvas);
     tex.colorSpace = T.SRGBColorSpace;
@@ -4780,7 +4809,7 @@ class World {
             studio.background = new T.Color(backgrounds[i]);
             this.renderer.render(studio, camera);
             canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
-            studio.remove(model.root);
+            model.skin?.skeleton.dispose();studio.remove(model.root);
             studio.remove(shade);
         });
     }
@@ -4796,17 +4825,19 @@ class World {
         const studio = new T.Scene();
         lighting(studio);
         studio.background = new T.Color(0x596f63);
-        horseModel(studio, horse, clothing);
+        const mannequin=horseModel(studio, horse, clothing);
         const camera = new T.PerspectiveCamera(33, canvas.width / canvas.height, 0.1, 30);
         camera.position.set(6.8, 2.9, -2.9);
         camera.lookAt(0, horse.size * 1.39, -0.05);
         this.renderer.setSize(canvas.width, canvas.height, false);
         this.renderer.render(studio, camera);
         canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
+        mannequin.skin?.skeleton.dispose();
     }
     setRide(ride, clothing = defaultEquipment) {
         this.paceMaterial?.dispose();this.paceMaterial=null;this.referenceModel?.ghostMaterial?.dispose();this.referenceModel=null;
         this.track.traverse((node)=>{
+            node.skeleton?.dispose();
             if(node.isInstancedMesh)node.dispose();
             if (node instanceof T.Mesh && !node.isInstancedMesh && node.geometry.type === 'PlaneGeometry' && node.material.map) {
                 node.material.map.dispose();
@@ -4987,7 +5018,7 @@ class World {
         model.root.position.set(ride.x, baseY+ride.y, ride.z);
         const fromSaddle=cameraMode==='rider'||cameraMode==='hooves';
         model.root.visible = cameraMode !== 'walk';
-        model.neck.visible=model.rider.visible=!fromSaddle;legsVisible(model,!fromSaddle);
+        model.neck.visible=!classic||!fromSaddle;model.rider.visible=!fromSaddle;legsVisible(model,!fromSaddle);
         model.reins.forEach(rein=>rein.visible=!fromSaddle);
         model.root.rotation.y = -ride.a;
         this.shadow?.position.set(ride.x, baseY+0.008, ride.z);
@@ -4995,20 +5026,21 @@ class World {
         model.body.position.y = model.standingHeight + bounce;
         model.body.rotation.x = (ride.course.valley?Math.atan(valley.grade(ride.x,ride.z,ride.a)):0) + ride.pitch + Math.sin(this.phase) * strength * 0.025;
         model.body.rotation.z = ride.bend * strength * -0.17;
-        model.neck.rotation.x = Math.sin(this.phase) * strength * 0.075 + ride.pitch * 0.22 - ride.recovery * 0.08;
+        model.neck.rotation.x = .012*Math.sin(ride.elapsed*1.72) + Math.sin(this.phase) * strength * 0.075 + ride.pitch * 0.22 - ride.recovery * 0.08;
         model.neck.rotation.y = -ride.bend * 0.16;
         const wind=el('weather').value==='wind'?.16:.025;
         model.neck.locks.forEach((lock,i)=>lock.rotation.z=(lock.rest??.23)+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
         const transition = Math.max(-1, Math.min(1, (ride.targetSpeed - ride.speed) / 2));
         const lift = ride.flight ? Math.sin(Math.PI * ride.flight.t / ride.flight.duration) : 0;
+        model.neck.rotation.x-=.21*lift;
         const blink=Math.max(0,1-Math.abs(ride.elapsed%4.7-3.1)*9);
         for(const lid of model.head.blinks)lid.scale.x=.025+.022*blink;
-        model.head.rotation.x = -0.67 + lift * 0.26 - transition * 0.055;
+        model.head.rotation.x = -.74 + lift * .31 + .028*Math.sin(this.phase+.52)*strength - transition * 0.055;
         model.ears.forEach((ear, i)=>{
             ear.rotation.x = -0.29 - lift * 0.14 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
         model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
-        model.rider.position.y = 0.49 + lift * 0.12 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
+        model.rider.position.y = 0.49 + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
         poseReins(model);
         this.crowdTime += dt;
         this.crowdArms.forEach((arm, i)=>{
@@ -5020,7 +5052,7 @@ class World {
         model.tail.rotation.z = Math.sin(ride.elapsed * 4.5) * (0.045 + strength * 0.16);
         model.tail.rotation.x = -strength * 0.17 - lift * 0.21;
         if(!classic)for(let i=0;i<5;i++){
-            const strand=model.tail.children[i+3];
+            const strand=model.tail.children[i];
             strand.rotation.z=(i-2)*.034+(.025+.065*strength)*Math.sin(ride.elapsed*5.2-i*.57);
             strand.rotation.x=-.04*strength*Math.sin(this.phase-i*.55);
         }
@@ -5031,9 +5063,10 @@ class World {
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
             if (ride.flight) {
                 const tuck = lift * (back ? Math.min(1, p * 2.4) : Math.min(1, (1 - p) * 3.0));
+                const trail = back ? lift*Math.max(0,1-p*1.48) : 0;
                 poseGroundLeg(leg, 0, 0, 0);
-                hip.rotation.x += (back ? -0.55 : 1.02) * tuck;
-                knee.rotation.x += (back ? 0.63 : -1.55) * tuck;
+                hip.rotation.x += (back ? -0.55 : 1.02) * tuck - .73*trail;
+                knee.rotation.x += (back ? 0.63 : -1.55) * tuck + .3*trail;
                 hoof.rotation.x += (back ? -0.32 : 0.46) * tuck;
                 continue;
             }
@@ -7124,10 +7157,10 @@ function yardDraw(){
             rim.position.set(3,4,-5);room.add(rim);
             room.fog=new T.FogExp2(0xf8e7c9,.041);
         }
-        if(!classic)batch(barn);
+        if(!classic){batch(barn);timber(barn)}
     }
     if(i!==previousHorse||!subject){
-        if(subject)room.remove(subject.root);
+        if(subject){subject.skin?.skeleton.dispose();room.remove(subject.root)}
         subject=horseModel(room,horse,normalizeEquipment(equipmentByHorse[horse.name]));
         previousHorse=i;
     }
