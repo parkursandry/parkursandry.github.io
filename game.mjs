@@ -1,5 +1,5 @@
 import {riderFace,ridingHat} from './rider.mjs';
-import {foot,headMotion} from './stride.mjs';
+import {foot,headMotion,jumpLeg} from './stride.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,hairBands,timber} from './anatomy.mjs';
@@ -3926,8 +3926,8 @@ function poseReins(model) {
         limb.glove.position.set(hand.x,hand.y,hand.z);
         limb.elbow.position.set(elbow.x,elbow.y,elbow.z);
         const hip=parentPoint(model.rider,v(side*.124,.121,0));
-        const knee=v(side*.421,.326+.07*lean,-.17-.08*lean);
-        const ankle=v(side*.445,-.022,.094);
+        const knee=v(side*.421*model.width,.326+.07*lean,-.17-.08*lean);
+        const ankle=v(side*.447*model.width,-.022,.094);
         joint(limb.thigh,hip,knee);joint(limb.calf,knee,ankle);
         limb.knee.position.set(knee.x,knee.y,knee.z);
         const from = parentPoint(model.rider, hand);
@@ -3951,6 +3951,8 @@ const limbShapes=classic?null:[
     [[1.09,-.56],[1.15,-.36],[1.12,-.22],[.98,.14],[.86,.33],[.91,.5]],
     [[1.19,-.52],[1.21,-.46],[1.08,-.42],[1.14,-.18],[1.1,.04],[.83,.34],[.93,.52]]
 ].map(points=>new T.LatheGeometry(points.map(([x,y])=>new T.Vector2(x,y)),16));
+const girthShape=classic?null:new T.TorusGeometry(.376,.019,8,48);
+const bitShape=classic?null:new T.TorusGeometry(.032,.005,7,24);
 function horseModel(parent, horse, clothing = defaultEquipment) {
 const festive=santaMode&&santaToday();
     const build = horseBuilds[[0,1,2,3,4,5,4,3,0,2][horses.indexOf(horse)]] ?? horseBuilds[1];
@@ -4007,7 +4009,7 @@ const festive=santaMode&&santaToday();
         oval(head, 0xe7d8bd, side*.180,.104,.015,.003,.004,.006);
         oval(head, 0xb9a388, side * 0.177, 0.105, 0.008, 0.0035, 0.0065, 0.007);
         const ear = group(head, side * 0.092, 0.172, 0.195);
-        ear.rotation.x = -0.29;
+        ear.rotation.x = 0.46;
         ear.rotation.z = -side * 0.22;
         mesh(ear, earGeometry, c, 0, 0, 0, 1, 1, 1).rotation.x = -Math.PI / 2;
         oval(ear, mixHorseColor(build.muzzle, 0xc98d78, 0.24), 0, 0.103, -0.022, 0.032, 0.067, 0.012).rotation.x = 0.13;
@@ -4108,10 +4110,10 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         box(stirrup, 0x7f8882, 0, -0.019, -0.004, 0.071, 0.025, 0.14);
     }
     if(!classic){
-        const girth=new T.Mesh(new T.TorusGeometry(.376,.019,8,48),matte(saddle.leather));
+        const girth=new T.Mesh(girthShape,matte(saddle.leather));
         girth.scale.set(build.barrel,1.07,1.8);girth.position.set(0,-.013,-.27);body.add(girth);
         for(const side of [-1,1]){
-            const ring=new T.Mesh(new T.TorusGeometry(.032,.005,7,24),matte(0xd0b575));
+            const ring=new T.Mesh(bitShape,matte(0xd0b575));
             ring.rotation.y=Math.PI/2;ring.position.set(side*.14,-.061,-.327);head.add(ring);
             beam(head,bridleColor,v(side*.153,.136,.146),v(side*.164,.016,.07),.011);
             beam(head,bridleColor,v(side*.164,.016,.07),v(side*.139,-.061,-.327),.011);
@@ -4165,7 +4167,7 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
           elbow:oval(rider,outfit.jacket,0,0,0,.07,.07,.07),
           thigh:link(body,outfit.breeches,.096),calf:link(body,boot,.069),
           knee:oval(body,outfit.breeches,0,0,0,.092,.091,.092),
-          foot:oval(body,boot,side*.445,-.04,.018,.07,.056,.144)
+          foot:oval(body,boot,side*.447*build.barrel,-.04,.018,.07,.056,.144)
         });
         if(!classic){
             const limb=limbs.at(-1);
@@ -4193,7 +4195,7 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         }
     }
     const model = {
-        blinkRider:classic?null:riderFace(gaze),gaze,hair,root,limbs,
+        width:build.barrel,blinkRider:classic?null:riderFace(gaze),gaze,hair,root,limbs,
         body,
         rider,
         neck,
@@ -4241,7 +4243,7 @@ function placard(text, bg, fg, width, height) {
     ctx.lineWidth = 6;
     ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
     ctx.fillStyle = fg;
-    ctx.font = 'bold ' + Math.floor(Math.min(canvas.height * 0.67, 340 / text.length)) + 'px Georgia';
+    ctx.font = /^\d/.test(text) ? 'bold '+Math.floor(Math.min(canvas.height*.81,350/text.length))+'px sans-serif' : 'bold ' + Math.floor(Math.min(canvas.height * 0.67, 340 / text.length)) + 'px Georgia';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, canvas.width / 2, canvas.height * 0.52);
@@ -4789,7 +4791,7 @@ function obstacleAt(parent, ob) {
         box(root, cream, x, height * 0.67, 0.077, 0.36, 0.078, 0.035);
         box(root, cream, x, height * 0.29, 0.077, 0.36, 0.055, 0.035);
     }
-    const label = placard(ob.num, '#2b4138', '#fff1d1', 1, 0.79);
+    const label = placard(String(ob.num), '#102921', '#ffffff', 1, 0.79);
     label.position.set(-spec.width / 2 - 0.67, 0.48, spec.depth / 2 + 0.45);
     if(!classic)box(root,0x273b31,label.position.x,.48,label.position.z-.034,1.023,.814,.06);
     root.add(label);
@@ -5116,12 +5118,14 @@ class World {
         for(const lid of model.head.blinks)lid.scale.x=.025+.022*blink;
         model.head.rotation.x = -.74 + lift * .31 + .028*Math.sin(this.phase+.52)*strength - transition * 0.055;
         model.ears.forEach((ear, i)=>{
-            ear.rotation.x = -0.29 - lift * 0.14 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
+            ear.rotation.x = 0.46 - lift * 0.37 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
         model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
         model.blinkRider?.(ride.elapsed);
         model.gaze.rotation.x=-.76*model.rider.rotation.x-.57*model.body.rotation.x;
-        model.gaze.rotation.y=-ride.bend*.18;
+        const target=ride.next;
+        const aim=target?Math.atan2(target.x-ride.x,ride.z-target.z)-ride.a:0;
+        model.gaze.rotation.y=-ride.bend*.18-(target&&Math.cos(aim)>.62?.29*Math.sin(aim)*(1-lift):0);
         model.rider.position.y = 0.49 + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
         poseReins(model);
         this.crowdTime += dt;
@@ -5144,19 +5148,19 @@ class World {
             const { hip, knee, hoof, back } = leg;
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
             if (ride.flight) {
-                const tuck = lift * (back ? Math.min(1, p * 2.4) : Math.min(1, (1 - p) * 3.0));
-                const trail = back ? lift*Math.max(0,1-p*1.48) : 0;
-                poseGroundLeg(leg, 0, 0, 0);
-                hip.rotation.x += (back ? -0.55 : 1.02) * tuck - .73*trail;
-                knee.rotation.x += (back ? 0.63 : -1.55) * tuck + .3*trail;
-                hoof.rotation.x += (back ? -0.32 : 0.46) * tuck;
+                const [h,k,f]=jumpLeg(p,back,ride.lead>0?i%2===1:i%2===0);
+                poseGroundLeg(leg,0,0,0);
+                hip.rotation.x+=h;knee.rotation.x+=k;hoof.rotation.x+=f;
                 continue;
             }
-            const localX=hip.position.x*ride.horse.size,localZ=leg.z*ride.horse.size;
+            const phase=(1+ride.rhythm-contacts[i])%1;
+            const [reach,stepHeight,flex]=foot(phase,animatedGait,back,contacts[i],strength,ride.strideLength,ride.horse.size);
+            const localX=hip.position.x*ride.horse.size,localZ=(leg.z+reach)*ride.horse.size;
             const groundRise=ride.course.valley?(altitude(ride.x+Math.cos(ride.a)*localX-Math.sin(ride.a)*localZ,
                 ride.z+Math.sin(ride.a)*localX+Math.cos(ride.a)*localZ)-baseY)/ride.horse.size:0;
             const rise = bounce - Math.sin(model.body.rotation.x) * leg.z + Math.sin(model.body.rotation.z) * hip.position.x-groundRise;
-            animateGroundLeg(leg, this.phase / (2*Math.PI), contacts[i], animatedGait, strength, rise,ride.strideLength,ride.horse.size);
+            poseGroundLeg(leg,reach,stepHeight,rise);
+            hoof.rotation.x+=flex;
             hoof.rotation.x -= model.body.rotation.x;
         }
         for (const [ob, visual] of this.obstacles){
@@ -6092,6 +6096,21 @@ function updateHud() {
     write('pace', ride.gait ? ride.pacePerMinute + ' m/min · ' + tempos[ride.tempo].toLowerCase() + (ride.strideLength ? ' · foula ' + ride.strideLength.toFixed(1).replace('.', ',') + ' m' : '') : '');
     const next = ride.next;
     write('next', !ride.warmup && !ride.startedGate ? 'Start' : next ? next.num + ' · ' + specs[next.kind].name : ride.warmup ? 'Swobodna jazda' : ride.atPhaseLine ? 'Meta fazy I' : 'Meta');
+    if(ride.warmup&&!ride.official&&showGuides()&&next&&!ride.flight&&!challenge&&next.kind!=='poles'){
+        const {side,along}=local(ride,next),angle=ride.a-next.a;
+        if(along<0&&along>-15&&Math.cos(angle)>.8){
+            const offset=side-along*Math.tan(angle),left=-along-ride.jumpLead(next);
+            const margin=.65*ride.horse.tolerance*ride.jumpConfidence*(.72+.28*ride.energy);
+            write('pace',Math.abs(offset)>.55?(offset>0?'Celuj w lewo':'Celuj w prawo'):
+                left < -margin?'Miń i ponów najazd':ride.speed<specFor(next).speed?'Zwiększ tempo':
+                left<=margin?'Teraz skok':'Do wybicia '+left.toFixed(1).replace('.',',')+' m');
+        }
+    }
+    if(ride.course.trail&&!ride.over&&challenge&&!ride.flight){
+        const grade=ride.course.valley?Math.round(100*valley.grade(ride.x,ride.z,ride.a)):0;
+        const metres=Math.round(ride.training?.metres||0);
+        write('pace',metres+' m trasy'+(Math.abs(grade)>2?(grade>0?' · podjazd ':' · zjazd ')+Math.abs(grade)+'%':''));
+    }
     let cue = showGuides() ? approachCue(ride) : undefined;
     if (challenge && !ride.over) {
         const [x, z] = challenge.points[challenge.index];
@@ -6331,12 +6350,20 @@ function positionReplayRails(at) {
     for (const ob of ride.course.obstacles)world.rebuild(ob);
     for (const [ob, parts] of railState)for (const [index, time] of parts)world.setRailTime(ob, index, time);
 }
+function replayRange(){
+    const trace=ride.traces[Number(el('replay-attempt').value)];
+    const start=recording[0].at,end=recording.at(-1).at;
+    if(!trace||!el('jump-loop').checked)return [start,end,false];
+    const a=Math.max(start,trace.at-2.5),b=Math.min(end,trace.at+2.25);
+    return b>a?[a,b,true]:[start,end,false];
+}
 function drawReplay(dt = 0) {
     if (!replayRide || recording.length < 2) return;
-    const end = recording.at(-1).at;
+    const [start,end,loop]=replayRange();
     if (replayPlaying) {
+        if(replayAt<start||replayAt>end)replayAt=start;
         replayAt = Math.min(end, replayAt + dt * Number(el('replay-rate').value));
-        if (replayAt >= end) toggleReplay(false);
+        if (replayAt >= end){if(loop)replayAt=start;else toggleReplay(false)}
     }
     while(replayIndex > 0 && recording[replayIndex].at > replayAt)replayIndex--;
     while(replayIndex < recording.length - 1 && recording[replayIndex + 1].at <= replayAt)replayIndex++;
@@ -6346,7 +6373,7 @@ function drawReplay(dt = 0) {
         const delta = next.pose[i] - base.pose[i];
         replayRide[key] = key === 'gait' || key === 'tempo' || key === 'lead' ? base.pose[i] : key === 'rhythm' ? (1 + base.pose[i] + (base.pose[replayFields.indexOf('backRemaining')]>0 ? -((1-delta)%1) : (delta+1)%1)*mix) % 1 : base.pose[i] + delta * mix;
     }
-    replayRide.flight = base.flight;
+    replayRide.flight = base.flight ? {...base.flight,t:Math.min(base.flight.duration,base.flight.t+replayAt-base.at)} : null;
     positionReplayRails(replayAt);
     compareAt(replayAt);
     world.draw(replayRide, 0, true, true, false, false, el('angle').value || (replaySide ? 'side' : 'ride'));
@@ -6371,7 +6398,7 @@ function replayAttempt(seek = false) {
     }) + ' m · równowaga ' + Math.round(trace.balance * 100) + '%';
     el('replay-contact').textContent = trace.result + (trace.contacts.length ? ' · ' + trace.contacts.join(' · ') : '');
     if (seek) {
-        replayAt = Math.max(recording[0].at, trace.at - 1);
+        replayAt = el('jump-loop').checked?replayRange()[0]:Math.max(recording[0].at, trace.at - 1);
         drawReplay();
     }
 }
@@ -6430,6 +6457,7 @@ function openReplay() {
         if (firstAttempt >= 0 && i >= firstAttempt) attempts.add(new Option(trace.obstacle.num + ' · ' + timeText(trace.at) + ' · ' + trace.result, String(i)));
     });
     attempts.disabled = firstAttempt < 0;
+    el('jump-loop').checked=false;el('jump-loop').disabled=attempts.disabled;
     if (!attempts.disabled) attempts.value = String(firstAttempt);
     replayAt = recording[0].at;
     replayIndex = 0;
@@ -6947,6 +6975,9 @@ santaButton.addEventListener('click',()=>{if(!santaToday())return;santaMode=!san
         replayAt = Number(el('replay-seek').value);
         drawReplay();
     };
+    el('jump-loop').onchange=()=>{
+        if(el('jump-loop').checked){replayAttempt(true);toggleReplay(true)}
+    };
     el('replay-attempt').onchange = ()=>replayAttempt(true);
     selection();
     backdrop();
@@ -7281,16 +7312,17 @@ for(const id of ['yard-horse','yard-angle','yard-zoom'])el(id).oninput=yardSched
 let previousView;
 el('portrait').oninput=()=>{
     if(el('portrait').checked){
-        previousView=[el('yard-angle').value,el('in-saddle').checked];
+        previousView=[el('yard-angle').value,el('in-saddle').checked,el('yard-zoom').value];
         el('yard-angle').value=-155;el('in-saddle').checked=true;
     }else if(previousView){
-        el('yard-angle').value=previousView[0];el('in-saddle').checked=previousView[1];
+        el('yard-angle').value=previousView[0];el('in-saddle').checked=previousView[1];el('yard-zoom').value=previousView[2];
     }
     yardSchedule();
 };
 el('in-saddle').oninput=()=>{
     if(!el('in-saddle').checked&&el('portrait').checked){
         el('portrait').checked=false;el('yard-angle').value=previousView?.[0]??-65;
+        if(previousView)el('yard-zoom').value=previousView[2];
     }
     yardSchedule();
 };
@@ -7329,6 +7361,7 @@ if ('serviceWorker' in navigator) {
         controller = workers.controller;
     });
     workers.register('./sw.js', { updateViaCache: 'none' }).then(registration => {
+        if(!registration)return;
         const applyUpdate = () => {
             if (!safeToReload()) return;
             if (reloadPending) {

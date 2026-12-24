@@ -16,3 +16,32 @@ for(const gait of [1,2,3])for(const back of [false,true])for(const contact of [.
  for(let i=0;i<24;i++)assert.ok(foot(i/24,gait,back,contact,0,0,size).every(v=>v===0));
 }
 console.log(n,'gait samples OK');
+import {readFileSync} from 'node:fs';
+import {jumpLeg} from '../stride.mjs';
+const src=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
+const timing=Function(src.slice(src.indexOf('function legFootfalls'),src.indexOf('function jumpShape'))+';return legFootfalls')();
+for(const gait of [1,2,3]){
+ const suspension=[];
+ for(const lead of [-1,1]){
+    let air=0;
+    const contacts=timing(gait,lead);
+    for(let i=0;i<1000;i++){
+        const legs=contacts.map((c,k)=>foot((1+i/1000-c)%1,gait,k>=2,c,1,0,1));
+        if(legs.every(l=>l[1]>1e-8))air++;
+    }
+    assert.equal(air>0,gait!==1);
+    suspension.push(air);
+ }
+ assert.equal(suspension[0],suspension[1]);
+ console.log('gait',gait,'air per 1000',suspension);
+}
+for(const back of [false,true])for(const lead of [false,true]){
+ let prev=jumpLeg(0,back,lead);
+ for(let i=1;i<=240;i++){
+    const pose=jumpLeg(i/240,back,lead);
+    assert.ok(pose.every((v,k)=>Math.abs(v-prev[k])<.055));
+    prev=pose;
+ }
+ assert.ok(prev.every(v=>Math.abs(v)<1e-8));
+}
+console.log('960 jump samples OK');

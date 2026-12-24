@@ -32,3 +32,44 @@ Użyj lokalnych tekstur fotograficznych dopuszczonych do publikacji w publicznym
 
 - Eadweard Muybridge, [stęp](https://commons.wikimedia.org/wiki/File:Muybridge_horse_walking_animated.gif), [kłus](https://commons.wikimedia.org/wiki/File:Descriptive_Zoopraxography_Horse_Trotting_Animated_12.gif), [galop – Annie G.](https://commons.wikimedia.org/wiki/File:Horse_Annie_G._cantering,_saddled_with_rider_(rbm-QP301M8-1887-620).jpg). Analiza wizualna faz ruchu, bez dołączania obrazów do gry.
 - Poly Haven, [Sand 01](https://polyhaven.com/a/sand_01), [Park Dirt](https://polyhaven.com/a/park_dirt), [Forrest Ground 01](https://polyhaven.com/a/forrest_ground_01), [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock). [Licencja CC0](https://polyhaven.com/license). Mapy zapisane lokalnie jako WebP 512 × 512.
+
+## 6. Porównaj dziesięć popularnych gier jeździeckich
+
+Przy kolejnych wydaniach sprawdź oficjalne karty gier. Odnotuj datę, platformę, próg pobrań i zakres porównania. Oddziel obserwacje ze sklepu od własnych testów. Dla każdej gry wybierz jeden problem gracza i zaproponuj rozwiązanie możliwe bez internetu, z obsługą kciukiem. Oceń widoczność celu, prowadzenie konia, informację po błędzie, sens powrotu do gry i koszt renderowania. Używaj oryginalnych modeli, grafiki i kodu. Każdą nową funkcję powiąż z testem, bez zmian zasad zawodów i istniejących zapisów.
+
+### Analiza do wersji 5.1.0 z 24 grudnia 2026
+
+Próba obejmuje dziesięć popularnych gier mobilnych z jazdą konną, dobranych pod kątem skoków, treningu i terenu. Kolejność grup wynika z dolnych progów pobrań Google Play. W obrębie grup brak wiarygodnej kolejności. Sklep nie podaje wspólnych danych o aktywnych graczach na Androidzie, iOS i komputerach. Analiza opiera się na opisach i materiałach wydawców podlinkowanych w tabeli. Nie przeprowadzano własnych sesji we wszystkich dziesięciu grach.
+
+| Gra i źródło | Pobrania | Obserwacja i wniosek | Decyzja dla Parkuru Sandry |
+|---|---:|---|---|
+| [Horse World: Show Jumping](https://play.google.com/store/apps/details?id=com.tivola.ShowJumping) | 10 mln+ | Turnieje w różnych miastach i budowanie tras pozwalają ćwiczyć ten sam element. | W powtórce można zapętlić jedną próbę i obejrzeć ją z innej kamery. |
+| [Rival Stars Horse Racing](https://play.google.com/store/apps/details?hl=en_US&id=com.pikpok.hrc.play) | 10 mln+ | Widok wyścigu i jazda w terenie wymagają czytelnego tempa i linii jazdy. | W treningu podaj kierunek korekty i dystans do wybicia. W dolinie odróżnij ziemię od pól. |
+| [Horse Riding Tales](https://play.google.com/store/apps/details?id=com.FoxieGames.HorseRidingTales) | 10 mln+ | Personalizacja ma sens, gdy gracz widzi swoją postać w siodle. | Zachowaj fryzurę, strój i sprzęt. W portrecie popraw powieki i przywracaj cały kadr po wyjściu. |
+| [My Horse](https://play.google.com/store/apps/details?hl=en_US&id=com.naturalmotion.myhorse) | 10 mln+ | Aparat w grze wiąże opiekę nad koniem z fotografowaniem go w ruchu. | Zostaw zapis zdjęcia dostępny w stajni i powtórce. Pętla pozwoli trafić w szczyt skoku. |
+| [Horse World: My Riding Horses](https://play.google.com/store/apps/details?hl=en_US&id=com.tivola.horseworld.ranch.gp) | 10 mln+ | Lekcje na placu i teren pozwalają przechodzić od ćwiczeń do samodzielnej jazdy. | Podpowiadaj tylko podczas treningu z włączonym prowadzeniem. Zachowaj samodzielne decyzje w zawodach. |
+| [Star Stable Online](https://play.google.com/store/apps/details?gl=pl&hl=pl&id=com.starstable.ssom) | 5 mln+ | Zadania prowadzą przez rozpoznawalne miejsca. Przy dłuższej jeździe sam kierunek do celu to mało. | Połącz dotychczasowe nazwy punktów z przejechanym dystansem i nachyleniem. |
+| [Horse Paradise: My Dream Ranch](https://play.google.com/store/apps/details?id=com.FoxieGames.HorseParadiseOnline) | 5 mln+ | Las i odkrywanie kolejnych obszarów dają graczowi cel poza wyścigiem. | Zachowaj leśną trasę i misje. Zmniejsz kępy przy szlaku i dopasuj je do stoku. |
+| [Horse Legends: Epic Ride Game](https://play.google.com/store/apps/details?gl=us&hl=en&id=com.crazylabs.my.horse.stories.two) | 1 mln+ | Praca z zespołem koni zachęca do porównywania ich podczas skoku. | Dopasuj rozstaw nóg i butów do sylwetki. Porównuj konie na tym samym okserze. |
+| [Wildshade: Fantasy Horse Races](https://play.google.com/store/apps/details?hl=en_US&id=com.tivola.wildshade.gp) | 1 mln+ | Barwy, wyposażenie i sylwetka ułatwiają rozpoznanie konia w ruchu. | Zachowaj własne maści i naturalne światło. Wyróżnij chorągiewki oraz numer przeszkody także pod światło. |
+| [Horse Riding – Horse Games](https://play.google.com/store/apps/details?gl=us&hl=en&id=com.horse.riding.simulator.stable.games) | 1 mln+ | Trening i rozwój konia wymagają czytelnej informacji, co poprawić w kolejnej próbie. | Połącz komunikat przed skokiem z istniejącymi pomiarami kąta i miejsca wybicia w powtórce. |
+
+Najwięcej korzyści daje krótki cykl treningowy. Wybierz zwykły trening na parkurze i włącz prowadzenie trasy. W ostatnich 15 m najazdu obserwuj podpowiedź w polu tempa. Po skoku zatrzymaj grę, otwórz powtórkę, wybierz próbę, zaznacz „Pętla skoku” i ustaw prędkość 0,25×. Zmień kamerę z bocznej na widok jeźdźca. Pętla obejmuje do 2,5 s przed próbą i 2,25 s po niej, w granicach nagrania. Po odznaczeniu wraca zwykłe odtwarzanie. W terenie pole tempa podaje dystans przejazdu, w dolinie również nachylenie powyżej 2% po zaokrągleniu. Nie dodano usług sieciowych ani nowej waluty.
+
+### Ruch i zakres sprawdzenia
+
+Podstawą są trzy podlinkowane wyżej sekwencje Eadwearda Muybridge’a. Oryginalne fotografie stępa, kłusa i galopu są w domenie publicznej. Fazy dopasowano ręcznie na podstawie obserwacji. Nie korzystano z czujników. Krzywe składania kończyn podczas skoku są autorskie. Poniższe wartości opisują model animacji gry w procentach cyklu. Dla galopu podano prowadzenie prawą nogą, przy lewym strony zamieniają się miejscami.
+
+| Chód | Kontakt przód L / P | Kontakt tył L / P | Długość podporu przód / tył | Zawieszenie w próbie 1000 faz |
+|---|---|---|---|---|
+| Stęp | 26 / 76 | 1 / 51 | 62 / 60 | 0% |
+| Kłus | 2 / 52 | 52 / 2 | 41,5 / 40,5 | 16,8% |
+| Galop | 24 / 39 | 4 / 24 | 32 / 30, dla prowadzących +2,1 pkt proc. | 30,8% |
+
+Po kontakcie narasta ugięcie pęciny. Koniec podporu wyznacza oderwanie. Pozostałą część cyklu zajmuje przeniesienie do kolejnego kontaktu. Dla obu nóg prowadzących test liczy chwile, w których wszystkie cztery kopyta mają dodatnie uniesienie. Na stoku gra pobiera wysokość osobno dla każdego przewidywanego miejsca postawienia kopyta. Model ma ograniczony zasięg kończyn.
+
+Wydanie 5.1 zachowuje lokalne mapy 512 × 512 i skalę piasku z wersji 5.0. Zmieniono siłę normalnych, odcienie pól, ustawienie traw, sylwetkę uszu, widoczność numerów i chorągiewek oraz rysy twarzy i mruganie. Dla każdej z dziesięciu sylwetek dopasowano pozycję buta do osi strzemienia. Sześć bazowych zestawów proporcji łączy się z indywidualną skalą i maścią konia.
+
+Uruchomiono `node qa/stride.mjs` i `node qa/rides.mjs`. Sprawdzono 12 960 próbek chodu, 960 próbek skoku, zmianę chodów, zatrzymanie i cofanie dla 10 koni, 120 symulacji i 100 kontroli układów oraz drągów. W Chromium trzy cykle po 10 zmian konia kończyły się odczytem 208 geometrii i 44 tekstur w Three.js. To liczba zasobów w tej scenie. Test sprawdzał też położenie butów i skończoną długość wodzy. Nie wyklucza wszystkich przecięć powierzchni w ruchu.
+
+Porównanie korzysta z kontrolowanych ustawień w działającym silniku gry. Luna, dzień, bez opadów, okser nr 4, faza 0,72, kamera obrotowa 90° i 180° w odległości 5. Las i dolina w fazie 0,27. Portret przy ustawieniu odległości 59, kąty 180° i 90°. Dodatkowy najazd o zachodzie słońca w deszczu przy niskiej jakości. Na ekranie 390 × 844 w Chromium sprawdzono zmianę konia, zapis PNG, przywrócenie kamery, start stadionu Grand Prix i ponowne otwarcie offline z wyjazdem do doliny oraz lasu. Na komputerze sprawdzono m.in. komunikat wybicia i zapętlenie próby z powrotem do pauzy. Testy wykonano w odizolowanych profilach przeglądarki. Pozostają testy na fizycznych telefonach i pomiar rzeczywistego zużycia pamięci.

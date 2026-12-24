@@ -69,7 +69,7 @@
     <header class="yard-sign"><h1>Parkur <i>Sandry</i></h1></header>
     <p id="last-training" class="horse-work" role="status" hidden></p>
     <div class="studio"><label>Grafika <select id="quality"><option value="auto">Automatyczna</option><option value="low">Oszczędna</option><option value="high">Wysoka</option><option value="ultra">Ultra</option></select></label><button id="photo">Stajnia 3D</button></div>
-    <p class="game-version">Wersja 5.0.0 · aktualizacje online</p>
+    <p class="game-version">Wersja 5.1.0 · aktualizacje online</p>
 <button id="santa-event" class="santa-event" aria-pressed="false" hidden><span>🎅</span><span><strong id="santa-label">Dziś Mikołajki – jedź jak Święty Mikołaj!</strong><small>6 grudnia · świąteczny strój i poroże renifera</small></span><span>❄</span></button>
     <details class="menu-card accordion series-card" name="parkur-menu">
       <summary><span class="section-icon">♜</span><span>Puchar Sandry • sezon</span></summary>
@@ -284,7 +284,7 @@
     <h2>Powtórka przejazdu</h2>
     <div class="prep-actions"><button id="replay-play">Odtwórz</button><button id="replay-camera">Kamera z boku</button><button id="replay-exit">Wróć do wyniku</button></div>
     <div class="studio"><select id="angle" aria-label="Kadr"><option value="">Kamera domyślna</option><option value="orbit">Swobodna</option><option value="drone">Dron</option><option value="stand">Trybuny</option><option value="top">Z góry</option><option value="tv">Transmisja</option><option value="rider">Jeździec</option></select><select id="replay-rate" aria-label="Tempo powtórki"><option>0.25</option><option>0.5</option><option selected>0.75</option><option>1</option><option>2</option></select><button id="shot">Zdjęcie</button><button id="movie" hidden>Nagraj</button></div><div id="lens" hidden><label>Obrót<input type="range" id="orbit" min="0" max="360" value="60"></label><label>Odległość<input type="range" id="zoom" min="4" max="18" value="7"></label><label>Ekspozycja<input type="range" id="ev" min="0.4" max="2" step="0.05" value="1"></label></div><label class="replay-time">Czas powtórki <input id="replay-seek" type="range" min="0" max="1" value="0" step="0.05"></label>
-    <label>Skok <select id="replay-attempt"></select></label>
+    <div class="studio"><label>Skok <select id="replay-attempt"></select></label><label><input type="checkbox" id="jump-loop"> Pętla skoku</label></div>
     <div class="studio"><button id="store-reference">Zapamiętaj przejazd</button><label><input id="show-reference" type="checkbox" checked>Porównaj</label></div><p id="reference-note"></p><p id="replay-metrics"></p><p id="replay-contact"></p>
   </section>
   <div id="overlay" class="overlay" hidden>

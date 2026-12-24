@@ -22,7 +22,7 @@ export function foot(phase,gait,back,contact,strength,stride,size){
     const stance=g.stance[idx]+(lead?.021:0);
     const metres=stride>0?stride:gait===3?3.45:gait===2?2.1:1.55;
     const reach=Math.min(.525,metres*stance/(2*size))*strength;
-    if(phase<=stance)return [reach*(2*phase/stance-1),0,0];
+    if(phase<=stance)return [reach*(2*phase/stance-1),0,-.095*strength*Math.sin(Math.PI*phase/stance)**2];
     const t=(phase-stance)/(1-stance),arc=curve(g.swing,t),flex=curve(g.fold,t);
     const p=t*t*(3-2*t);
     const sweep=1-2*p+.115*Math.sin(2*Math.PI*t);
@@ -40,4 +40,16 @@ export function headMotion(phase,gait){
     const i=Math.floor(u),t=u-i,a=k[i],b=k[i+1];
     const l=(b-k[(i+n-1)%n])*.5,r=(k[(i+2)%n]-a)*.5;
     return (a+t*(l+t*(3*(b-a)-2*l-r+t*(l+r-2*(b-a)))))*[0,.062,.032,.087][gait];
+}
+
+// Visual-only jump envelope. Each pair folds and extends at a different time.
+export function jumpLeg(t,back,leading){
+    const p=Math.max(0,Math.min(1,t));
+    const u=p+(leading?1:-1)*.041*Math.sin(Math.PI*p);
+    const tuck=curve(back?[0,.015,.11,.44,.88,1,.79,.29,0]:[0,.38,.84,1,.98,.79,.32,.045,0],u);
+    const trail=back?curve([0,.55,.72,.24,0,0,0],u):0;
+    const extend=back?0:curve([0,0,0,0,.06,.33,.79,.86,0],u);
+    return [(back?-.55:1.04)*tuck-.73*trail+.27*extend,
+        (back?.63:-1.55)*tuck+.3*trail+.15*extend,
+        (back?-.32:.46)*tuck-.39*extend];
 }

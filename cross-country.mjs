@@ -66,9 +66,9 @@ export function paintValley(ctx,random) {
     ctx.fillStyle='#536941';ctx.fillRect(-115,-115,86,147);
     for(let row=0;row<5;row++) {
         const z=-109+row*45;
-        ctx.fillStyle=['#b8a057','#9d854f','#b99f62'][row%3];
+        ctx.fillStyle=['#a7984d','#617a3e','#859343'][row%3];
         ctx.fillRect(1,z,111,41);
-        ctx.strokeStyle='#826f4290';ctx.lineWidth=.2;
+        ctx.strokeStyle=row%3?'#3f582b8c':'#826f4290';ctx.lineWidth=.48;
         for(let x=2;x<111;x+=2){ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(x,z+41);ctx.stroke();}
     }
     for(let i=0;i<1700;i++) {

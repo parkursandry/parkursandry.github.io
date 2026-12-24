@@ -5,7 +5,9 @@ function profile(x,y){
         +.006*bell((Math.abs(x)-.012)/.008)*bell((y+.029)/.008)
         -.005*bell((Math.abs(x)-.042)/.028)*bell((y-.009)/.013)
         +.006*bell((Math.abs(x)-.054)/.029)*bell((y+.019)/.028)
-        +.004*bell(x/.029)*bell((y+.054)/.014);
+        +.006*bell(x/.029)*bell((y+.054)/.009)
+        +.008*bell(x/.039)*bell((y+.104)/.023)
+        +.003*bell((Math.abs(x)-.042)/.021)*bell((y-.017)/.005);
 }
 function face(){
     const pos=[],uv=[],idx=[],rows=70,n=112;
@@ -38,14 +40,16 @@ function complexion(closed){
     wash(0,26,170,'#ffd7af');
     for(const s of [-1,1]){
         b.save();b.scale(s,1);
-        wash(90,37,48,'#d3635b93');wash(61,-16,48,'#8e483689');
+        wash(90,37,62,'#cd685e60');wash(61,-16,48,'#8e483689');
         arc('M 28 -43 Q 58 -62 93 -41','#613e2d',6);
-        if(!closed){
-            const outline=new Path2D('M 32 -9 Q 56 -35 86 -14 Q 57 4 32 -9');
+        if(closed<1){
+            const outline=new Path2D('M 32 -9 Q 56 ' + (-35+39*closed) + ' 86 -14 Q 57 4 32 -9');
             b.fillStyle='#f8eadd';b.fill(outline);b.save();b.clip(outline);
             dot(57,-14,12,'#332621');dot(57,-13,10,'#78513a');dot(57,-14,6,'#211d1e');dot(54,-18,2.8,'#fff');b.restore();
-            arc('M 32 -9 Q 56 -35 87 -14 L 92 -17','#432b26',3);
+            arc('M 32 -9 Q 56 ' + (-35+39*closed) + ' 87 -14 L 92 -17','#432b26',3);
         }else arc('M 32 -9 Q 63 4 87 -14','#432b26',3);
+        arc('M 33 -21 Q 57 -43 83 -22','#a060474f',2);
+        for(let i=0;i<8;i++)dot(35+i*6,20+Math.sin(i*12.7+s)*8,1.1+i%3*.28,'#9f573856');
         arc('M 9 42 Q 15 38 20 41','#9b5744',2.8);
         b.restore();
     }
@@ -55,12 +59,17 @@ function complexion(closed){
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
     return new T.MeshStandardMaterial({map:tex,roughness:.72});
 }
-const shape=face(),open=complexion(false),shut=complexion(true);
+const shape=face(),lids=[0,.35,.72,1].map(complexion);
 export function riderFace(gaze){
-    const head=new T.Mesh(shape,open);
+    const head=new T.Mesh(shape,lids[0]);
     head.position.set(0,.133,-.025);
     head.castShadow=true;head.receiveShadow=true;gaze.add(head);
-    return elapsed=>{head.material=(elapsed+1.6)%4.23<.124?shut:open};
+    return elapsed=>{
+        const t=elapsed%11.8;
+        const delta=t<4?t-2.7:t<8?t-6.02:t-10.95;
+        const blink=Math.max(0,1-Math.abs(delta)/(delta<0?.082:.15));
+        head.material=lids[Math.round(3*blink)];
+    };
 }
 
 const dome=new T.SphereGeometry(1,48,20,0,Math.PI*2,0,Math.PI*.526);

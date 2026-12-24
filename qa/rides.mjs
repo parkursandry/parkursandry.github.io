@@ -68,3 +68,23 @@ assert.ok(elements.get('season-cups').textContent.includes('miejsce 1'));
 elements.get('season-start').onclick();
 assert.ok(elements.get('season-label').textContent.includes('Sezon 2'));
 console.log('Nine rounds, archive, next season, no duplicate awards OK');
+for(const horse of horses){
+    const test=new Ride(horse,-1);
+    for(const by of [1,1,1,-1,-1,-1]){
+        const before=test.gait;
+        test.changeGait(by);
+        assert.equal(test.gait,before+by);
+        for(let i=0;i<150;i++)test.step(1/120,0);
+        assert.ok(Number.isFinite(test.rhythm));
+    }
+    assert.equal(test.speed,0);
+    const {x,z}=test;
+    test.changeGait(-1);
+    assert.ok(test.backRemaining>0);
+    for(let i=0;i<90;i++)test.step(1/120,0);
+    assert.ok(Math.hypot(x-test.x,z-test.z)>.1);
+    test.changeGait(-1);
+    assert.equal(test.backRemaining,0);
+    assert.equal(test.speed,0);
+}
+console.log('10 transitions, halts and reverse sequences OK');

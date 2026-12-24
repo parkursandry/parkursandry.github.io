@@ -150,7 +150,7 @@ for(let i=0;i<cloth.count;i++){
     cloth.setZ(i,.051*Math.sin(t*7)*t);
 }
 pennant.computeVertexNormals();
-const fabric=new T.MeshStandardMaterial({side:T.DoubleSide});
+const fabric=new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false});
 export function fenceDetails(parent,obstacles,specFor){
     const boxes=[],caps=[],flags=[],rng=random(744);
     const pivot=new T.Object3D(),o=new T.Object3D();pivot.add(o);
@@ -166,7 +166,7 @@ export function fenceDetails(parent,obstacles,specFor){
         pivot.position.set(ob.x,0,ob.z);pivot.rotation.y=-ob.a;
         for(const s of [-1,1]){
             for(const z of rows){
-                put(flags,s===1?0xc9232f:0xffffff,s*r+.187,h+.32,z,1,1,1);
+                put(flags,s===1?0xe01527:0xffffff,s*r+.224,h+.32,z,1.2,1.22,1);
                 put(caps,0xb9924b,s*r,h+.442,z,.042,.042,.042);
                 for(const k of [-1,1]){
                     put(boxes,0xb89c67,s*r,h-.26,z+k*.097,.187,.028,.018);
@@ -212,9 +212,11 @@ export function verges(parent,path,elevation,wet){
             const t=rnd(),s=(rnd()>.5?1:-1)*(2.84+3*rnd())/d;
             const x=ax+t*dx+s*dz,z=az+t*dz-s*dx;
             if(wet?.(x,z))continue;
-            const h=.24+rnd()*.41;
+            const h=.23+rnd()*.32;
             o.position.set(x,elevation(x,z)+h*.34,z);
-            o.scale.set(1+rnd(),h,1);o.rotation.y=rnd()*tau;o.updateMatrix();
+            o.scale.set(.55+rnd()*.62,h,1);o.rotation.y=rnd()*tau;
+            const yaw=o.rotation.y,dx2=Math.cos(yaw)*.5,dz2=-Math.sin(yaw)*.5;
+            o.rotation.order="YXZ";o.rotation.z=Math.atan(elevation(x+dx2,z+dz2)-elevation(x-dx2,z-dz2));o.updateMatrix();
             rows.push([o.matrix.clone()]);
         }
     }
@@ -258,7 +260,7 @@ export function soil(material){
             vec3 turf=texture2D(uGrass,vMapUv*48.).rgb;
             vec3 litter=texture2D(uForest,vMapUv*89.).rgb;
             vec3 organic=mix(turf,litter,smoothstep(.33,.56,distantSoil));
-            vec3 surface=mix(organic*vec3(.69,1.08,.64),dirt*1.22,track);
+            vec3 surface=mix(organic*vec3(.49,.91,.44),dirt*1.22,track);
             diffuseColor.rgb=mix(base,surface,.49*(1.-water))*(.44+.88*closeSoil+.31*distantSoil);
         `);
     };
