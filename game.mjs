@@ -1,3 +1,6 @@
+import {riderFace,ridingHat} from './rider.mjs';
+import {foot,headMotion} from './stride.mjs';
+import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,hairBands,timber} from './anatomy.mjs';
 import {contact,fenceShade,ground as shadeGround} from './finish.mjs';
@@ -3893,16 +3896,9 @@ function poseGroundLeg(leg, reach, lift, rise) {
 }
 function animateGroundLeg(leg, cycle, contact, gait, strength, rise, stride=0, size=1) {
     const phase = ((cycle - contact) % 1 + 1) % 1;
-    // Match travel during support, round off the toe-off and landing.
-    const planted = gait===3?.34:gait===2?.48:.615;
-    const metres=stride>0?stride:gait===3?3.45:gait===2?2.1:1.55;
-    const amplitude=Math.min(.53,metres*planted/(2*size))*strength;
-    const swing=Math.max(0,(phase-planted)/(1-planted));
-    const u=swing*swing*(3-2*swing);
-    const reach=amplitude*(phase<=planted?2*phase/planted-1:
-        1-2*u+.62*Math.sin(2*Math.PI*swing)*swing*(1-swing));
-    const lift=Math.sin(Math.PI*swing)**2*strength*(gait===3?.32:gait===2?.235:.145)*(leg.back?.87:1);
-    poseGroundLeg(leg, reach, lift, rise);
+    const [reach,lift,flex]=foot(phase,gait,leg.back,contact,strength,stride,size);
+    poseGroundLeg(leg,reach,lift,rise);
+    leg.hoof.rotation.x+=flex;
 }
 function parentPoint(node, point) {
     const { x, y, z } = node.rotation;
@@ -4138,19 +4134,25 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         oval(rider,0x382e27,0,.176,.005,.203,.04,.145);
         box(rider,brass,0,.175,-.144,.047,.035,.01);
         oval(rider,0xd4a180,0,.686,-.032,.079,.095,.073);
-        oval(rider,0xd6a381,0,.792,-.174,.022,.031,.023);
+
         for(let j=0;j<4;j++)oval(rider,brass,.021,.34+j*.074,-.153,.008,.008,.005);
     }
     oval(rider, outfit.jacket, 0, 0.43, -0.015, 0.24, 0.33, 0.14);
-    oval(rider, outfit.trim, 0, 0.67, -0.07, 0.125, 0.035, 0.09);
-    box(rider, outfit.trim, 0, 0.50, -0.147, 0.017, 0.22, 0.017);
-    oval(rider, 0xd8a987, 0, 0.82, -0.055, 0.128, 0.155, 0.13);
+    oval(rider, outfit.trim, 0, 0.675, -0.053, 0.091, 0.035, 0.083);
+    if(!classic){
+        for(const side of [-1,1]){
+            oval(rider,outfit.jacket,side*.078,.572,-.115,.037,.089,.015).rotation.z=-side*.43;
+            beam(rider,outfit.trim,v(side*.107,.638,-.125),v(side*.006,.476,-.159),.005);
+        }
+    }
+    box(rider, outfit.trim, 0, 0.416, -0.147, 0.009, 0.145, 0.012);
+    if(classic)oval(rider, 0xd8a987, 0, 0.82, -0.055, 0.128, 0.155, 0.13);
     if(festive){
 oval(rider,0xfff6e5,0,.91,-.067,.16,.045,.16);
 const hat=new T.Mesh(new T.CylinderGeometry(0,.145,.28,24),new T.MeshStandardMaterial({color:0xb51d29,roughness:.85}));hat.position.set(.035,1.055,-.055);hat.rotation.z=-.28;rider.add(hat);
 oval(rider,0xfff6e5,.074,1.19,-.055,.055,.055,.055);oval(rider,0xfff6e5,0,.73,-.155,.10,.105,.055);
 oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.075,.065,.022);
-}else{oval(rider,helmet,0,.91,-.067,.15,.12,.15);oval(rider,helmet,0,.88,-.164,.128,.029,.142);}
+}else if(classic){oval(rider,helmet,0,.91,-.067,.15,.12,.15);oval(rider,helmet,0,.88,-.164,.128,.029,.142);}
     for (const side of [
         -1,
         1
@@ -4170,22 +4172,28 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
             [limb.upper,limb.lower,limb.thigh,limb.calf].forEach((part,i)=>part.geometry=limbShapes[i]);
         }
         if(!festive){
-          oval(rider,0x382519,side*.054,.811,-.169,.012,.008,.009);
-          oval(rider,0xc68a6a,side*.12,.802,-.04,.021,.032,.022);
-          beam(rider,helmet,v(side*.123,.858,-.07),v(side*.077,.727,-.12),.009);
+          if(classic)oval(rider,0x382519,side*.054,.811,-.169,.012,.008,.009);
+          oval(rider,0xd19373,side*.112,.806,-.043,.014,.028,.018);
+          if(!classic){
+              const strand=[0x4c3025,0x743c27,0xd3a05d,0x30231d][clothing.hair||0];
+              oval(rider,strand,side*.092,.852,-.022,.033,.059,.079);
+              oval(rider,strand,side*.07,.803,.017,.05,.077,.068);
+          }
+          if(classic)beam(rider,helmet,v(side*.121,.89,-.086),v(side*.077,.727,-.12),.007);
         }
         reins.push(beam(body, saddle.leather, v(side * 0.27, 0.8, -0.30), v(side * 0.13, 0.9, -1.4), 0.012));
     }
     // Stabilise the gaze as the torso folds over a fence.
     const gaze=group(rider,0,.687,-.03);
     if(!classic){
+        if(!festive)ridingHat(gaze,helmet);
         for(const node of [...rider.children]){
             if(node===gaze||node.position.y<.715)continue;
             node.position.sub(gaze.position);gaze.add(node);
         }
     }
     const model = {
-        gaze,hair,root,limbs,
+        blinkRider:classic?null:riderFace(gaze),gaze,hair,root,limbs,
         body,
         rider,
         neck,
@@ -4496,7 +4504,9 @@ function buildWoodland(scene, countryside = false) {
 }
 function buildArena(scene) {
     const random = seeded(562);
-    box(scene, 0x76935b, 0, -0.29, 0, 470, 0.45, 470).castShadow = false;
+    const turf=box(scene,0x76935b,0,-.29,0,470,.45,470);
+    turf.castShadow=false;
+    if(!classic)turf.material=new T.MeshStandardMaterial({map:terrainPhoto('aerial_grass_rock-Diffuse',32),color:0xc2ecac,roughness:.97});
     const sand = box(scene, 0xffffff, 0, -0.10, 0, 88, 0.19, 106);
     sand.castShadow = false;
     const canvas = document.createElement('canvas');
@@ -4527,7 +4537,7 @@ function buildArena(scene) {
         map: tex,
         roughness: 1
     }));
-    if(!classic){plane.material.bumpMap=tex;plane.material.bumpScale=.009;}
+    if(!classic)sandFinish(plane.material);
     plane.rotation.x = -Math.PI / 2;
     plane.receiveShadow = true;
     scene.add(plane);
@@ -5095,7 +5105,7 @@ class World {
         if(model.skin)model.skin.morphTargetInfluences[0]=.5+.5*Math.sin(ride.elapsed*1.72);
         model.body.rotation.x = (ride.course.valley?Math.atan(valley.grade(ride.x,ride.z,ride.a)):0) + ride.pitch + Math.sin(this.phase) * strength * 0.025;
         model.body.rotation.z = ride.bend * strength * -0.17;
-        model.neck.rotation.x = .012*Math.sin(ride.elapsed*1.72) + Math.sin(this.phase) * strength * 0.075 + ride.pitch * 0.22 - ride.recovery * 0.08;
+        model.neck.rotation.x = .012*Math.sin(ride.elapsed*1.72) + headMotion(ride.rhythm,ride.backRemaining>0?1:ride.gait)*strength + ride.pitch * 0.22 - ride.recovery * 0.08;
         model.neck.rotation.y = -ride.bend * 0.16;
         const wind=el('weather').value==='wind'?.16:.025;
         model.neck.locks.forEach((lock,i)=>lock.rotation.z=(lock.rest??.23)+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
@@ -5109,6 +5119,7 @@ class World {
             ear.rotation.x = -0.29 - lift * 0.14 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
         model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
+        model.blinkRider?.(ride.elapsed);
         model.gaze.rotation.x=-.76*model.rider.rotation.x-.57*model.body.rotation.x;
         model.gaze.rotation.y=-ride.bend*.18;
         model.rider.position.y = 0.49 + lift * 0.066 + (ride.gait===2 && !ride.flight ? .047*(1-Math.cos(this.phase*2)):0);
@@ -7249,6 +7260,12 @@ function yardDraw(){
     const camera=new T.PerspectiveCamera(36,stableCanvas.width/stableCanvas.height,.1,80);
     camera.position.set(0,1.65,Number(el('yard-zoom').value)/10);
     camera.lookAt(0,(show?1.46:1.19)*horse.size,0);
+    if(el('portrait').checked){
+        const target=subject.gaze.getWorldPosition(new T.Vector3());
+        target.y+=.04*horse.size;
+        camera.position.set(target.x,target.y+.05, target.z+horse.size*Number(el('yard-zoom').value)/47);
+        camera.lookAt(target);
+    }
     const renderer=world.renderer;
     renderer.setSize(stableCanvas.width,stableCanvas.height,false);renderer.render(room,camera);
     stableCanvas.getContext('2d').drawImage(renderer.domElement,0,0,stableCanvas.width,stableCanvas.height);
@@ -7260,7 +7277,23 @@ el('leave-yard').onclick=()=>stableDialog.close();
 el('choose-yard').onclick=()=>{el('horse-'+choice.value).click();stableDialog.close()};
 el('prev-horse').onclick=()=>{choice.selectedIndex=(choice.selectedIndex+horses.length-1)%horses.length;yardDraw()};
 el('next-horse').onclick=()=>{choice.selectedIndex=(choice.selectedIndex+1)%horses.length;yardDraw()};
-for(const id of ['yard-horse','yard-angle','yard-zoom','in-saddle'])el(id).oninput=yardSchedule;
+for(const id of ['yard-horse','yard-angle','yard-zoom'])el(id).oninput=yardSchedule;
+let previousView;
+el('portrait').oninput=()=>{
+    if(el('portrait').checked){
+        previousView=[el('yard-angle').value,el('in-saddle').checked];
+        el('yard-angle').value=-155;el('in-saddle').checked=true;
+    }else if(previousView){
+        el('yard-angle').value=previousView[0];el('in-saddle').checked=previousView[1];
+    }
+    yardSchedule();
+};
+el('in-saddle').oninput=()=>{
+    if(!el('in-saddle').checked&&el('portrait').checked){
+        el('portrait').checked=false;el('yard-angle').value=previousView?.[0]??-65;
+    }
+    yardSchedule();
+};
 stableCanvas.onpointerdown=e=>{stableCanvas.setPointerCapture(e.pointerId);stableCanvas.start=[e.clientX,Number(el('yard-angle').value)]};
 stableCanvas.onpointermove=e=>{if(!stableCanvas.hasPointerCapture(e.pointerId))return;const [x,v]=stableCanvas.start;el('yard-angle').value=((e.clientX-x+v+1980)%360)-180;yardSchedule()};
 el('yard-shot').onclick=()=>stableCanvas.toBlob(blob=>download(blob,'Stajnia-'+horses[choice.selectedIndex].name+'.png'));

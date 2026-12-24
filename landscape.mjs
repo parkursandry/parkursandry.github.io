@@ -1,3 +1,4 @@
+import {photo} from './materials.mjs';
 import * as T from './vendor/three.module.min.js';
 import {createNoise2D} from './vendor/simplex-noise.mjs';
 function random(seed){
@@ -243,11 +244,22 @@ export function soil(material){
     }
     material.onBeforeCompile=shader=>{
         shader.uniforms.uDetail={value:detail};
-        shader.fragmentShader='uniform sampler2D uDetail;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        shader.uniforms.uTrail={value:photo('park_dirt-Diffuse')};
+        shader.uniforms.uGrass={value:photo('aerial_grass_rock-Diffuse')};
+        shader.uniforms.uForest={value:photo('forrest_ground_01-Diffuse')};
+        shader.fragmentShader='uniform sampler2D uDetail,uTrail,uGrass,uForest;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
             #include <map_fragment>
             float closeSoil=texture2D(uDetail,vMapUv*47.).r;
             float distantSoil=texture2D(uDetail,vMapUv.yx*6.4).r;
-            diffuseColor.rgb*=.39+.98*closeSoil+.32*distantSoil;
+            vec3 base=diffuseColor.rgb;
+            float water=smoothstep(.01,.1,base.b-base.r);
+            float track=smoothstep(.015,.13,base.r-base.g);
+            vec3 dirt=texture2D(uTrail,vMapUv*131.).rgb;
+            vec3 turf=texture2D(uGrass,vMapUv*48.).rgb;
+            vec3 litter=texture2D(uForest,vMapUv*89.).rgb;
+            vec3 organic=mix(turf,litter,smoothstep(.33,.56,distantSoil));
+            vec3 surface=mix(organic*vec3(.69,1.08,.64),dirt*1.22,track);
+            diffuseColor.rgb=mix(base,surface,.49*(1.-water))*(.44+.88*closeSoil+.31*distantSoil);
         `);
     };
 }
