@@ -2,7 +2,7 @@ import {riderFace,ridingHat} from './rider.mjs';
 import {foot,headMotion,jumpLeg,impulse} from './stride.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
-import {bindHorse,hairBands,timber} from './anatomy.mjs';
+import {bindHorse,mane,tailHair,timber} from './anatomy.mjs';
 import {contact,fenceShade,ground as shadeGround} from './finish.mjs';
 import {eventCard,pacer,yard} from './series.mjs';
 import {archive,sample,routeKey,trackCoach} from './academy.mjs';
@@ -3986,10 +3986,6 @@ const festive=santaMode&&santaToday();
     mesh(neck, crestGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.33 : 1, build.neck, 1);
     }
     neck.locks=[];
-    if(!classic){
-        hairBands(neck,horse,false);
-        for(const lock of neck.locks)lock.position.y*=build.neck;
-    }
     const neckLocks = !classic ? 0 : horse.name === 'Figa' ? 15 : 11;
     for(let i = 0; i < neckLocks; i++){
         const t = i / neckLocks;
@@ -4011,33 +4007,33 @@ const festive=santaMode&&santaToday();
         -1,
         1
     ]){
-        const eyeLid = oval(head, mixHorseColor(c, 0x241816, 0.38), side * 0.145, 0.093, 0.028, 0.025, 0.033, 0.055);
+        const eyeLid = oval(head, mixHorseColor(c, 0x241816, 0.38), side * 0.141, 0.093, 0.028, 0.02, 0.028, 0.048);
         eyeLid.rotation.x = -0.18;head.blinks.push(eyeLid);
-        oval(head, darkEye, side * 0.166, 0.094, 0.025, 0.012, 0.024, 0.041);
-        oval(head, 0x171310, side*.176,.094,.024,.004,.016,.026);
-        oval(head, 0xe7d8bd, side*.180,.104,.015,.003,.004,.006);
-        oval(head, 0xb9a388, side * 0.177, 0.105, 0.008, 0.0035, 0.0065, 0.007);
-        const ear = group(head, side * 0.092, 0.172, 0.195);
-        ear.rotation.x = 0.46;
-        ear.rotation.z = -side * 0.22;
+        oval(head, darkEye, side * 0.155, 0.094, 0.025, 0.013, 0.019, 0.033);
+        oval(head, 0x171310, side*.166,.094,.024,.003,.009,.023);
+        oval(head, 0xe7d8bd, side*.168,.102,.016,.002,.003,.005);
+        oval(head, 0xb9a388, side * 0.165, 0.104, 0.008, 0.0035, 0.0065, 0.007);
+        const ear = group(head, side * 0.077, 0.102, 0.158);
+        ear.rotation.x = 0.63;
+        ear.rotation.z = -side * 0.17;
+        ear.scale.y=.89;
         mesh(ear, earGeometry, c, 0, 0, 0, 1, 1, 1).rotation.x = -Math.PI / 2;
         oval(ear, mixHorseColor(build.muzzle, 0xc98d78, 0.24), 0, 0.103, -0.022, 0.032, 0.067, 0.012).rotation.x = 0.13;
-        oval(ear, mixHorseColor(c, m, .32), 0, .145, .005, .021, .046, .015);
-        oval(head, mixHorseColor(c, 0xead8b8, .15), side*.144,.145,.035,.019,.018,.048);
         ears.push(ear);
-        const nostril = oval(head, mixHorseColor(build.muzzle, 0x2b211f, 0.35), side * 0.101, 0.035, -0.42, 0.025, 0.036, 0.061);
+        const nostril = oval(head, mixHorseColor(build.muzzle, 0x2b211f, 0.35), side * 0.109, 0.033, -0.426, 0.021, 0.032, 0.05);
         nostril.rotation.y = side * 0.40;
-        oval(head, 0x2b211f, side * 0.117, 0.038, -0.431, 0.017, 0.024, 0.039).rotation.y = side * 0.40;
+        oval(head, 0x2b211f, side * 0.12, 0.037, -0.43, 0.014, 0.021, 0.036).rotation.y = side * 0.40;
         beam(head, mixHorseColor(build.muzzle, 0x291e1a, 0.50), v(side * 0.076, -0.055, -0.478), v(side * 0.105, -0.057, -0.327), 0.007);
-        beam(head, bridleColor, v(side * 0.134, 0.135, 0.18), v(side * 0.155, 0.015, 0.09), 0.012);
-        beam(head, bridleColor, v(side * 0.155, 0.015, 0.09), v(side * 0.125, -0.063, -0.322), 0.012);
+        beam(head, bridleColor, v(side * 0.113, 0.118, 0.156), v(side * 0.164, 0.015, 0.09), 0.012);
+        beam(head, bridleColor, v(side * 0.164, 0.015, 0.09), v(side * 0.139, -0.061, -0.327), 0.012);
         beam(head, bridleColor, v(side * 0.122, -0.075, -0.322), v(side * 0.115, 0.055, -0.343), 0.013);
         beam(head, bridleColor, v(side * 0.115, 0.055, -0.343), v(0, 0.089, -0.35), 0.014);
-        beam(head, bridleColor, v(side * 0.134, 0.13, 0.147), v(0, 0.174, 0.136), 0.016);
+        beam(head, bridleColor, v(side * 0.113, 0.118, 0.156), v(0, 0.174, 0.136), 0.016);
         oval(head, 0xbab6a5, side * 0.131, -0.061, -0.327, 0.01, 0.025, 0.026);
         oval(head, bridleColor, side * 0.139, -0.061, -0.327, 0.008, 0.013, 0.014);
     }
-    for(let i = 0; i < (horse.name === 'Figa' ? 5 : 3); i++){
+    if(!classic)mane(neck,head,horse,build);
+    else for(let i = 0; i < (horse.name === 'Figa' ? 5 : 3); i++){
         oval(head, m, (i - 1) * 0.03 - 0.025, 0.177 - i * 0.009, 0.091 - i * 0.033, 0.032, 0.038, horse.name === 'Figa' ? 0.15 : 0.091).rotation.y = -0.22 - i * 0.12;
     }
     if(festive){for(const side of [-1,1]){
@@ -4047,7 +4043,7 @@ beam(head,0x85552f,b,v(side*.36,.48,.12),.018);beam(head,0x85552f,d,v(side*.46,.
 beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
     const tail = group(body, 0, 0.235, 0.98 * build.length);
     if(!classic){
-        hairBands(tail,horse,true);
+        tailHair(tail,horse);
         tail.scale.y=build.legs;
     }else{
     mesh(tail, tailGeometry, m, 0, 0, 0, horse.name === 'Figa' ? 1.17 : 1, 1, 1);
@@ -4124,9 +4120,7 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         for(const side of [-1,1]){
             const ring=new T.Mesh(bitShape,matte(0xd0b575));
             ring.rotation.y=Math.PI/2;ring.position.set(side*.14,-.061,-.327);head.add(ring);
-            beam(head,bridleColor,v(side*.153,.136,.146),v(side*.164,.016,.07),.011);
-            beam(head,bridleColor,v(side*.164,.016,.07),v(side*.139,-.061,-.327),.011);
-            oval(head,0xcab081,side*.169,.017,.07,.006,.016,.016);
+            oval(head,0xcab081,side*.169,.015,.09,.009,.016,.016);
         }
     }
     const rider = group(body, 0, 0.49, 0.03);
@@ -4218,7 +4212,7 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         standingHeight
     };
     if(!classic)bindHorse(model,horse,build);
-    if(!classic)head.rotation.x=-.74;
+    if(!classic)head.rotation.x=-.91;
     for(const leg of legs)poseGroundLeg(leg,0,0,0);
     poseReins(model);
     return model;
@@ -5122,15 +5116,21 @@ class World {
         model.neck.rotation.x = .019*pulse + .012*Math.sin(ride.elapsed*1.72) + headMotion(ride.rhythm,ride.backRemaining>0?1:ride.gait)*strength + ride.pitch * 0.22 - ride.recovery * 0.08;
         model.neck.rotation.y = -ride.bend * 0.16;
         const wind=el('weather').value==='wind'?.16:.025;
-        model.neck.locks.forEach((lock,i)=>lock.rotation.z=(lock.rest??.23)+wind*Math.sin(ride.elapsed*5+i*.47)+strength*.09*Math.cos(this.phase+i*.31));
+        model.neck.locks.forEach((lock,i)=>{
+            if(classic){lock.rotation.z=.23+wind*Math.sin(ride.elapsed*5+i*.47);return}
+            const phase=this.phase-.7-i*.36;
+            lock.morphTargetInfluences[0]=strength*(.44+.29*Math.sin(phase))+wind*1.6;
+            lock.morphTargetInfluences[1]=(.1+wind+strength*.73)*Math.cos(phase+ride.elapsed*1.2);
+        });
         const transition = Math.max(-1, Math.min(1, (ride.targetSpeed - ride.speed) / 2));
         const lift = ride.flight ? Math.sin(Math.PI * ride.flight.t / ride.flight.duration) : 0;
         model.neck.rotation.x-=.21*lift;
         const blink=Math.max(0,1-Math.abs(ride.elapsed%4.7-3.1)*9);
-        for(const lid of model.head.blinks)lid.scale.x=.025+.022*blink;
-        model.head.rotation.x = -.74 + lift * .31 + .028*Math.sin(this.phase+.52)*strength - transition * 0.055;
+        for(const lid of model.head.blinks)lid.scale.x=.020+.014*blink;
+        model.head.rotation.x = -.91 + lift * .44 + .028*Math.sin(this.phase+.52)*strength - transition * 0.055;
         model.ears.forEach((ear, i)=>{
-            ear.rotation.x = 0.46 - lift * 0.37 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
+            ear.rotation.y = (i?1:-1)*(.09+.46*Math.pow(Math.max(0,Math.sin(ride.elapsed*1.53+i*2.7)),6)*(1-lift));
+            ear.rotation.x = 0.63 - lift * 0.37 + Math.sin(ride.elapsed * 2.3 + i * 1.4) * 0.10;
         });
         model.rider.rotation.x = ride.flight ? -0.26 - lift * 0.38 : Math.sin(this.phase * 2) * strength * 0.12 - transition * 0.085 + ride.recovery * 0.11;
         model.rider.rotation.x+=.028*pulse;

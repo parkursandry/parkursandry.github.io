@@ -31,7 +31,14 @@ function surface(horse,b){
         const x=xyz[i]*.0001,y=xyz[i+1]*.0001,z=xyz[i+2]*.0001;
         const back=z>0,leg=(back?2:0)+(x>0?1:0),j=back?-.745:-.695;
         const hy=(y-.84)*C-(z+1.17)*S, hz=(y-.84)*S+(z+1.17)*C;
-        const head=smooth(-.9,-1.15,z)*smooth(.28,.62,y);
+        const head=smooth(-.90,-1.14,z)*smooth(.25,.55,y);
+        // Round the poll into the crest. The old surface had a 17 cm step.
+        const crown=smooth(-1.22,-1.02,z)*smooth(-.865,-.902,z);
+        const high=smooth(.74,1.05,y);
+        const trim=crown*high*(.088+.69*(z+1.02)+.52*x*x);
+        const nasal=smooth(-.42,-.25,hz)*smooth(.04,-.10,hz)*head;
+        const cheek=head*Math.exp(-(((hy+.028)/.115)**2+((hz-.04)/.109)**2));
+        const socket=head*Math.exp(-(((hy-.093)/.038)**2+((hz-.024)/.06)**2));
         const neck=Math.max(head,smooth(.13,.66,y)*smooth(-.32,-.87,z));
         const limb=smooth(.04,-.52,y)*smooth(.26,.555,Math.abs(z))*smooth(.04,.147,Math.abs(x));
         const knee=smooth(j+.133,j-.131,y),foot=smooth(j-.405,j-.55,y);
@@ -47,15 +54,15 @@ function surface(horse,b){
         const muscle=.057*bulge(-.03,.72,.24,.28)+.047*bulge(-.03,-.57,.28,.18)
             -.031*bulge(-.07,.33,.2,.17)+.038*bulge(-.51,.7,.15,.13)
             -.028*bulge(.04,-.36,.19,.09)+.055*bulge(.37,-.81,.18,.16);
-        pos.push(x*(b.barrel+(b.head-b.barrel)*head)*(1+muscle),
-            y*stretch+neck*(Math.min(y,.84)-.1)*(b.neck-1)+head*(y-.84)*(b.head-1),
+        pos.push(x*(b.barrel+(b.head-b.barrel)*head)*(1+muscle-.047*nasal-.053*cheek-.036*socket),
+            y*stretch-trim+.009*nasal*smooth(.018,.11,hy)+neck*(Math.min(y,.84)-.1)*(b.neck-1)+head*(y-.84)*(b.head-1),
             z*b.length+neck*(z+.61)*(1-b.length)+head*(z+1.17)*(b.head-1));
         const color=base.clone();
         const dapple=horse.name==='Luna'?.075*fleck((z+x)*10,y*12)+.045*fleck(x*3+y*3,z*4):0;
         const flank=Math.exp(-((z-.37)**2)*22-((y+.08)**2)*11);
         const contour=1+.065*Math.cos(z*8+y*3)+.17*Math.sin(y*5)+dapple-.14*flank+1.6*muscle
             -.12*bulge(.31,0,.16,.41)-.13*bulge(-.38,-.55,.09,.16)+.035*fleck(y*29,z*26);
-        color.multiplyScalar(contour*(1-.39*smooth(-.31,-.96,y)));
+        color.multiplyScalar((contour-.24*socket+.084*cheek-.057*nasal)*(1-.39*smooth(-.31,-.96,y)));
         if(head>.4){
             color.lerp(muzzle,smooth(-.235,-.44,hz));
             const width=b.white*.156*Math.sin(Math.PI*smooth(-.41,.155,hz));
@@ -68,7 +75,22 @@ function surface(horse,b){
     for(const [name,data,size] of [['position',pos,3],['color',colors,3],['skinWeight',weights,4],['uv',uv,2]])
         geo.setAttribute(name,new T.Float32BufferAttribute(data,size));
     geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
-    geo.setIndex(new T.BufferAttribute(triangles,1));geo.computeVertexNormals();
+    geo.setIndex(new T.BufferAttribute(triangles,1));
+    // Local surface fairing, once per horse. Keep nostrils, lips and limbs sharp.
+    const coords=geo.attributes.position.array,sum=new Float32Array(pos.length),degree=new Uint16Array(pos.length/3);
+    for(let pass=0;pass<5;pass++){
+        sum.fill(0);degree.fill(0);
+        for(let i=0;i<triangles.length;i+=3)for(let k=0;k<3;k++){
+            const a=triangles[i+k],b=triangles[i+(k+1)%3];degree[a]++;degree[b]++;
+            for(let d=0;d<3;d++){sum[a*3+d]+=coords[b*3+d];sum[b*3+d]+=coords[a*3+d]}
+        }
+        for(let i=0;i<coords.length;i+=3){
+            if(!degree[i/3])continue;
+            const w=.48*smooth(.42,.81,pos[i+1])*smooth(-1.65,-1.42,pos[i+2]);
+            for(let j=i;j<i+3;j++)coords[j]+=w*(sum[j]/degree[i/3]-coords[j]);
+        }
+    }
+    geo.computeVertexNormals();
     // Average adjacent normals without moving the surface or joint weights.
     const norm=geo.attributes.normal,acc=new Float32Array(norm.array.length);
     for(let i=0;i<triangles.length;i+=3)for(let k=0;k<3;k++){
@@ -104,26 +126,24 @@ export function bindHorse(model,horse,build){
 
 // Tapered bundles, grouped so a swish propagates across the tail.
 const tresses=new Map(),silk=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide});
-export function hairBands(parent,horse,tail){
-    const count=tail?5:10;
+export function tailHair(parent,horse){
+
+    const count=5;
     for(let i=0;i<count;i++){
-        const key=horse.name+'/'+tail+i;
-        const t=i/(count-1);
+        const key=horse.name+'/tail'+i;
+
         let geo=tresses.get(key);
         if(!geo){
             const pos=[],rgb=[],index=[];
-            for(let h=0;h<(tail?19:11);h++){
-                const n=i*23+h, a=n*2.39996, phase=Math.sin(n*15.3), r=Math.sqrt((h+.5)/(tail?19:11));
+            for(let h=0;h<19;h++){
+                const n=i*23+h, a=n*2.39996, phase=Math.sin(n*15.3), r=Math.sqrt((h+.5)/19);
                 const tint=new T.Color(horse.mane).multiplyScalar(.69+.26*Math.cos(n*16)).lerp(new T.Color(0xe4cc9d),.021+.019*phase);
                 for(let j=0;j<=16;j++){
                     const u=j/16, tuft=(1-u**4)*(.89+.11*Math.cos(4*u+a));
-                    const radius=(tail?.022:.015)*tuft;
-                    const x=tail?(.045+.074*Math.sin(u*2.65))*r*Math.cos(a)+u*.018*Math.sin(7*u+a):
-                        (.082+.086*t)*u+.083*Math.sin(Math.PI*u)+.022*r*Math.cos(a)+.012*u*Math.sin(10*u+a);
-                    const y=tail?-u*(1.245+.11*phase):
-                        -u*((horse.name==='Figa'?.41:.293)+.055*phase)-.016*Math.cos(a)+.024*r*(1-u);
-                    const z=tail?.29*(1-Math.exp(-4*u))+.16*u*u+.092*r*Math.sin(a)*(.4+u)+.025*Math.sin(u*6+a)*u:
-                        .062*r*Math.sin(a)+.074*u+.021*u*Math.sin(7*u+a);
+                    const radius=.019*tuft;
+                    const x=(.045+.074*Math.sin(u*2.65))*r*Math.cos(a)+u*.018*Math.sin(7*u+a);
+                    const y=-u*(1.245+.11*phase);
+                    const z=.29*(1-Math.exp(-4*u))+.16*u*u+.092*r*Math.sin(a)*(.4+u)+.025*Math.sin(u*6+a)*u;
                     const start=pos.length/3;
                     for(let k=0;k<6;k++){
                         const b=k*Math.PI/3,brightness=(.74+.23*Math.sin(b*2+a))*(.79+.31*u);
@@ -140,11 +160,6 @@ export function hairBands(parent,horse,tail){
             tresses.set(key,geo);
         }
         const band=new T.Mesh(geo,silk);
-        if(!tail){
-            band.position.set(.028,.841-.35*t-.079*t*t,-.451+.59*t);
-            band.rotation.z=band.rest=.105+.061*t;
-            parent.locks.push(band);
-        }
         parent.add(band);
     }
 }
@@ -171,4 +186,63 @@ export function timber(root){
         }
         n.material=wood.get(id);
     });
+}
+// Vertex roots stay fixed. Only the free ends sweep back and ripple.
+const combed=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+const styles={
+    Luna:[.283,.11],Kasztan:[.23,.12],Orion:[.411,.16],Atlas:[.224,.09],
+    Nela:[.263,.08],Figa:[.423,.15],Iskra:[.35,.17],Hektor:[.216,.1],
+    Perła:[.323,.15],Rubin:[.202,.09]
+};
+function fringe(horse,front){
+    const key=horse.name+(front?'/forelock':'/crest');
+    if(tresses.has(key))return tresses.get(key);
+    const [length,sweep]=styles[horse.name]||[.27,.1];
+    const pos=[],rgb=[],idx=[],wind=[],flutter=[];
+    const color=new T.Color(horse.mane);
+    const count=front?75:336,steps=12;
+    const seed=horse.name.charCodeAt(0)*.91;
+    for(let i=0;i<count;i++){
+        const a=i*2.39996+seed,h=Math.sin(a*7.7),v=Math.sin(a*.84);
+        const t=(i+.5+.31*h)/count,layer=(i%3)/2;
+        const reverse=!front&&i%3===0;
+        const root=-.564+t*.816;
+        const ridge=.958-.679*t+.098*t*t+.034*Math.sin(6.28*t);
+        const base=pos.length/3,shade=.63+.29*h+.075*v;
+        const tint=color.clone().lerp(new T.Color(0xc9a66e),.009+.021*layer).multiplyScalar(shade);
+        const span=length*(.83+.10*Math.sin(t*21+seed)+.08*v+.07*h+.17*layer)*(.66+.34*Math.sin(Math.PI*t));
+        for(let j=0;j<=steps;j++){
+            const u=j/steps,lift=Math.sin(Math.PI*u),arc=1-Math.exp(-7*u);
+            const width=(front?.0033:.0093)*(.82+.26*layer)*(1-u**2.5)+.00012;
+            const x=front?(t-.5)*(.082+.033*lift-.014*u)+.037*u+.012*lift*v+.018*Math.sin(5*u)*lift:
+                (.014*layer+(.104+.059*layer)*arc+.036*u+.014*Math.sin(8*u+9*t)*lift+.008*v)*(reverse?-.91:1);
+            const y=front?.123+.078*arc-.069*u*u+.009*layer+.004*v*lift:
+                ridge-.004+.04*Math.sin(Math.PI*Math.min(1,2.6*u))-.026*(1-layer)-u*span*(reverse?.48+.18*Math.sin(t*10)+.11*h:1);
+            const z=front?.198-(.28+.07*(length/.42)+.041*v+.05*layer-.061*t)*u:
+                root+sweep*u+.014*lift*Math.sin(t*18+2*u)+.016*h*u+.006*v;
+            for(const sign of [-1,1]){
+                pos.push(x+(front?sign*width:0),y-(front?0:sign*width*.66),z+(front?0:sign*width));
+                const light=(.65+.35*arc+.16*lift)*(1+sign*.16);
+                rgb.push(tint.r*light,tint.g*light,tint.b*light);
+                wind.push((front?.013:.032)*u*u,.024*u*u,(front?.009:.067)*u*u);
+                flutter.push(.013*Math.sin(t*13+3*u)*u,.026*u*Math.sin(12*t+u*3),.032*u*Math.cos(15*t+u));
+            }
+            const n=base+2*j;
+            if(j<steps)idx.push(n,n+1,n+2,n+1,n+3,n+2);
+        }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    geo.morphTargetsRelative=true;
+    geo.morphAttributes.position=[wind,flutter].map(a=>new T.Float32BufferAttribute(a,3));
+    geo.computeVertexNormals();geo.computeBoundingSphere();tresses.set(key,geo);return geo;
+}
+export function mane(neck,head,horse,build){
+    for(const front of [false,true]){
+        const lock=new T.Mesh(fringe(horse,front),combed);
+        if(!front)lock.scale.set(build.barrel,build.neck,1);
+        (front?head:neck).add(lock);
+        neck.locks.push(lock);
+    }
 }

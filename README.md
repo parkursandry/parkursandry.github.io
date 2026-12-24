@@ -1,6 +1,19 @@
-# Parkur Sandry · 6.0.0
+# Parkur Sandry · 6.1.0
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
+
+## Konie w 6.1.0
+
+W stajni obróć Lunę bokiem i spójrz na linię od uszu do kłębu. W modelu 3D obniżyliśmy wypukłość za uszami i zmieniliśmy profil nosa, policzków, oczu oraz chrap. Zmieniliśmy mocowanie ogłowia i osadzenie uszu. Grzywa ma 336 pasm na szyi i 75 na czole. Każdy z dziesięciu koni ma przypisaną długość i kierunek opadania włosia. Dwie współdzielone dla danego konia siatki zmieniają kształt w rytmie ruchu i przy wietrze. Model klasyczny ma uproszczone włosie. Parametry koni, punktacja, symulacja jazdy i format zapisu pozostały bez zmian.
+
+### Materiał porównawczy
+
+- Zdjęcia z części A [Horse2Zebra](https://efrosgans.eecs.berkeley.edu/cyclegan/datasets/horse2zebra.zip) zespołu Zhu, Park, Isola i Efros oraz [Weizmann Horses](https://github.com/pvishrut05/CNN-Image-Segmentation-Weizmann-Horses/tree/1bb2c67f74ccd387f6b2b162fc38179c4593d61f) Borensteina i Ullmana. Po odrzuceniu identycznych i podobnych kadrów oraz selekcji obrazów Weizmann i detekcji konia od 0,30 pozostało 1296 obrazów. Automatyczna selekcja może zawierać pomyłki i powtarzające się zwierzęta.
+- W 325 ujęciach profilowych oszacowaliśmy kąt linii oko–nos względem poziomu obrazu. Mediana wyniosła 66°, środkowa połowa wyników mieściła się między 55° a 73°. To wskazówka przy ręcznym ustawieniu głowy. Wpływ mają poza, perspektywa i błędy estymacji punktów ciała.
+- [UCF101](https://www.crcv.ucf.edu/research/data-sets/ucf101/) zespołu Soomro, Zamir i Shah obejmuje w badanej części 164 klipy jazdy i 124 wyścigów. Zmierzyliśmy ruch obrazu w 63 147 klatkach i próbkowaliśmy pozę trzy razy na klip. Klipy pochodzą z 50 grup i mogą przedstawiać te same wydarzenia. Ruch kamery i tła ogranicza dokładność. Reakcje grzywy, głowy i uszu dobraliśmy ręcznie. Z tych nagrań nie odczytywaliśmy danych z czujników.
+- Zdjęcia i klipy służyły do analizy. Prawa do materiałów pozostają przy właścicielach. Gra nie zawiera tych plików ani modeli użytych do analizy.
+
+Wykonano testy `node qa/stride.mjs` i `node qa/rides.mjs` oraz próby w Chromium ze sprzętem emulowanym programowo. Widok 390 × 844 nie jest pomiarem na fizycznym telefonie.
 
 ## Nowości w 6.0.0
 
