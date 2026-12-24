@@ -25,6 +25,7 @@ grain.generateMipmaps=true;grain.needsUpdate=true;
 function surface(horse,b){
     if(cache.has(horse))return cache.get(horse);
     const geo=new T.BufferGeometry(),pos=[],colors=[],bones=[],weights=[],uv=[];
+    const roots=new T.Color(horse.mane).multiplyScalar(.64);
     const base=new T.Color(horse.color),muzzle=new T.Color(b.muzzle),sock=new T.Color(0xf1e8da);
     const C=Math.cos(.67),S=Math.sin(.67);
     for(let i=0;i<xyz.length;i+=3){
@@ -68,6 +69,10 @@ function surface(horse,b){
             const width=b.white*.156*Math.sin(Math.PI*smooth(-.41,.155,hz));
             if(hy>.065&&hz<.155&&hz>-.41)color.lerp(sock,smooth(width+.009,width-.005,Math.abs(x+.004*Math.sin(hz*32)))*smooth(.01,.09,b.white));
         }
+        // Dark undercoat follows the skin even at maximum neck flexion.
+        const crest=smooth(-1.22,-1.12,z)*smooth(-.30,-.45,z)*smooth(.33,.46,y)
+            *smooth(.23,.36,y+.65*(z+.34))*smooth(.084,.023,Math.abs(x));
+        if(crest>0)color.lerp(roots,crest);
         if(b.socks[leg])color.lerp(sock,smooth(-.989,-1.019,y+.025*Math.sin(z*41+x*20)));
         colors.push(color.r,color.g,color.b);
         uv.push(z*.86+.26*x,y*2.7+.23*Math.sin(z*3)+x*.46);
@@ -215,9 +220,9 @@ function fringe(horse,front){
             const u=j/steps,lift=Math.sin(Math.PI*u),arc=1-Math.exp(-7*u);
             const width=(front?.0033:.0093)*(.82+.26*layer)*(1-u**2.5)+.00012;
             const x=front?(t-.5)*(.082+.033*lift-.014*u)+.037*u+.012*lift*v+.018*Math.sin(5*u)*lift:
-                (.014*layer+(.104+.059*layer)*arc+.036*u+.014*Math.sin(8*u+9*t)*lift+.008*v)*(reverse?-.91:1);
+                (-.023*(1-arc)+(.119+.06*layer)*arc+.036*u+.014*Math.sin(8*u+9*t)*lift+.008*v)*(reverse?-.91:1);
             const y=front?.123+.078*arc-.069*u*u+.009*layer+.004*v*lift:
-                ridge-.004+.04*Math.sin(Math.PI*Math.min(1,2.6*u))-.026*(1-layer)-u*span*(reverse?.48+.18*Math.sin(t*10)+.11*h:1);
+                ridge+.019*(1-arc)+.04*Math.sin(Math.PI*Math.min(1,2.6*u))-.014*(1-layer)-u*span*(reverse?.48+.18*Math.sin(t*10)+.11*h:1);
             const z=front?.198-(.28+.07*(length/.42)+.041*v+.05*layer-.061*t)*u:
                 root+sweep*u+.014*lift*Math.sin(t*18+2*u)+.016*h*u+.006*v;
             for(const sign of [-1,1]){

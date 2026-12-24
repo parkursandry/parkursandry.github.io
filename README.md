@@ -1,8 +1,8 @@
-# Parkur Sandry · 6.1.0
+# Parkur Sandry · 6.1.1
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
 
-## Konie w 6.1.0
+## Konie w 6.1.1
 
 W stajni obróć Lunę bokiem i spójrz na linię od uszu do kłębu. W modelu 3D obniżyliśmy wypukłość za uszami i zmieniliśmy profil nosa, policzków, oczu oraz chrap. Zmieniliśmy mocowanie ogłowia i osadzenie uszu. Grzywa ma 336 pasm na szyi i 75 na czole. Każdy z dziesięciu koni ma przypisaną długość i kierunek opadania włosia. Dwie współdzielone dla danego konia siatki zmieniają kształt w rytmie ruchu i przy wietrze. Model klasyczny ma uproszczone włosie. Parametry koni, punktacja, symulacja jazdy i format zapisu pozostały bez zmian.
 
