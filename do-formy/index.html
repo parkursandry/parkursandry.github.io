@@ -22,6 +22,21 @@
 .stage,.launch canvas{background-color:#fff9e9;background-image:radial-gradient(#ded9c8 0.75px,transparent 1px);background-size:14px 14px}
 .running #coach{height:min(36svh,390px)}.launch canvas{object-fit:contain}
 .build{background:#32422b;color:var(--g);margin:0 0 10px}.slot{display:grid;grid-template-columns:1fr 38px 38px 38px;gap:4px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid #303532}.slot button{padding:0;font-size:19px}.slot button:disabled,.add:disabled{opacity:.3}.filters{display:flex;flex-wrap:wrap;gap:4px}.filters button,.add{font-size:13px;padding:6px 9px}.filters [aria-pressed=true]{color:#111;background:var(--g)}.pickrow{border-bottom:1px solid #353d34;padding:8px 0}.see{text-align:left;background:none;padding:6px 0;flex:1}.see small{display:block;color:#a6b0a5;margin-top:3px}.add{color:var(--g)}#sample{width:100%;height:220px;object-fit:contain;background:#fff9e9;border-radius:16px}.running #rhythm{white-space:normal;text-align:right}
+nav{gap:0}nav button{font-size:clamp(10px,2.95vw,12px);min-width:0}
+.mHint,.mPast{display:flex;width:100%;align-items:center;text-align:left;justify-content:space-between;margin:9px 0;padding:12px 15px;border-radius:16px;background:#1f281a;border:1px solid #3b4a30}
+.mHint strong,.mPast small,.mCols strong,.mTiles strong{display:block}.mHint strong{font-size:15px}.mHint span:last-child{font-size:14px;color:var(--g)}
+.measure{font-variant-numeric:tabular-nums}.measure label{margin:0;font-size:14px}.measure input,.measure select{min-width:0;margin:0}
+.measure form{background:#1b201c;border-radius:22px;border:1px solid #333b33;padding:15px;margin-bottom:24px}
+#entryDay,.measure select{width:auto;max-width:60%;padding:10px;font-size:15px}.measure .tag{display:block;margin:14px 0 9px}
+.mFields,.mCols,.mTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mFields label:first-child,.mTiles button:first-child{grid-column:1/-1}.mFields label span{display:flex;align-items:center;gap:4px;padding-right:12px;border-radius:13px;background:#101411;margin-top:4px}
+.mFields input{min-width:0;background:transparent;font-weight:650;font-size:20px}.mFields label:first-child input{font-size:26px}
+.mMsg,.mRemove,.mMonday{font-size:13px}.mMsg:not(:empty){padding:9px 0;color:var(--g)}.mRemove{background:none;color:#f5b69d}.mHero{background:linear-gradient(150deg,#252d28,#171b18)}.mBig{font-size:36px;font-weight:750;color:var(--mc);letter-spacing:-1px}
+.mplot{width:100%;height:auto;stroke:none;fill:none;overflow:visible}.mplot text{fill:#b5c1b6;font-size:11px}.mHero svg{cursor:crosshair;margin-top:5px}
+#pointInfo{font-size:12px;color:#cbd6c8;min-height:18px}.mCols{border-top:1px solid #3c463e;padding-top:12px;margin-top:12px}.mCols small,.mTiles small{font-size:12px}.mCols strong{font-size:18px}
+.mTiles button{background:#1d211e;border:1px solid #303831;text-align:left;font-size:14px;padding:12px}.mTiles button[aria-pressed=true]{border-color:var(--mc)}.mTiles strong{font-size:20px;color:var(--mc)}.mTiles svg{height:44px;margin:6px auto}.mTiles button:first-child svg{max-width:175px;margin:6px 0}.blankLine{height:1px;margin:19px 0;border-top:1px dashed #516052}.noData{padding:26px 0;text-align:center;color:#bdc6bc}
+#mHistory{margin:24px 0 16px}.mPast{display:block;background:#1e231f;border-color:#323b35}.mPast small{font-weight:400;margin-top:4px}.measure h2{margin:0;font-size:21px}
+@media(min-width:560px){.mTiles{grid-template-columns:repeat(3,minmax(0,1fr))}.mHero svg{max-height:270px}}
 </style>
 <header><span><i></i> DO FORMY</span><button onclick="go(3)">Ustawienia</button></header><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -105,11 +120,140 @@ const w=()=>Math.floor(i/7),dt=()=>plus(s.start,i),log=()=>s.log[dt()]||{},recor
 const plan=a=>custom(a)||(a?evening:morning)[(i%7)%5]
 
 
-function go(t){tab=t;document.body.className='';window.scrollTo(0,0);$('nav').innerHTML=['Dzień','13 tygodni','Postępy','Ćwiczenia'].map((n,k)=>`<button class="${tab===[0,1,2,4][k]?'accent':''}" onclick="${k===0?'i=current();':''}go(${[0,1,2,4][k]})"><svg viewBox="0 0 24 24"><path d="${['M3 10L12 3 21 10V21H15V14H9V21H3Z','M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21','M5 20V14M12 20V4M19 20V9','M3 6V18M6 4V20M18 4V20M21 6V18M6 12H18'][k]}"/></svg>${n}</button>`).join('');$('app').innerHTML=[home,cycle,stats,settings,atlas][t]();if(t===0)miniatures()}
+const bodyKey='doformy-pomiary-v1',metrics=[
+ ['weight','Waga','kg','#ccfa62'],['chest','Klatka piersiowa','cm','#6ce0d4'],['belly','Brzuch','cm','#ffb573'],
+ ['armL','Lewe ramię','cm','#b7abff'],['armR','Prawe ramię','cm','#89baff'],
+ ['legL','Lewe udo','cm','#ff99ad'],['legR','Prawe udo','cm','#f7d770']]
+const isMon=d=>date(d).getDay()===1,previousMon=d=>plus(d,-((date(d).getDay()+6)%7)),fieldsFor=d=>isMon(d)?metrics:metrics.slice(0,1)
+let measures={},chosen=0,period=0,entryDate=now(),loadError=false
+function readMeasures(){
+ try{const data=JSON.parse(localStorage.getItem(bodyKey)||'{}')
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error()
+ measures=data;loadError=false
+ }catch{loadError=true}
+}
+readMeasures()
+const cleanDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='1900-01-01'&&d<=now()&&fmt(date(d))===d
+const mDays=()=>Object.keys(measures).filter(cleanDay).sort()
+const exists=(d,k)=>Number.isFinite(measures[d]?.[k])&&measures[d][k]>0
+const mFmt=n=>n.toLocaleString('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:2})
+const diffFmt=(n,u)=>(n>0?'+':'')+mFmt(Math.round(n*100)/100)+' '+u
+function updateReminder(){
+ if(document.hidden||run)return
+ const btn=document.querySelector('.mHint')
+ if(btn){readMeasures();btn.outerHTML=mStatus()}
+}
+document.addEventListener('visibilitychange',updateReminder)
+window.addEventListener('storage',updateReminder)
+function mStatus(){
+ const d=now(),fields=fieldsFor(d),missing=fields.filter(([k])=>!exists(d,k)),all=!missing.length
+ return `<button class="mHint" onclick="go(5)"><span><span class="tag">Dzisiaj · ${nice(d)}</span><strong>${all?'Pomiary zapisane ✓':isMon(d)?'Waga i obwody · '+(7-missing.length)+'/7':'Zapisz wagę'}</strong></span><span>${exists(d,'weight')?mFmt(measures[d].weight)+' kg':'Pomiary'}　›</span></button>`
+}
+function pointsFor(n){
+ const k=metrics[n][0],cut=period?plus(now(),1-period):'1900-01-01'
+ return mDays().filter(d=>d>=cut&&exists(d,k)).map(d=>[d,measures[d][k]])
+}
+function mPlot(points,n,small=false){
+ const color=metrics[n][3],w=small?154:340,h=small?44:174,last=points.length-1
+ if(last<0)return small?'<div class="blankLine"></div>':'<div class="noData">Brak pomiarów w tym okresie</div>'
+ const vals=points.map(p=>p[1]),lo=Math.min(...vals),hi=Math.max(...vals),gap=Math.max(.1,(hi-lo)*.15),low=Math.max(0,lo-gap),high=hi+gap
+ const left=small?5:51,right=w-(small?5:15),top=small?6:15,bottom=h-(small?6:31),start=Date.parse(points[0][0]),end=Date.parse(points[last][0])
+ let xy=points.map(([d,v])=>[last?left+(right-left)*(Date.parse(d)-start)/(end-start):(left+right)/2,bottom-(bottom-top)*(v-low)/(high-low)])
+ const line=xy.map(pair=>pair.join(',')).join(' '),id='shade'+n+(small?'s':'b')
+ let grid=small?'':[0,.5,1].map(f=>{let y=top+f*(bottom-top);return `<path d="M${left} ${y}H${right}" stroke="#3b443e" stroke-width="1" stroke-dasharray="3 5"/><text x="0" y="${y+4}">${mFmt(high-f*(high-low))}</text>`}).join('')
+ let dates=small?'':(last?[0,last]:[0]).map(i=>`<text x="${xy[i][0]}" y="${h-6}" text-anchor="${!last?'middle':i?'end':'start'}">${nice(points[i][0],true)}</text>`).join('')
+ return `<svg class="mplot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${metrics[n][1]}, liczba pomiarów ${points.length}" ${small?'':'onclick="inspectMark(event)"'}><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".33"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${grid}${dates}
+ ${last?`<polygon points="${xy[0][0]},${bottom} ${line} ${xy[last][0]},${bottom}" fill="url(#${id})"/><polyline points="${line}" stroke="${color}" stroke-width="${small?2:2.6}"/>`:''}
+ ${xy.map(([x,y],i)=>i===last||(!small&&last<32)?`<circle cx="${x}" cy="${y}" r="${i===last?4:3}" fill="${color}" stroke="#19201c" stroke-width="1.5"/>`:'').join('')}${small?'':'<circle id="focusMark" r="6" fill="none" stroke="'+color+'" visibility="hidden"/>'}</svg>`
+}
+function inspectMark(e){
+ const svg=e.currentTarget,pts=pointsFor(chosen),pt=svg.createSVGPoint()
+ pt.x=e.clientX;pt.y=e.clientY
+ let x=pt.matrixTransform(svg.getScreenCTM().inverse()).x
+ let path=svg.querySelector('polyline'),coords=path?Array.from(pts,(_,i)=>path.points.getItem(i)):[svg.querySelector('circle')]
+ let best=0
+ if(path)coords.forEach((v,i)=>{if(Math.abs(v.x-x)<Math.abs(coords[best].x-x))best=i})
+ let mark=$('focusMark')
+ mark.setAttribute('cx',path?coords[best].x:coords[0].getAttribute('cx'));mark.setAttribute('cy',path?coords[best].y:coords[0].getAttribute('cy'));mark.setAttribute('visibility','visible')
+ $('pointInfo').textContent=nice(pts[best][0],true)+' · '+mFmt(pts[best][1])+' '+metrics[chosen][2]
+}
+function trendPanel(){
+ const [k,label,unit,color]=metrics[chosen],p=pointsFor(chosen),last=p.at(-1),v=last?.[1]
+ const delta=i=>p.length>1?diffFmt(v-p.at(i)[1],unit):'—'
+ return `<div class="row"><h2>Zmiany w czasie</h2><select aria-label="Zakres wykresów" onchange="period=+this.value;refreshTrends()">${[[7,'7 dni'],[30,'30 dni'],[90,'90 dni'],[0,'Całość']].map(([d,n])=>`<option value="${d}" ${period===d?'selected':''}>${n}</option>`).join('')}</select></div>
+ <section class="mHero" style="--mc:${color}"><div class="row"><strong>${label}</strong><small>${last?nice(last[0],true):'Brak wpisów'}</small></div>
+ <div class="mBig">${last?mFmt(v):'—'} <small>${unit}</small></div>
+ ${mPlot(p,chosen)}<div id="pointInfo">${p.length>1?'Dotknij wykresu, aby sprawdzić wynik z danego dnia.':p.length?'Kolejny wpis pokaże kierunek zmian.':''}</div>
+ <div class="mCols"><div><small>Od poprzedniego</small><strong>${delta(-2)}</strong></div><div><small>Od początku okresu</small><strong>${delta(0)}</strong></div></div></section>
+ <div class="mTiles">${metrics.map(([key,name,u,col],i)=>{let series=pointsFor(i),val=series.at(-1);return `<button style="--mc:${col}" aria-pressed="${i===chosen}" onclick="chosen=${i};refreshTrends();$('trends').scrollIntoView({block:'start'})"><span>${name}</span><strong>${val?mFmt(val[1])+' '+u:'— '+u}</strong>${mPlot(series,i,true)}<small>${val?nice(val[0]):'Brak wpisów'}</small></button>`}).join('')}</div>`
+}
+function refreshTrends(){$('trends').innerHTML=trendPanel()}
+function entryForm(d){
+ let mon=isMon(d),past=previousMon(now()),left=metrics.slice(1).filter(([k])=>!exists(past,k)).length
+ return `<div class="row"><label for="entryDay">Data pomiaru</label><input id="entryDay" type="date" min="1900-01-01" value="${d}" max="${now()}" onchange="openDay(this.value)"></div>
+ <div class="tag">${mon?'Poniedziałek · waga i obwody':date(d).toLocaleDateString('pl-PL',{weekday:'long'})+' · waga'}</div>
+ <div class="mFields">${fieldsFor(d).map(([k,label,unit])=>`<label>${label}<span><input id="m_${k}" type="text" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="—" value="${exists(d,k)?String(measures[d][k]).replace('.',','):''}"><small>${unit}</small></span></label>`).join('')}</div>
+ <button class="primary wide">Zapisz pomiary</button><div class="mMsg" id="mMsg" role="status"></div>
+ ${d!==now()?'<button type="button" class="wide" onclick="openDay(now())">Wróć do dzisiaj</button>':''}
+ ${d===now()&&!mon&&left?'<button type="button" class="wide mMonday" onclick="openDay(previousMon(now()))">Uzupełnij obwody · pon. '+nice(past)+' ›</button>':''}
+ ${measures[d]?'<button type="button" class="mRemove" onclick="deleteDay()">Usuń wpis z '+nice(d,true)+'</button>':''}`
+}
+function openDay(d){
+ if(!cleanDay(d)){$('entryDay').value=entryDate;return}
+ entryDate=d;$('measureForm').innerHTML=entryForm(d);$('measureForm').scrollIntoView({block:'start'})
+}
+function writeMeasures(row){
+ const d=entryDate
+ try{
+ if(loadError)throw Error()
+ let data=JSON.parse(localStorage.getItem(bodyKey)||'{}')
+ if(JSON.stringify(data[d])!==JSON.stringify(measures[d])){$('mMsg').textContent='Wpis zmienił się w innej karcie. Otwórz Pomiary ponownie.';return}
+ if(row)data[d]=row;else delete data[d]
+ localStorage.setItem(bodyKey,JSON.stringify(data));if(row){let changed=metrics.findIndex(([k])=>k in row&&row[k]!==measures[d]?.[k]);if(changed>=0)chosen=changed;if(period&&d<plus(now(),1-period))period=0}measures=data
+ }catch{$('mMsg').textContent='Nie udało się zapisać. Sprawdź dostęp do pamięci przeglądarki.';return}
+ $('measureForm').innerHTML=entryForm(d);$('mMsg').textContent=row?'Zapisano · '+nice(d,true):'Usunięto wpis.'
+ refreshTrends();$('mHistory').innerHTML=historyPanel()
+}
+function submitMeasures(e){
+ e.preventDefault()
+ if(!cleanDay(entryDate))return
+ const row={}
+ for(let [k,label] of fieldsFor(entryDate)){
+ let field=$('m_'+k),v=field.value.trim().replace(',','.')
+ if(!v)continue
+ if(!/^\d{1,3}(\.\d{1,2})?$/.test(v)||+v<=0){$('mMsg').textContent=label+' – wpisz dodatnią liczbę, np. 85,5.';field.focus();return}
+ row[k]=+v
+ }
+ if(!Object.keys(row).length){$('mMsg').textContent='Wpisz przynajmniej jeden pomiar.';return}
+ if(fieldsFor(entryDate).some(([k])=>exists(entryDate,k)&&!row[k])&&!confirm('Usunąć poprzednie wartości z wyczyszczonych pól?'))return
+ writeMeasures(row)
+}
+function deleteDay(){if(confirm('Usunąć wszystkie pomiary z '+nice(entryDate,true)+'?'))writeMeasures(null)}
+function historyPanel(){
+ let days=mDays().reverse()
+ return `<div class="row"><h2>Historia</h2>${days.length?'<button onclick="exportBody()">Eksport CSV</button>':''}</div>
+ ${days.map(d=>`<button class="mPast" onclick="openDay('${d}')"><span>${nice(d,true)}　›</span><small>${metrics.filter(([k])=>exists(d,k)).map(([k,l,u])=>l+' '+mFmt(measures[d][k])+' '+u).join(' · ')}</small></button>`).join('')||'<p>Po zapisaniu pomiarów możesz tu wrócić do każdego wpisu.</p>'}`
+}
+function exportBody(){
+ const lines=[['Data',...metrics.map(([,l,u])=>l+' ('+u+')')],...mDays().map(d=>[d,...metrics.map(([k])=>exists(d,k)?String(measures[d][k]).replace('.',','):'')])]
+ const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(row=>row.join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+ let link=document.createElement('a');link.href=url;link.download='Pomiary-'+now()+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function measurements(){
+ readMeasures();entryDate=now()
+ return `<div class="measure"><h1>Pomiary</h1><p>Waga codziennie · obwody w poniedziałki</p>
+ ${loadError?'<p class="danger">Historia jest niedostępna. Zapis został wstrzymany.</p>':''}
+ <form id="measureForm" onsubmit="submitMeasures(event)">${entryForm(entryDate)}</form>
+ <div id="trends">${trendPanel()}</div>
+ <div id="mHistory">${historyPanel()}</div>
+ <p>Wyniki są tylko w tej przeglądarce. Przed zmianą telefonu lub wyczyszczeniem danych zapisz kopię CSV.</p></div>`
+}
+
+function go(t){tab=t;document.body.className='';window.scrollTo(0,0);$('nav').innerHTML=['Dzień','13 tygodni','Postępy','Ćwiczenia','Pomiary'].map((n,k)=>`<button class="${tab===[0,1,2,4,5][k]?'accent':''}" onclick="${k===0?'i=current();':''}go(${[0,1,2,4,5][k]})"><svg viewBox="0 0 24 24"><path d="${['M3 10L12 3 21 10V21H15V14H9V21H3Z','M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21','M5 20V14M12 20V4M19 20V9','M3 6V18M6 4V20M18 4V20M21 6V18M6 12H18','M3 3V21H22M6 15L11 9L15 12L21 5M17 5H21V9'][k]}"/></svg>${n}</button>`).join('');$('app').innerHTML=[home,cycle,stats,settings,atlas,measurements][t]();if(t===0)miniatures()}
 function pick(n){i=n;go(0)}
 function home(){let k=w(),d=i%7,l=log(),x=dt(),heavy=true
 let html=`<div class="row"><span class="tag">Tydzień ${k+1} / 13 · ${phases[phase(k)]}</span><small>${nice(x,true)}</small></div><div class="row"><h1>${names[d]}</h1><div><button aria-label="Poprzedni tydzień" onclick="pick(i-7)" ${k?'':'disabled'}>‹</button> <button aria-label="Następny tydzień" onclick="pick(i+7)" ${k<12?'':'disabled'}>›</button></div></div><div class="days">${['Pon','Wt','Śr','Czw','Pt','Sob','Nd'].map((n,j)=>{let y=plus(s.start,k*7+j),z=s.log[y]||{};return `<button class="${d===j?'sel':''} ${j>4?'off':''}" onclick="pick(${k*7+j})"><small>${n}</small>${z.am&&z.pm?'✓':date(y).getDate()}</button>`}).join('')}</div>`
-return html+controls()+(d>4?'<p>Weekend · dzień odpoczynku. Trening opcjonalny.</p>':'')+launchCard(0,l.am)+'<button class="wide build" onclick="builder()">'+(custom()?'Edytuj mój plan':'Ułóż własny plan')+' · 23 ćwiczenia ›</button>'+launchCard(1,l.pm)+'<button class="wide build" onclick="builder(1)">'+(custom(1)?'Edytuj plan z krzesłem':'Ułóż plan z krzesłem')+' · 18 ćwiczeń ›</button>'+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+'<small>DO FORMY 1.7.0 · 3 serie po 8 ćwiczeń · 10 powtórzeń</small>'}
+return html+mStatus()+controls()+(d>4?'<p>Weekend · dzień odpoczynku. Trening opcjonalny.</p>':'')+launchCard(0,l.am)+'<button class="wide build" onclick="builder()">'+(custom()?'Edytuj mój plan':'Ułóż własny plan')+' · 23 ćwiczenia ›</button>'+launchCard(1,l.pm)+'<button class="wide build" onclick="builder(1)">'+(custom(1)?'Edytuj plan z krzesłem':'Ułóż plan z krzesłem')+' · 18 ćwiczeń ›</button>'+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+'<small>DO FORMY 1.8.0 · 3 serie po 8 ćwiczeń · 10 powtórzeń</small>'}
 function controls(){
 return `<div class="prefs"><div class="options"><b>Kettlebell</b>${weights.map(n=>`<button aria-pressed="${s.kg===n}" onclick="s.kg=s.kg===${n}?0:${n};save();go(0)">${n} kg</button>`).join('')}</div><div class="options"><b>Tempo</b>${speedButtons()}</div></div>`
 }
@@ -144,8 +288,8 @@ function miniatures(){
 }
 function card(p,t,n,b,fn,cta){return `<button class="card" onclick="${fn}"><span class="pic" style="background-position:${p%2*100}% ${p>1?100:0}%"></span><span><span class="tag">${t}</span><h2>${n}</h2><small>${b}</small>${cta?'<span class="go">'+cta+'　→</span>':'<span class="arrow">↗</span>'}</span></button>`}
 function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Poniedziałek–piątek · rano kettlebell, wieczorem krzesło.<p>3 serie po 8 ćwiczeń. W każdym 10 powtórzeń. Po pierwszej i drugiej serii odpocznij minutę.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Kettlebell rano · krzesło wieczorem</small></span>›</button>`).join('')}
-function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]).length,total=count('am')+count('pm');return `<h1>Postępy</h1><section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'} · ${(l.n0||0)+(l.n1||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
-function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Rock podczas treningu</label><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form><p>Do formy 1.7.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Materiały multimedialne wymagają internetu.</p>`}
+function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]).length,total=count('am')+count('pm');return `<h1>Postępy</h1>${mStatus()}<section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'} · ${(l.n0||0)+(l.n1||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
+function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Rock podczas treningu</label><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form><p>Do formy 1.8.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Materiały multimedialne wymagają internetu.</p>`}
 function config(e){e.preventDefault();Object.assign(s,{music:$('sound').checked,start:monday($('start').value),goal:+$('goal').value,kg:+$('kg').value});save();pick(current())}
 let draft=[],filter=-1,viewMove=null,scope='date',previewFrame
 let editA=0
