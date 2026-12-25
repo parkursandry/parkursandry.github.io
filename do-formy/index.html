@@ -16,12 +16,20 @@
 .launch canvas{width:100%;height:100%;min-height:145px;background:radial-gradient(#f7faf1,#c8d6d1);border-radius:14px;object-fit:cover}
 .launch h2{margin:4px 0 10px;font-size:clamp(20px,5vw,27px)}.launch .primary{padding:10px 4px;margin:0;font-size:16px;letter-spacing:-.3px}.launch .details{background:transparent;font-size:14px;padding:8px 0 0;color:#dfe6dc;min-height:34px}.launch .tag{font-size:11px}
 .running .rock{margin-top:10px;font-size:14px}.running #coach{height:min(39svh,410px)}@media(max-width:365px){.launch{gap:8px;padding:8px;grid-template-columns:34% 1fr}.launch .primary{font-size:14px}.launch canvas{object-fit:contain}}
+ .options{display:grid;grid-template-columns:1.55fr repeat(4,1fr);align-items:center;gap:4px;margin:8px 0;font-size:13px}
+.options button{padding:7px 0;min-height:39px;font-size:13px;white-space:nowrap;border-radius:10px}
+.options button[aria-pressed=true]{background:var(--g);color:#101210}
+.stage,.launch canvas{background-color:#fff9e9;background-image:radial-gradient(#ded9c8 0.75px,transparent 1px);background-size:14px 14px}
+.running #coach{height:min(36svh,390px)}.launch canvas{object-fit:contain}
 </style>
 <header><span><i></i> DO FORMY</span><button onclick="go(3)">Ustawienia</button></header><main id="app"></main><nav id="nav"></nav>
 <script>
 const $=id=>document.getElementById(id),key='doformy-v1',day=86400000,fmt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),now=()=>fmt(new Date()),date=x=>new Date(x+'T12:00:00'),plus=(x,n)=>{let d=date(x);d.setDate(d.getDate()+n);return fmt(d)},monday=x=>plus(x,(8-date(x).getDay())%7),nice=(x,year=false)=>date(x).toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:year?'numeric':undefined}),num=n=>n.toLocaleString('pl-PL')
 let s={start:monday(now()),goal:0,log:{},music:true,kg:0,level:0},storage=true
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{storage=false}
+const weights=[12,14,16,20]
+if(!weights.includes(s.kg))s.kg=0
+if(![0,1,1.15,1.3].includes(s.speed))s.speed=1
 delete s.ok;delete s.autoV3;delete s.roundsV2
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{storage=false;alert('Brak dostępu do pamięci. Wyniki pozostaną tylko do zamknięcia strony.')}}
 const current=()=>Math.min(90,Math.max(0,Math.round((date(now())-date(s.start))/day)))
@@ -30,7 +38,7 @@ const names=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Ni
 const ex=[
 ['Martwy ciąg z podwyższenia','Ustaw kettlebell między stopami na stabilnym podwyższeniu. Cofnij biodra, ugnij kolana, chwyć uchwyt oburącz. Zachowaj neutralne plecy. Z wydechem wyprostuj biodra i kolana, bez odchylania tułowia. Odstaw powoli.','rYRQCeRFPz4'],
 ['Uginanie ramion oburącz','Stań stabilnie. Trzymaj lekki kettlebell oburącz za boki uchwytu. Łokcie blisko żeber. Na wydechu zegnij ramiona, powoli opuść ciężar. Bez bujania tułowiem.','cgXdzcKqslQ'],
-['Otwarcie klatki','Usiądź prosto, stopy oprzyj o podłogę. Rozłóż ręce nisko na boki, zbliż łopatki. Oddychaj swobodnie przez 3 sekundy i rozluźnij.','NHSC_0118_chest-stretch1','Chest stretch'],
+['Otwarcie klatki','Usiądź prosto, stopy oprzyj o podłogę. Rozłóż ręce nisko na boki, zbliż łopatki. Oddychaj swobodnie i rozluźnij ramiona.','NHSC_0118_chest-stretch1','Chest stretch'],
 ['Skręty tułowia','Usiądź stabilnie. Skrzyżuj ręce na klatce. Obróć łagodnie barki w bok bez ruchu bioder, wróć do środka. Zmień stronę.','NHSC_0118_upper-body-twist','Upper-body twist'],
 ['Marsz na krześle','Trzymaj boki siedziska. Unieś jedną stopę o kilka centymetrów i odstaw miękko. Zmieniaj nogi, siedząc prosto.','NHSC_hip-marching1','Hip marching'],
 ['Ruchy stóp','Siedząc, unieś lekko stopę. Skieruj palce od siebie, potem do siebie. Opuść stopę i zmień stronę.','ankle-stretch','Ankle stretch'],
@@ -48,7 +56,7 @@ ex.push(
 const reps=j=>[3,4,5,9,12,14].includes(j)?'10 powt. · po 5 na stronę':'10 powtórzeń'
 function demo(j){if(j>=10)return '<p>'+ex[j][1]+'</p>';let [n,t,p,h]=ex[j],v=j<2,url=v?'https://www.youtube.com/watch?v='+p:'https://www.nhs.uk/live-well/exercise/'+(j<6?'sitting':'strength')+'-exercises/',src=v?'https://i.ytimg.com/vi/'+p+'/hqdefault.jpg':'https://assets.nhs.uk/nhsuk-cms/images/'+(j<6?'':'STRENGTH_EXERCISES-_')+p+'.width-320.jpg'
 return `<p>${t}</p><a style="width:100%" target="_blank" rel="noopener noreferrer" href="${url}"><img loading="lazy" class="${v?'film':''}" alt="${n}" onerror="this.style.display='none'" src="${src}">${v?'▶ Film instruktażowy · YouTube':'Zdjęcia NHS · '+h} ↗</a>`}
-const w=()=>Math.floor(i/7),dt=()=>plus(s.start,i),log=()=>s.log[dt()]||{},record=o=>{s.log[dt()]={...log(),...o};save()},phase=k=>k<4?0:k<8?1:2,bar=x=>`<div class="bar"><div style="width:${Math.min(100,x*100)}%"></div></div>`,back='<button class="back" onclick="go(0)">‹ Wróć do dnia</button>',safe='Ćwicz lekko, w tempie pozwalającym swobodnie mówić. Wydech przy wysiłku. Nie zatrzymuj oddechu. Ustaw stabilne krzesło bez kółek przy ścianie.',alarm='Przerwij przy bólu, zawrotach głowy lub nietypowej duszności. Przy nagłym drętwieniu lub osłabieniu jednej strony, zaburzeniach mowy, bólu w klatce lub silnej duszności dzwoń pod 112.'
+const w=()=>Math.floor(i/7),dt=()=>plus(s.start,i),log=()=>s.log[dt()]||{},record=o=>{s.log[dt()]={...log(),...o};save()},phase=k=>k<4?0:k<8?1:2,bar=x=>`<div class="bar"><div style="width:${Math.min(100,x*100)}%"></div></div>`,back='<button class="back" onclick="go(0)">‹ Wróć do dnia</button>',safe='Ćwicz lekko, w tempie pozwalającym swobodnie mówić. Wydech przy wysiłku. Nie zatrzymuj oddechu. Ustaw stabilne krzesło bez kółek przy ścianie.'
 const plan=a=>(a?evening:morning)[(i%7)%5]
 
 
@@ -56,9 +64,27 @@ function go(t){tab=t;document.body.className='';window.scrollTo(0,0);$('nav').in
 function pick(n){i=n;go(0)}
 function home(){let k=w(),d=i%7,l=log(),x=dt(),heavy=true
 let html=`<div class="row"><span class="tag">Tydzień ${k+1} / 13 · ${phases[phase(k)]}</span><small>${nice(x,true)}</small></div><div class="row"><h1>${names[d]}</h1><div><button aria-label="Poprzedni tydzień" onclick="pick(i-7)" ${k?'':'disabled'}>‹</button> <button aria-label="Następny tydzień" onclick="pick(i+7)" ${k<12?'':'disabled'}>›</button></div></div><div class="days">${['Pon','Wt','Śr','Czw','Pt','Sob','Nd'].map((n,j)=>{let y=plus(s.start,k*7+j),z=s.log[y]||{};return `<button class="${d===j?'sel':''} ${j>4?'off':''}" onclick="pick(${k*7+j})"><small>${n}</small>${z.am&&z.pm?'✓':date(y).getDate()}</button>`}).join('')}</div>`
-return html+(d>4?'<p>Weekend · dzień odpoczynku. Trening opcjonalny.</p>':'')+launchCard(0,l.am)+launchCard(1,l.pm)+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+'<small>DO FORMY 1.4.0 · 3 serie po 8 ćwiczeń · 10 powtórzeń</small>'}
+return html+controls()+(d>4?'<p>Weekend · dzień odpoczynku. Trening opcjonalny.</p>':'')+launchCard(0,l.am)+launchCard(1,l.pm)+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+'<small>DO FORMY 1.5.0 · 3 serie po 8 ćwiczeń · 10 powtórzeń</small>'}
+function controls(){
+return `<div class="prefs"><div class="options"><b>Kettlebell</b>${weights.map(n=>`<button aria-pressed="${s.kg===n}" onclick="s.kg=s.kg===${n}?0:${n};save();go(0)">${n} kg</button>`).join('')}</div><div class="options"><b>Tempo</b>${speedButtons()}</div></div>`
+}
+function speedButtons(){
+ return [[1,'1×'],[1.15,'1,15×'],[1.3,'1,3×'],[0,'30 min']].map(([speed,label])=>`<button aria-pressed="${s.speed===speed}" onclick="setSpeed(${speed})">${label}</button>`).join('')
+}
+function setSpeed(speed){
+ if(!run){s.speed=speed;save();go(0);return}
+ let r=run,now=performance.now(),t=(r.paused?r.elapsed:now-r.start)/1000,index=r.steps.findIndex(step=>step.end>t)
+ if(index<0)return finish(true)
+ let prev=r.steps[index],progress=(t-prev.start)/(prev.end-prev.start)
+ s.speed=speed;save()
+ r.steps=timeline(r.list)
+ let next=r.steps[index]
+ r.elapsed=(next.start+progress*(next.end-next.start))*1000;r.start=now-r.elapsed;r.mark=null
+ $('speedBtns').innerHTML='<b>Tempo</b>'+speedButtons()
+ cancelAnimationFrame(frameId);draw()
+}
 function launchCard(a,done){
-return `<article class="launch"><canvas id="figure${a}" width="680" height="540" aria-label="Trener · ${a?'krzesło':'kettlebell'}"></canvas><div><span class="tag">${a?'Wieczór':'Rano'} · 30 min${done?' ✓':''}</span><h2>${a?'Z krzesłem':'Kettlebell'}</h2><button class="primary wide" onclick="begin(${a})">▶ Start treningu</button><button class="details" onclick="session(${a})">Zobacz ćwiczenia ›</button></div></article>`
+return `<article class="launch"><canvas id="figure${a}" width="680" height="540" aria-label="Trener · ${a?'krzesło':'kettlebell'}"></canvas><div><span class="tag">${a?'Wieczór':'Rano'} · ${duration(a)}${done?' ✓':''}</span><h2>${a?'Z krzesłem':'Kettlebell'}</h2><button class="primary wide" onclick="begin(${a})">▶ Start treningu</button><button class="details" onclick="session(${a})">Zobacz ćwiczenia ›</button></div></article>`
 }
 let demoFrame
 function miniatures(){
@@ -66,21 +92,21 @@ function miniatures(){
  let t0=performance.now(),last=-100
  function render(t){
  if(run||!$('figure0')||!$('figure1'))return
- if(t-last>50){last=t;for(let a of [0,1]){let j=a?4:1,v=(t-t0)/(pace[j]*1000);coach(j,v%1,Math.floor(v),$('figure'+a))}}
+ if(t-last>50){last=t;for(let a of [0,1]){let j=a?4:1,v=(t-t0)/(seconds(j)*1000);coach(j,v%1,Math.floor(v),$('figure'+a))}}
  demoFrame=requestAnimationFrame(render)
  }
  render(t0)
 }
 function card(p,t,n,b,fn,cta){return `<button class="card" onclick="${fn}"><span class="pic" style="background-position:${p%2*100}% ${p>1?100:0}%"></span><span><span class="tag">${t}</span><h2>${n}</h2><small>${b}</small>${cta?'<span class="go">'+cta+'　→</span>':'<span class="arrow">↗</span>'}</span></button>`}
-function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Poniedziałek–piątek · rano kettlebell, wieczorem krzesło.<p>3 serie po 8 ćwiczeń. W każdym 10 powtórzeń. Po pierwszej i drugiej serii odpocznij minutę.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Rano i wieczorem · 30 min na trening</small></span>›</button>`).join('')}
+function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Poniedziałek–piątek · rano kettlebell, wieczorem krzesło.<p>3 serie po 8 ćwiczeń. W każdym 10 powtórzeń. Po pierwszej i drugiej serii odpocznij minutę.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Rano ${duration(0)} · wieczorem ${duration(1)}</small></span>›</button>`).join('')}
 function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]).length,total=count('am')+count('pm');return `<h1>Postępy</h1><section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'} · ${(l.n0||0)+(l.n1||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
-function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Rock podczas treningu</label><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell w kg · opcjonalnie<input id="kg" type="number" min="0" step="0.1" value="${s.kg}" inputmode="decimal"></label><button class="primary wide">Zapisz ustawienia</button></section></form><p>Do formy 1.4.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Materiały multimedialne wymagają internetu.</p>`}
+function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Rock podczas treningu</label><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form><p>Do formy 1.5.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Materiały multimedialne wymagają internetu.</p>`}
 function config(e){e.preventDefault();Object.assign(s,{music:$('sound').checked,start:monday($('start').value),goal:+$('goal').value,kg:+$('kg').value});save();pick(current())}
 function atlas(){return '<h1>Ćwiczenia</h1>'+['Rano · Kettlebell','Wieczorem · Krzesło'].map((title,a)=>'<h2>'+title+'</h2>'+(a?evening:morning)[0].map(j=>`<details><summary>${ex[j][0]}</summary>${demo(j)}</details>`).join('')).join('')+'<p>'+safe+'</p>'}
 function show(html){$('app').innerHTML=back+'<span style="float:right" class="muted">'+nice(dt())+'</span>'+html;window.scrollTo(0,0)}
-function walk(){let l=log();show(`<h1>Spacer</h1><section><span class="tag">Kroki z całego dnia</span><form onsubmit="event.preventDefault();record({steps:+$('steps').value,walk:$('walk').checked});go(0)"><input aria-label="Kroki" id="steps" type="number" required min="0" max="150000" inputmode="numeric" value="${l.steps||0}" oninput="remain()"><div id="remain"></div><p>Przepisz wynik z telefonu lub zegarka. Przed treningiem wieczornym idź spokojnym tempem, po płaskim terenie. Możesz podzielić spacer na krótsze odcinki. Nie nadrabiaj kroków kosztem odpoczynku.</p><label><input type="checkbox" id="walk" ${l.walk?'checked':''}>Spacer wykonany</label><button class="primary wide">Zapisz dzień</button></form></section><p>${alarm}</p>`);remain()}
+function walk(){let l=log();show(`<h1>Spacer</h1><section><span class="tag">Kroki z całego dnia</span><form onsubmit="event.preventDefault();record({steps:+$('steps').value,walk:$('walk').checked});go(0)"><input aria-label="Kroki" id="steps" type="number" required min="0" max="150000" inputmode="numeric" value="${l.steps||0}" oninput="remain()"><div id="remain"></div><p>Przepisz wynik z telefonu lub zegarka. Przed treningiem wieczornym idź spokojnym tempem, po płaskim terenie. Możesz podzielić spacer na krótsze odcinki. Nie nadrabiaj kroków kosztem odpoczynku.</p><label><input type="checkbox" id="walk" ${l.walk?'checked':''}>Spacer wykonany</label><button class="primary wide">Zapisz dzień</button></form></section>`);remain()}
 function remain(){let n=Math.max(0,+$('steps').value);$('remain').innerHTML=s.goal?bar(n/s.goal)+(n>=s.goal?'Cel osiągnięty':'Do celu '+num(Math.max(0,s.goal-n))+' kroków'):'<p>Brak ustalonego celu.</p>'}
-function session(a){let l=log(),done=l[a?'pm':'am'];show(`<span class="tag">${a?'Wieczór':'Rano'} · 30 min</span><h1>${a?'Z krzesłem':'Kettlebell'}</h1><button class="primary wide" onclick="begin(${a})">▶ Start treningu</button><p>${a?'Stabilne krzesło bez kółek przy ścianie. Po spacerze odpocznij.':s.kg?'Kettlebell · '+s.kg+' kg':'Przygotuj kettlebell i miejsce do ćwiczeń.'}</p><section><b>3 serie · 8 ćwiczeń po 10 powtórzeń</b><p>Po odliczeniu 1, 2, 3 ćwicz w rytm animacji. Zestaw przechodzi automatycznie od ćwiczenia do ćwiczenia. Licznik pokazuje tempo, nie mierzy ruchu.</p><strong>60 s przerwy po serii 1 i 2</strong><p>30 minut plus 3 sekundy na start. Tempo animacji jest ustalone w aplikacji. Jeśli potrzebujesz czasu na zmianę pozycji, włącz pauzę.</p><p>Rozgrzewkę zrób przed uruchomieniem zegara. Po treningu stopniowo zwolnij. Oba etapy są poza limitem.</p><button class="wide" onclick="begin(${a},true)">Obejrzyj animację · bez zapisu</button></section>${plan(a).map((j,n)=>`<details><summary>${n+1}. ${ex[j][0]}<small>${reps(j)} · ${pace[j]} s na ruch</small></summary>${demo(j)}</details>`).join('')}<p>${safe.split(" Ustaw")[0]} Odpocznij wcześniej, jeśli potrzebujesz.</p><p class="danger">${alarm}</p>`)}
+function session(a){let l=log(),done=l[a?'pm':'am'];show(`<span class="tag">${a?'Wieczór':'Rano'} · ${duration(a)}</span><h1>${a?'Z krzesłem':'Kettlebell'}</h1><button class="primary wide" onclick="begin(${a})">▶ Start treningu</button><p>${a?'Stabilne krzesło bez kółek przy ścianie. Po spacerze odpocznij.':s.kg?'Kettlebell · '+s.kg+' kg':'Przygotuj kettlebell i miejsce do ćwiczeń.'}</p><section><b>3 serie · 8 ćwiczeń po 10 powtórzeń</b><p>Po odliczeniu 1, 2, 3 ćwicz w rytm animacji. Zestaw przechodzi automatycznie od ćwiczenia do ćwiczenia. Licznik pokazuje tempo, nie mierzy ruchu.</p><strong>60 s przerwy po serii 1 i 2</strong><p>${duration(a)} + 3 sekundy na start. Tempo możesz zmieniać w trakcie treningu. Jeśli potrzebujesz czasu na zmianę pozycji, włącz pauzę.</p><p>Rozgrzewkę zrób przed uruchomieniem zegara. Po treningu stopniowo zwolnij. Oba etapy są poza limitem.</p><button class="wide" onclick="begin(${a},true)">Obejrzyj animację · bez zapisu</button></section>${plan(a).map((j,n)=>`<details><summary>${n+1}. ${ex[j][0]}<small>${reps(j)} · ${secs(j)} s na ruch</small></summary>${demo(j)}</details>`).join('')}<p>${safe.split(" Ustaw")[0]} Odpocznij wcześniej, jeśli potrzebujesz.</p>`)}
 function coach(j,f,rep,canvas=$('coach')){
 const c=canvas.getContext('2d'),pi=Math.PI,cos=Math.cos,sin=Math.sin
 c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,340,270)
@@ -91,12 +117,27 @@ shapes=[],depth=([x,y,z])=>z*cos(angle)-x*sin(angle)
 function seg(a,b,w,color,d=0){
  shapes.push([(depth(a)+depth(b))/2+d,()=>{
  const [x,y]=P(a),[X,Y]=P(b),L=Math.hypot(X-x,Y-y)||1,dx=(Y-y)*w/L/2,dy=(x-X)*w/L/2
- let fill=color
- if(typeof color!='string'){fill=c.createLinearGradient(x-dx,y-dy,x+dx,y+dy);color.forEach((v,i)=>fill.addColorStop(i/(color.length-1),v))}
- c.strokeStyle=fill;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()
+ let fill=color,outline=false
+ if(color===skin||color===pants||color===shirt){fill=ink;w=w===11?10:5.7}
+ else if(color===shoe){outline=true;w=11;fill=orange}
+ else if(color===steel){fill='#496460';w=4}
+ else if(Array.isArray(color)){fill=lime;outline=true}
+ else if(w===18){fill='#74d4bf';outline=true}
+ else if(color==='#3b4b50'){fill=ink;w=3}
+ else if(color===lime)fill=ink
+ else if(w===4){fill=ink;w=5}
+ c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(X,Y)
+ if(outline){c.strokeStyle=ink;c.lineWidth=w+5;c.stroke()}
+ c.strokeStyle=fill;c.lineWidth=w;c.stroke()
  }])
 }
-const skin=['#9d573c','#f4bf96','#c37550'],shirt=['#306668','#55b2a1','#214751'],pants=['#121d2c','#384964','#1c293f'],steel=['#566061','#d0d6ce','#808d89'],shoe='#edf1de',lime='#cbfa63'
+const ink='#1b2029',orange='#ff653c',skin='skin',pants='pants',shirt='shirt',steel='steel',shoe='shoe',lime='#c3f255'
+function stroke(points,w=3,col=ink){
+ c.beginPath();c.moveTo(...points[0]);points.slice(1).forEach(p=>c.lineTo(...p));c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.lineWidth=w;c.stroke()
+}
+function oval(x,y,a,b,col,w=0){
+ c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,2*pi);c.fill();if(w){c.lineWidth=w;c.strokeStyle=ink;c.stroke()}
+}
 c.fillStyle='#19343525';c.beginPath();c.ellipse(170,246,93,12,0,0,pi*2);c.fill()
 let seat=chair?80:-21
 if(chair||sit){
@@ -113,16 +154,33 @@ z=-22*squat-28*hinge-(sit?3+34*(1-up):0)-(j===11?18:0),
 x=j===14?side*q*8:j===9?-side*q*7:0,
 lean=.38*squat+.97*hinge+(j===11?.82:0)+(j===6?.54*sin(pi*up):0),
 twist=j===3?side*q*.6:0,hip=[x,y,z],torso=(h,k=0,r=0)=>[x+k*cos(twist)+r*sin(twist),y+h*cos(lean),z+h*sin(lean)-k*sin(twist)+r*cos(twist)]
-seg(hip,torso(12),34,pants)
-for(let k=-8;k<=8;k+=4)seg(torso(13,k*.5),torso(48,k),25,shirt)
-seg(torso(49),torso(65),14,skin)
-seg(torso(65),torso(75),23,skin)
-seg(torso(75,0,-2),torso(80,0,-2),24,'#262c36')
-seg(torso(68,0,10),torso(69,0,12),4,skin)
-for(let k of [-1,1]){
- seg(torso(71,4*k,10),torso(71,5*k,10),2,'#432f2a',3)
- seg(torso(45,k*14,9),torso(46,k*14,10),3,lime,4)
-}
+seg(hip,torso(68),8,shirt)
+seg(torso(0,-10),torso(0,10),8,pants)
+seg(torso(50,-19),torso(50,19),8,shirt)
+shapes.push([depth(hip)+3,()=>{
+ const [u,v]=P(hip)
+ stroke([[u-10,v-3],[u+10,v-3]],10);stroke([[u-9,v-3],[u+9,v-3]],5,orange)
+}])
+shapes.push([depth(torso(76))+14,()=>{
+ const [u,v]=P(torso(77))
+ c.save();c.translate(u,v);c.rotate(.42*lean+.07*sin(f*2*pi))
+ let shift=6*sin(angle+twist),blink=rep%3===1&&f>.4&&f<.45
+ stroke([[-20,-9],[-30,-14-q*5],[-40,-10-q*4]],6,orange)
+ stroke([[-20,-10],[-34,-3+q*5]],5,orange)
+ oval(0,0,23,23,'#fffef7',3.3)
+ stroke([[-6,-20],[-11,-29],[-1,-23],[3,-31],[8,-21]],3)
+ stroke([[-21,-11],[0,-13],[21,-10]],10,ink)
+ stroke([[-21,-11],[0,-13],[21,-10]],6,orange)
+ for(let k of [-1,1]){
+ let a=shift+k*7
+ oval(a,0,2.1,blink?.6:3.6,ink)
+ stroke([[a-3,-6+k*q],[a+3,-6-k*q]],1.8)
+ oval(a+k*5,6,3.8,1.9,'#ffb18e')
+ }
+ c.beginPath();c.moveTo(shift-8,8);c.quadraticCurveTo(shift,18+3*q,shift+8,7);c.strokeStyle=ink;c.lineWidth=2.7;c.stroke()
+ if(q>.65){oval(29,-5-9*q,2,4,'#249bc5');stroke([[30,-16],[35,-20]],2)}
+ c.restore()
+}])
 let bell=null
 if(!sit&&!chair){
  bell=[x,y-6,z+23]
@@ -149,7 +207,7 @@ for(let k of [-1,1]){
  let footTilt=j===5?active*9*cos(4*pi*f):0;seg(ankle,[ax,ay-2-raise+footTilt,az+14],10,shoe)
  seg([ax,ay-5,az-2],[ax,ay-5-raise+footTilt,az+16],4,'#3b4b50')
  let shoulder=torso(50,k*19),hand,elbow
- if(j===15)shoulder[1]+=5*q
+ if(j===15){shoulder[1]+=5*q;seg(torso(50),shoulder,8,shirt)}
  if(bell)hand=[x+k*8,bell[1],bell[2]]
  if(chair)hand=[k*18,96,60]
  if(sit)hand=[k*22,55,-16]
@@ -161,19 +219,23 @@ for(let k of [-1,1]){
  elbow=[(a+u)/2+k*H*.46,(b+v)/2-H*(w-d)/L,(w+d)/2-H*(b-v)/L]
  if(j===1)elbow=[x+k*17,y+19,z+8]
  }
- seg(shoulder,elbow,12,skin,3);seg(shoulder,shoulder.map((v,i)=>v*.55+elbow[i]*.45),16,shirt,4)
+ seg(shoulder,elbow,12,skin,3)
  seg(elbow,hand,10,skin,5);seg(hand,[hand[0],hand[1]-2,hand[2]],11,skin,9)
 }
 shapes.sort((a,b)=>a[0]-b[0]).forEach(v=>v[1]())
 }
-const pace=[8,7,8,7,6,6,8,8,6,7,8,7,6,6,7,7]
+const classic=[8,7,8,7,6,6,8,8,6,7,8,7,6,6,7,7]
+const normal=[4,3,4,3,1,2,3.5,3,2.5,2.5,4,3,1.5,2.5,2,2]
+const seconds=j=>s.speed?Math.round(normal[j]*10/s.speed)/10:classic[j]
+const duration=a=>clock(120+3*(a?evening:morning)[0].reduce((t,j)=>t+Math.round(seconds(j)*10),0))
+const secs=j=>String(seconds(j)).replace('.',',')
 const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 function timeline(list){
  let t=0,steps=[]
  const add=(kind,d,j,round,slot)=>{steps.push({kind,start:t,end:t+d,j,round,slot});t+=d}
  add('count',3,list[0],1,0)
  for(let r=1;r<=3;r++){
- list.forEach((j,k)=>add('work',pace[j]*10,j,r,k))
+ list.forEach((j,k)=>add('work',Math.round(seconds(j)*10),j,r,k))
  if(r<3)add('rest',60,list[0],r,8)
  }
  return steps
@@ -212,7 +274,7 @@ function begin(a,preview=false){
  <div class="row"><strong id="motion"></strong><small id="slot"></small></div>
  <div class="track"><div id="fill"></div></div><div class="row"><b id="rep"></b><small id="rhythm"></small></div>
  <p id="after"></p><div class="row"><button id="pause" class="primary wide" onclick="pauseTimer()">Pauza</button><button class="wide" onclick="finish(false)">${preview?'Wróć':'Zakończ'}</button></div>
- <button class="wide rock" id="soundSwitch" onclick="toggleRock()">Wycisz muzykę</button><p id="tip"></p><small>${alarm}</small>`
+ <div class="options" id="speedBtns"><b>Tempo</b>${speedButtons()}</div><button class="wide rock" id="soundSwitch" onclick="toggleRock()">Wycisz muzykę</button><p id="tip"></p>`
  window.scrollTo(0,0);keepScreen();draw();track.currentTime=0;soundtrack()
 }
 function pauseTimer(){
@@ -230,19 +292,19 @@ function draw(){
  let step=r.steps.find(e=>t<e.end)
  if(!step)return finish(true)
  let {kind,start,end,j,round,slot}=step,wait=kind==='rest',count=kind==='count',work=kind==='work',local=t-start,
- rep=work?Math.floor(local/pace[j]):0,f=work?(local/pace[j]-rep):0
+ rep=work?Math.floor(local/seconds(j)):0,f=work?(local/seconds(j)-rep):0
  if(r.mark!==step){
  r.mark=step
  $('series').textContent=(r.preview?'Podgląd · ':'')+(wait?'Po serii '+round:'Seria '+round+' / 3')
  $('motion').textContent=wait?'Przerwa':ex[j][0]
- $('badge').textContent=wait?'Odpoczynek':count?'Przygotuj się':r.a?'Krzesło':'Kettlebell'
+ $('badge').textContent=wait?'Odpoczynek':count?'Przygotuj się':r.a?'Krzesło':'Kettlebell'+(s.kg?' · '+s.kg+' kg':'')
  $('slot').textContent=wait?'60 s':(slot+1)+' / 8'
- $('rhythm').textContent=wait?'':pace[j]+' s / powt.'
+ $('rhythm').textContent=wait?'':secs(j)+' s / powt.'
  $('after').textContent=(wait?'Kolejna seria · ':count?'Start · ':'Następnie · ')+(wait||count?ex[j][0]:slot===7?round<3?'60 s przerwy':'koniec treningu':ex[r.list[slot+1]][0])
  $('tip').textContent=wait?(r.a?'Odpocznij.':'Odstaw kettlebell.')+' Zegar sam wznowi trening.':ex[j][1]
  }
  let remain=Math.ceil(end-t)
- $('left').textContent=clock(Math.min(1800,Math.ceil(1803-t)))
+ $('left').textContent=clock(r.steps.at(-1).end-Math.max(3,Math.floor(t)))
  $('counter').textContent=r.paused?'Pauza':count?['Raz · 1','Dwa · 2','Trzy · 3'][Math.floor(local)]:wait?clock(remain):''
  $('rep').textContent=work?'Powtórzenie '+(rep+1)+' / 10':count?'Za chwilę start':'Seria '+(round+1)+' za '+remain+' s'
  $('fill').style.transform='scaleX('+(work?f:local/(end-start))+')'
@@ -254,7 +316,7 @@ function finish(full){
  let r=run;run=null;track.pause();cancelAnimationFrame(frameId);unlock();document.body.className=''
  if(r.preview)return session(r.a)
  if(full)record({[r.a?'pm':'am']:true})
- show('<h1>'+(full?'Koniec treningu':'Sesja przerwana')+'</h1><section>'+(full?'Odtworzono 3 serie po 8 ćwiczeń.':'Sesja nie została zaliczona.')+'</section><p>Stopniowo zwolnij i uspokój oddech.</p><p>'+alarm+'</p>')
+ show('<h1>'+(full?'Koniec treningu':'Sesja przerwana')+'</h1><section>'+(full?'Odtworzono 3 serie po 8 ćwiczeń.':'Sesja nie została zaliczona.')+'</section><p>Stopniowo zwolnij i uspokój oddech.</p>')
 }
 go(0)
 </script></html>
