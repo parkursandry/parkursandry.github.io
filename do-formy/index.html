@@ -7,11 +7,11 @@
 const $=id=>document.getElementById(id),key='doformy-v1',day=86400000,fmt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),now=()=>fmt(new Date()),date=x=>new Date(x+'T12:00:00'),plus=(x,n)=>{let d=date(x);d.setDate(d.getDate()+n);return fmt(d)},monday=x=>plus(x,(8-date(x).getDay())%7),nice=(x,year=false)=>date(x).toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:year?'numeric':undefined}),num=n=>n.toLocaleString('pl-PL')
 let s={start:monday(now()),goal:0,log:{},ok:false,kg:0,level:0},storage=true
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{storage=false}
-if(!s.circuit)s.ok=false
+if(!s.roundsV2)s.ok=false
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{storage=false;alert('Brak dostępu do pamięci. Wyniki pozostaną tylko do zamknięcia strony.')}}
 const current=()=>Math.min(90,Math.max(0,Math.round((date(now())-date(s.start))/day)))
 let i=current(),tab=0,run=null
-const names=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'], phases=['Nauka ruchu','Regularność','Utrwalenie'],weeks=[4,5,6,4,5,6,7,5,6,7,8,6,5],morning=[[0,8,1,9,6,4,3,5],[4,2,3,5,6,8,7,9],[1,8,0,9,7,3,4,2],[5,4,2,3,6,9,7,8],[0,9,1,8,6,2,4,5]],evening=[[4,2,5,3,6,8,7,9],[3,5,2,4,6,9,7,8],[5,2,4,3,6,8,9,7],[2,4,3,5,6,9,8,7],[4,3,2,5,6,8,7,9]]
+const names=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'], phases=['Nauka ruchu','Regularność','Utrwalenie'],weeks=[4,5,6,4,5,6,7,5,6,7,8,6,5],morning=[[0,1,12,11,10,15,14,13],[10,11,14,1,0,15,12,13],[12,0,1,14,11,10,15,13],[14,1,10,15,0,11,12,13],[0,15,12,1,10,11,14,13]],evening=[[4,2,5,3,6,8,7,9],[3,5,2,4,6,9,7,8],[5,2,4,3,6,8,9,7],[2,4,3,5,6,9,8,7],[4,3,2,5,6,8,7,9]]
 const ex=[
 ['Martwy ciąg z podwyższenia','Ustaw kettlebell między stopami na stabilnym podwyższeniu. Cofnij biodra, ugnij kolana, chwyć uchwyt oburącz. Zachowaj neutralne plecy. Z wydechem wyprostuj biodra i kolana, bez odchylania tułowia. Odstaw powoli.','rYRQCeRFPz4'],
 ['Uginanie ramion oburącz','Stań stabilnie. Trzymaj lekki kettlebell oburącz za boki uchwytu. Łokcie blisko żeber. Na wydechu zegnij ramiona, powoli opuść ciężar. Bez bujania tułowiem.','cgXdzcKqslQ'],
@@ -23,33 +23,41 @@ const ex=[
 ['Płytki przysiad','Chwyć stabilne oparcie obiema dłońmi. Cofnij biodra, ugnij lekko kolana w kierunku palców. Pięty zostają na podłodze. Z wydechem wróć do pionu.','mini-squats','Mini-squats'],
 ['Wspięcia na palce','Stań za krzesłem i trzymaj oparcie. Powoli unieś obie pięty, następnie łagodnie je opuść. Nie kołysz tułowiem.','calf-raises','Calf raises'],
 ['Odwodzenie nogi','Trzymaj oparcie oburącz. Przenieś ciężar na jedną nogę, drugą unieś odrobinę w bok. Palce do przodu, tułów pionowo. Wróć i zmień stronę.','Sideways-leg-lift','Sideways leg lift']]
-function demo(j){let [n,t,p,h]=ex[j],v=j<2,url=v?'https://www.youtube.com/watch?v='+p:'https://www.nhs.uk/live-well/exercise/'+(j<6?'sitting':'strength')+'-exercises/',src=v?'https://i.ytimg.com/vi/'+p+'/hqdefault.jpg':'https://assets.nhs.uk/nhsuk-cms/images/'+(j<6?'':'STRENGTH_EXERCISES-_')+p+'.width-320.jpg'
+ex.push(
+['Przysiad z kettlebell','Trzymaj odważnik oburącz przy klatce. Cofnij biodra i ugnij kolana w komfortowym zakresie. Wstań na wydechu, opierając całe stopy o podłoże.'],
+['Wiosłowanie oburącz','Chwyć uchwyt oburącz. Lekko ugnij kolana, pochyl się z bioder, utrzymując proste plecy. Na wydechu przyciągnij odważnik do brzucha. Powoli opuść.'],
+['Marsz z kettlebell','Trzymaj odważnik oburącz blisko tułowia. Unoś na zmianę stopy tuż nad podłogę, bez kołysania. Każdy krok to jedno powtórzenie.'],
+['Wspięcia z kettlebell','Trzymaj odważnik nisko oburącz przed sobą. Stań stabilnie i powoli unieś obie pięty. Opuść je bez odbicia. Jeśli tracisz równowagę, odstaw ciężar i przerwij.'],
+['Krok w bok z kettlebell','Trzymaj odważnik oburącz blisko ciała. Zrób mały krok w bok i wróć. Zmień stronę. Krok z powrotem do środka kończy powtórzenie.'],
+['Unoszenie barków z kettlebell','Trzymaj odważnik oburącz przed udami. Unieś lekko barki na wydechu i swobodnie je opuść. Nie krąż barkami i nie odchylaj głowy.'])
+const reps=j=>[3,4,5,9,12,14].includes(j)?'10 powt. · po 5 na stronę':'10 powtórzeń'
+function demo(j){if(j>=10)return '<p>'+ex[j][1]+'</p>';let [n,t,p,h]=ex[j],v=j<2,url=v?'https://www.youtube.com/watch?v='+p:'https://www.nhs.uk/live-well/exercise/'+(j<6?'sitting':'strength')+'-exercises/',src=v?'https://i.ytimg.com/vi/'+p+'/hqdefault.jpg':'https://assets.nhs.uk/nhsuk-cms/images/'+(j<6?'':'STRENGTH_EXERCISES-_')+p+'.width-320.jpg'
 return `<p>${t}</p><a style="width:100%" target="_blank" rel="noopener noreferrer" href="${url}"><img loading="lazy" class="${v?'film':''}" alt="${n}" onerror="this.style.display='none'" src="${src}">${v?'▶ Film instruktażowy · YouTube':'Zdjęcia NHS · '+h} ↗</a>`}
 const w=()=>Math.floor(i/7),dt=()=>plus(s.start,i),log=()=>s.log[dt()]||{},record=o=>{s.log[dt()]={...log(),...o};save()},phase=k=>k<4?0:k<8?1:2,bar=x=>`<div class="bar"><div style="width:${Math.min(100,x*100)}%"></div></div>`,back='<button class="back" onclick="go(0)">‹ Wróć do dnia</button>',safe='Ćwicz lekko, w tempie pozwalającym swobodnie mówić. Wydech przy wysiłku. Nie zatrzymuj oddechu. Ustaw stabilne krzesło bez kółek przy ścianie.',alarm='Przerwij przy bólu, zawrotach głowy lub nietypowej duszności. Przy nagłym drętwieniu lub osłabieniu jednej strony, zaburzeniach mowy, bólu w klatce lub silnej duszności dzwoń pod 112.'
-const plan=a=>(a?evening:morning)[i%7],workTime=()=>s.level?30:45,pattern=()=>workTime()+' s ruchu · '+(75-workTime())+' s przerwy'
+const plan=a=>(a?evening:morning)[i%7]
 
 
 function go(t){tab=t;document.body.className='';window.scrollTo(0,0);$('nav').innerHTML=['Dzień','13 tygodni','Postępy','Ćwiczenia'].map((n,k)=>`<button class="${tab===[0,1,2,4][k]?'accent':''}" onclick="${k===0?'i=current();':''}go(${[0,1,2,4][k]})"><svg viewBox="0 0 24 24"><path d="${['M3 10L12 3 21 10V21H15V14H9V21H3Z','M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21','M5 20V14M12 20V4M19 20V9','M3 6V18M6 4V20M18 4V20M21 6V18M6 12H18'][k]}"/></svg>${n}</button>`).join('');$('app').innerHTML=[home,cycle,stats,settings,atlas][t]()}
 function pick(n){i=n;go(0)}
-function home(){let k=w(),d=i%7,l=log(),x=dt(),heavy=d%2===0
+function home(){let k=w(),d=i%7,l=log(),x=dt(),heavy=true
 let html=`<div class="row"><span class="tag">Tydzień ${k+1} / 13 · ${phases[phase(k)]}</span><small>${nice(x,true)}</small></div><div class="row"><h1>${names[d]}</h1><div><button aria-label="Poprzedni tydzień" onclick="pick(i-7)" ${k?'':'disabled'}>‹</button> <button aria-label="Następny tydzień" onclick="pick(i+7)" ${k<12?'':'disabled'}>›</button></div></div><div class="days">${['Pon','Wt','Śr','Czw','Pt','Sob','Nd'].map((n,j)=>{let y=plus(s.start,k*7+j),z=s.log[y]||{};return `<button class="${d===j?'sel':''} ${j>4?'off':''}" onclick="pick(${k*7+j})"><small>${n}</small>${z.am&&z.pm?'✓':date(y).getDate()}</button>`}).join('')}</div>`
 if(!s.ok)html+='<button class="notice" onclick="go(3)">Podgląd planu · Ustal z lekarzem zakres wysiłku i wybierz datę startu →</button>'
 if(d>4)return html+card(3,'Weekend','Regeneracja','Wolne od treningów','go(1)','Zobacz cykl')+'<p>Odpoczynek lub inna dozwolona aktywność. Nie nadrabiaj pominiętych serii.</p>'
-return html+'<div>'+card(heavy?0:3,'01　 Rano',heavy?'Kettlebell':'Mobilność','30 min · 8 ćwiczeń × 3 rundy','session(0)',l.am?'Ukończono ✓':'Zobacz trening')+card(1,'02　 Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+card(2,'03　 Wieczór','Z krzesłem','30 min · 8 ćwiczeń × 3 rundy'+(l.pm?' · ✓':''),'session(1)')+'</div><p>Docelowo 10 000 kroków łącznie z całego dnia. Dostosuj go do zaleceń i samopoczucia.</p>'}
+return html+'<div>'+card(heavy?0:3,'01　 Rano','Kettlebell','Do 30 min · 3 × 8 ćwiczeń · po 10 powt.','session(0)',l.am?'Ukończono ✓':'Zobacz trening')+card(1,'02　 Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+card(2,'03　 Wieczór','Z krzesłem','Do 30 min · 3 × 8 ćwiczeń · po 10 powt.'+(l.pm?' · ✓':''),'session(1)')+'</div><p>Docelowo 10 000 kroków łącznie z całego dnia. Dostosuj go do zaleceń i samopoczucia.</p>'}
 function card(p,t,n,b,fn,cta){return `<button class="card" onclick="${fn}"><span class="pic" style="background-position:${p%2*100}% ${p>1?100:0}%"></span><span><span class="tag">${t}</span><h2>${n}</h2><small>${b}</small>${cta?'<span class="go">'+cta+'　→</span>':'<span class="arrow">↗</span>'}</span></button>`}
-function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Rano w poniedziałek, środę i piątek zaplanowano kettlebell. We wtorek i czwartek ćwicz bez ciężaru. Wieczorem korzystaj tylko z krzesła.<p>Każdy trening to 3 rundy po 10 minut. Ciężar i tempo ustal z lekarzem.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Rano i wieczorem · 3 × 10 min</small></span>›</button>`).join('')}
+function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Poniedziałek–piątek · rano kettlebell, wieczorem krzesło.<p>3 serie po 8 ćwiczeń. W każdym 10 powtórzeń. Po pierwszej i drugiej serii odpocznij minutę. Ciężar i tempo ustal z lekarzem.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Rano i wieczorem · do 30 min na trening</small></span>›</button>`).join('')}
 function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]).length,total=count('am')+count('pm');return `<h1>Postępy</h1><section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'} · ${(l.n0||0)+(l.n1||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
-function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><h2>Przed pierwszym treningiem</h2><p>Po hospitalizacji, objawach neurologicznych lub przy niekontrolowanym ciśnieniu poczekaj na ocenę lekarza. Ustal, czy możesz ćwiczyć samodzielnie dwa razy dziennie, z jakim obciążeniem, przy jakim ciśnieniu odpuścić i ile możesz chodzić.</p><p class="danger">${alarm}</p><label><input id="ok" type="checkbox" ${s.ok?'checked':''}>Lekarz dopuścił mnie do planu 3 × 8 ćwiczeń dwa razy dziennie, w tym ćwiczeń z ciężarem i spacerów.</label></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Uzgodniony cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. Docelowo 10 000, jeśli lekarz pozwoli.</p><label>Kettlebell w kg · 0 oznacza bez obciążenia<input id="kg" type="number" min="0" step="0.1" value="${s.kg}" inputmode="decimal"></label><label>Wariant<select id="level"><option value="0">45 s ruchu / 30 s przerwy</option><option value="1" ${s.level?'selected':''}>Łagodny · 30 s ruchu / 45 s przerwy</option></select></label><button class="primary wide">Zapisz ustawienia</button></section></form><p>Do formy 1.1.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Materiały multimedialne wymagają internetu.</p>`}
-function config(e){e.preventDefault();Object.assign(s,{circuit:true,ok:$('ok').checked,start:monday($('start').value),goal:+$('goal').value,kg:+$('kg').value,level:+$('level').value});save();pick(current())}
-function atlas(){return '<h1>Ćwiczenia</h1><p>Rozwiń kartę, aby zobaczyć technikę. Na filmie oglądaj ruch, a liczbę powtórzeń dobierz według swojego planu.</p>'+ex.map(([n],j)=>`<details><summary>${n}</summary>${demo(j)}</details>`).join('')+'<p>'+safe+'</p>'}
+function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><h2>Przed pierwszym treningiem</h2><p>Po hospitalizacji, objawach neurologicznych lub przy niekontrolowanym ciśnieniu poczekaj na ocenę lekarza. Ustal, czy możesz ćwiczyć samodzielnie dwa razy dziennie, z jakim obciążeniem, przy jakim ciśnieniu odpuścić i ile możesz chodzić.</p><p class="danger">${alarm}</p><label><input id="ok" type="checkbox" ${s.ok?'checked':''}>Lekarz dopuścił mnie do planu 3 × 8 ćwiczeń po 10 powtórzeń dwa razy dziennie z minutą przerwy między seriami, w tym ćwiczeń z ciężarem i spacerów.</label></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Uzgodniony cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. Docelowo 10 000, jeśli lekarz pozwoli.</p><label>Kettlebell w kg · 0 oznacza bez obciążenia<input id="kg" type="number" min="0" step="0.1" value="${s.kg}" inputmode="decimal"></label><button class="primary wide">Zapisz ustawienia</button></section></form><p>Do formy 1.2.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Materiały multimedialne wymagają internetu.</p>`}
+function config(e){e.preventDefault();Object.assign(s,{roundsV2:true,ok:$('ok').checked,start:monday($('start').value),goal:+$('goal').value,kg:+$('kg').value});save();pick(current())}
+function atlas(){return '<h1>Ćwiczenia</h1>'+['Rano · Kettlebell','Wieczorem · Krzesło'].map((title,a)=>'<h2>'+title+'</h2>'+(a?evening:morning)[0].map(j=>`<details><summary>${ex[j][0]}</summary>${demo(j)}</details>`).join('')).join('')+'<p>'+safe+'</p>'}
 function show(html){$('app').innerHTML=back+'<span style="float:right" class="muted">'+nice(dt())+'</span>'+html;window.scrollTo(0,0)}
 function walk(){let l=log();show(`<h1>Spacer</h1><section><span class="tag">Kroki z całego dnia</span><form onsubmit="event.preventDefault();record({steps:+$('steps').value,walk:$('walk').checked});go(0)"><input aria-label="Kroki" id="steps" type="number" required min="0" max="150000" inputmode="numeric" value="${l.steps||0}" oninput="remain()"><div id="remain"></div><p>Przepisz wynik z telefonu lub zegarka. Jeśli masz zgodę, przed treningiem wieczornym idź spokojnym tempem, po płaskim terenie. Możesz podzielić spacer na krótsze odcinki. Nie nadrabiaj kroków kosztem odpoczynku.</p><label><input type="checkbox" id="walk" ${l.walk?'checked':''}>Spacer wykonany</label>${s.ok&&dt()<=now()?'<button class="primary wide">Zapisz dzień</button>':'<button type="button" class="wide" onclick="go(3)">Podgląd · ustawienia planu</button>'}</form></section><p>${alarm}</p>`);remain()}
 function remain(){let n=Math.max(0,+$('steps').value);$('remain').innerHTML=s.goal?bar(n/s.goal)+(n>=s.goal?'Cel osiągnięty':'Do celu '+num(Math.max(0,s.goal-n))+' kroków'):'<p>Brak ustalonego celu.</p>'}
-function session(a){let l=log(),done=l[a?'pm':'am'];show(`<span class="tag">${a?'Wieczór':'Rano'} · 30 min</span><h1>${a?'Z krzesłem':(i%7)%2?'Mobilność':'Kettlebell'}</h1><p>${a?'Po spacerze odpocznij. Jeśli odczuwasz zmęczenie, pomiń sesję.':(i%7)%2?'Dziś bez obciążenia.':s.kg?'Kettlebell '+s.kg+' kg tylko w dwóch ćwiczeniach z ciężarem.':'Wariant bez ciężaru. Ustaw wagę dopiero po uzgodnieniu z lekarzem.'}</p><section><b>3 rundy po 10 minut</b><p>8 ćwiczeń w kolejności poniżej. Po ósmym powtórz zestaw. Zegar sam zmienia ćwiczenia.</p><strong>${pattern()}</strong><p>Rozgrzewkę zrób przed uruchomieniem zegara. Po treningu stopniowo zwolnij. Oba etapy są poza limitem.</p></section>${plan(a).map((j,n)=>`<details><summary>${n+1}. ${ex[j][0]}<small>Technika i instrukcja ↗</small></summary>${demo(j)}</details>`).join('')}<p>${safe} Odpocznij wcześniej, jeśli potrzebujesz.</p><p class="danger">${alarm}</p>${!s.ok?'<button class="wide primary" onclick="go(3)">Podgląd · ustawienia planu</button>':dt()!==now()?'<p>Start dostępny w dniu treningu.</p>':done?'<b>Trening ukończony ✓</b>':`<button class="wide primary" onclick="begin(${a})">Rozpocznij trening</button>`}`)}
+function session(a){let l=log(),done=l[a?'pm':'am'];show(`<span class="tag">${a?'Wieczór':'Rano'} · do 30 min</span><h1>${a?'Z krzesłem':'Kettlebell'}</h1><p>${a?'Stabilne krzesło bez kółek przy ścianie. Po spacerze odpocznij.':s.kg?'Kettlebell · '+s.kg+' kg':'Wybierz w ustawieniach ciężar uzgodniony z lekarzem.'}</p><section><b>3 serie · 8 ćwiczeń po 10 powtórzeń</b><p>Wykonaj ćwiczenia 1–8 kolejno. Po 10 powtórzeniach dotknij „Zrobione”. Powtórz ten sam zestaw trzy razy.</p><strong>60 s przerwy po serii 1 i 2</strong><p>30 minut to limit. Nie przyspieszaj, żeby zdążyć.</p><p>Rozgrzewkę zrób przed uruchomieniem zegara. Po treningu stopniowo zwolnij. Oba etapy są poza limitem.</p></section>${plan(a).map((j,n)=>`<details><summary>${n+1}. ${ex[j][0]}<small>${reps(j)} · technika</small></summary>${demo(j)}</details>`).join('')}<p>${safe.split(" Ustaw")[0]} Odpocznij wcześniej, jeśli potrzebujesz.</p><p class="danger">${alarm}</p>${!s.ok||(!a&&!s.kg)?'<button class="wide primary" onclick="go(3)">Podgląd · ustawienia planu</button>':dt()!==now()?'<p>Start dostępny w dniu treningu.</p>':done?'<b>Trening ukończony ✓</b>':`<button class="wide primary" onclick="begin(${a})">Rozpocznij trening</button>`}`)}
 const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 function begin(a){
- if(run||!s.ok||dt()!==now()||i%7>4||log()[a?'pm':'am'])return
- run={a,start:Date.now(),elapsed:0,mark:-1,paused:false}
+ if(run||(!a&&!s.kg)||!s.ok||dt()!==now()||i%7>4||log()[a?'pm':'am'])return
+ run={a,pos:0,restUntil:0,start:Date.now(),elapsed:0,mark:-1,paused:false}
  document.body.className='running';tick()
 }
 function pauseTimer(){
@@ -59,25 +67,42 @@ function pauseTimer(){
  run.mark=-1;tick()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!run.paused)pauseTimer()})
+function completed(pos){
+ let r=run
+ if(!r||r.paused||r.restUntil||r.pos!==pos)return
+ let ms=Date.now()-r.start
+ if(ms>=1800000)return finish(false)
+ if(++r.pos===24)return finish(true)
+ if(r.pos%8===0)r.restUntil=ms+60000
+ tick()
+}
 function tick(){
  if(!run)return
- let r=run,ms=r.paused?r.elapsed:Date.now()-r.start,t=Math.floor(ms/1000)
- if(t>=1800)return finish(true)
- let pos=Math.floor(t/75),slot=pos%8,rest=t%75>=workTime(),mark=pos*2+Number(rest)
+ let r=run,ms=r.paused?r.elapsed:Date.now()-r.start
+ if(ms>=1800000)return finish(false)
+ if(ms>=r.restUntil)r.restUntil=0
+ let rest=!!r.restUntil,pos=r.pos,slot=pos%8,round=1+Math.floor(pos/8),mark=pos*2+Number(rest)
  if(mark!==r.mark){
  r.mark=mark
- let list=plan(r.a),j=list[slot],next=pos===23?'Koniec treningu':ex[list[(slot+1)%8]][0]
- $('app').innerHTML=`<div class="row"><span class="tag">Runda ${1+Math.floor(pos/8)} / 3</span><small>Ćwiczenie ${slot+1} / 8</small></div>${bar(pos/24)}<section><b class="accent">${r.paused?'Pauza':rest?'Odpoczynek':'Ćwicz spokojnie'}</b><div id="clock"></div><small id="left"></small><h2>${rest?pos===23?'Ostatnia przerwa':'Przygotuj się do kolejnego ruchu':ex[j][0]}</h2>${!rest&&j<2?'<b>'+(s.kg?s.kg+' kg':'Bez ciężaru')+'</b>':''}<p>Następnie · ${next}</p><button class="wide primary" onclick="pauseTimer()">${r.paused?'Wznów':'Pauza'}</button></section><button class="wide" onclick="finish(false)">Przerwij trening</button><p>${rest?'Oddychaj swobodnie. Jeśli potrzebujesz dłuższej przerwy, włącz pauzę.':ex[j][1]}</p><p>${alarm}</p>`
+ let list=plan(r.a),j=list[slot],next=rest?ex[j][0]:pos===23?'Koniec treningu':slot===7?'Minuta przerwy':ex[list[slot+1]][0]
+ $('app').innerHTML=`<div class="row"><span class="tag">${rest?'Po serii '+(round-1):'Seria '+round+' / 3'}</span><small>${rest?'Przerwa':'Ćwiczenie '+(slot+1)+' / 8'}</small></div>${bar(pos/24)}
+ <section><b class="accent">${r.paused?'Pauza':rest?'Odpoczynek':r.a?'Krzesło':'Kettlebell · '+s.kg+' kg'}</b>
+ ${rest?'<div id="clock"></div>':'<h2>'+ex[j][0]+'</h2><h2 class="accent">'+reps(j)+'</h2>'}
+ <small id="left"></small><p>${rest?'Seria '+round:'Następnie'} · ${next}</p>
+ ${!rest&&!r.paused?'<button class="wide primary" onclick="completed('+pos+')">Zrobione · '+(pos===23?'zakończ':slot===7?'przerwa':'dalej')+'</button>':''}
+ <button class="wide" onclick="pauseTimer()">${r.paused?'Wznów':'Pauza'}</button></section>
+ <p>${rest?'Następna seria rozpocznie się automatycznie. Jeśli potrzebujesz dłuższego odpoczynku, włącz pauzę.':ex[j][1]}</p><button class="wide" onclick="finish(false)">Przerwij trening</button><p>${alarm}</p>`
  window.scrollTo(0,0)
  }
- $('clock').textContent=clock((rest?75:workTime())-t%75)
- $('left').textContent='Do końca '+clock(1800-t)
+ if(rest)$('clock').textContent=clock(Math.ceil((r.restUntil-ms)/1000))
+ $('left').textContent='Do limitu '+clock(1800-Math.floor(ms/1000))
 }
 function finish(ok){
  if(!run)return
  let r=run;run=null;document.body.className=''
+ let elapsed=Math.min(1800,Math.floor((r.paused?r.elapsed:Date.now()-r.start)/1000))
  if(ok)record({[r.a?'pm':'am']:true})
- show('<h1>'+(ok?'Trening ukończony':'Sesja przerwana')+'</h1><section>'+(ok?'3 rundy · 24 odcinki · 30 min':'Sesja nie została zaliczona.')+'</section><p>Stopniowo zwolnij i uspokój oddech.</p><p>'+alarm+'</p>')
+ show('<h1>'+(ok?'Trening ukończony':elapsed===1800?'Koniec czasu':'Sesja przerwana')+'</h1><section>'+r.pos+' / 24 ćwiczenia · '+r.pos*10+' powtórzeń · '+clock(elapsed)+'</section><p>Stopniowo zwolnij i uspokój oddech.</p><p>'+alarm+'</p>')
 }
 setInterval(tick,250);go(0)
 </script></html>
