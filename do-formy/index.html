@@ -91,7 +91,7 @@ nav{max-width:680px;gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-botto
 .selectionTop{position:sticky;top:0;z-index:3;box-shadow:0 6px 15px #0005}.selectionList{margin-top:12px}.selectMove{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin:7px 0}.selectMove[hidden]{display:none}.selectMove label{display:flex;align-items:center;gap:12px;margin:0;cursor:pointer;min-height:44px}.selectMove label input{flex:none;width:24px;height:24px;margin:0}.selectMove label span{flex:1;min-width:0}.selectMove label b{color:var(--ink);font-size:15px}.selectMove label small{display:block;color:var(--m);margin:3px 0}.selectMove details{padding:5px 10px;margin:7px 0 0;background:#111b15}.selectMove summary{font-size:12px;min-height:30px;padding:5px 0}.chosenMove{border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.chosenMove>span{font-size:14px;font-weight:650}.chosenMove>span small{color:var(--g)}.chosenMove>div{display:grid;grid-template-columns:1fr 44px 44px;gap:5px}.chosenMove select{margin:0;font-size:16px}.chosenMove button{padding:4px}.workoutUtilities .editSetButton{color:var(--g);border:1px solid #536a45;background:#263a27}.muscleChips{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}.muscleChips span{background:#263c2d;border:1px solid #42644b;color:#d4ede0;border-radius:20px;padding:4px 8px;font-size:11px}
 .muscleChips .bodyMap{flex:1;margin:8px 0;gap:12px;padding:8px 0}.muscleChips .bodyMap svg{width:115px;height:95px}.muscleChips .bodyMap p{font-size:13px;margin:4px 0}.muscleChips .bodyMap small{font-size:11px}
 .kbProfiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.kbProfile{margin:0}.kbProfile h2{margin:10px 0 4px}.kbProfile p{margin:6px 0 12px}.kbSelected{border:2px solid #cbfa62}.kbProfile .wide{margin-top:7px}.isCal .workoutIntro canvas{background:#eef1ef;border-radius:12px}.isCal .workoutTitle h2{color:inherit}</style>
-<header><span><i></i> DO FORMY <small class="versionMark">3.3.1</small></span><button class="settingsButton" onclick="go(3)" aria-label="Ustawienia">Ustawienia <span aria-hidden="true">⚙</span></button></header><main id="app"></main><nav id="nav" aria-label="Menu główne"></nav>
+<header><span><i></i> DO FORMY <small class="versionMark">3.4</small></span><button class="settingsButton" onclick="go(3)" aria-label="Ustawienia">Ustawienia <span aria-hidden="true">⚙</span></button></header><main id="app"></main><nav id="nav" aria-label="Menu główne"></nav>
 <script>
 const $=id=>document.getElementById(id),key='doformy-v1',day=86400000,fmt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),now=()=>fmt(new Date()),date=x=>new Date(x+'T12:00:00'),plus=(x,n)=>{let d=date(x);d.setDate(d.getDate()+n);return fmt(d)},monday=x=>plus(x,(8-date(x).getDay())%7),nice=(x,year=false)=>date(x).toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:year?'numeric':undefined}),num=n=>n.toLocaleString('pl-PL')
 let s={start:monday(now()),goal:0,log:{},music:true,kg:0,level:0},storage=true
@@ -310,7 +310,7 @@ function pick(n){i=Math.max(0,Math.min(90,n));go(0)}
 let homePrefsOpen=false;
 function home(){let k=w(),d=i%7,l=log(),x=dt(),done=Number(!!l.am)+Number(!!l.pm)
  const dayHead=`<section class="dayHero"><div class="row"><span class="tag">Tydzień ${k+1} z 13</span><small>${phases[phase(k)]}</small></div><div class="row dayTitle"><div><h1>${names[d]}</h1><p>${nice(x,true)}${x===now()?' · Dzisiaj':''}</p></div><div class="weekSwitch"><button aria-label="Poprzedni tydzień" onclick="pick(i-7)" ${k?'':'disabled'}>‹</button><button aria-label="Następny tydzień" onclick="pick(i+7)" ${k<12?'':'disabled'}>›</button></div></div><div class="days">${['Pon','Wt','Śr','Czw','Pt','Sob','Nd'].map((n,j)=>{let y=plus(s.start,k*7+j),z=s.log[y]||{};return `<button class="${d===j?'sel':''} ${j>4?'off':''}" aria-pressed="${d===j}" aria-label="${names[j]}, ${nice(y)}${z.am&&z.pm?', ukończone treningi':''}" onclick="pick(${k*7+j})"><small>${n}</small>${date(y).getDate()}<span class="dayDot ${z.am&&z.pm?'complete':z.am||z.pm?'partial':''}"></span></button>`}).join('')}</div><div class="row dayStatus"><span>${d>4?'Weekend · trening opcjonalny':'Plan dnia'}</span><b>${done} / 2 treningi${l.cal?' · kalistenika ✓':''}</b></div></section>`
- return suspendedBanner()+dayHead+controls()+'<div class="sectionHeading"><h2>Treningi</h2><small>Wybierz zestaw</small></div><div class="workoutGrid">'+kettlebellCard(l.am)+launchCard(1,l.pm)+calCard(l.cal)+'</div><div class="sectionHeading"><h2>Aktywność i pomiary</h2></div>'+meters()+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+mStatus()+((!s.lastPic||Date.parse(now())-s.lastPic>=14*day)?'<button class="wide" onclick="gallery()">Czas na zdjęcia sylwetki ›</button>':'')+'<small class="appFoot">Do formy · 3.3.1</small>'
+ return suspendedBanner()+dayHead+controls()+'<div class="sectionHeading"><h2>Treningi</h2><small>Wybierz zestaw</small></div><div class="workoutGrid">'+kettlebellCard(l.am)+launchCard(1,l.pm)+calCard(l.cal)+'</div><div class="sectionHeading"><h2>Aktywność i pomiary</h2></div>'+meters()+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+mStatus()+((!s.lastPic||Date.parse(now())-s.lastPic>=14*day)?'<button class="wide" onclick="gallery()">Czas na zdjęcia sylwetki ›</button>':'')+'<small class="appFoot">Do formy · 3.4.0</small>'
 }
 function setWeight(n){s.kg=s.kg===n?0:n;save();document.querySelectorAll('[data-weight]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.weight===s.kg)))}
 function controls(){
@@ -376,7 +376,7 @@ function miniatures(){
 function card(p,t,n,b,fn,cta){return `<button class="card" onclick="${fn}"><span class="pic" style="background-position:${p%2*100}% ${p>1?100:0}%"></span><span><span class="tag">${t}</span><h2>${n}</h2><small>${b}</small>${cta?'<span class="go">'+cta+'　→</span>':'<span class="arrow">↗</span>'}</span></button>`}
 function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Poniedziałek–piątek · rano kettlebell, wieczorem krzesło.<p>Wybierz ćwiczenia w serii. Ustaw powtórzenia, maksymalną liczbę serii i limit minut. Długość przerwy pomiędzy pełnymi seriami ustawiasz w sekundach. Odpoczynek wlicza się do limitu czasu.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Kettlebell rano · krzesło wieczorem</small></span>›</button>`).join('')}
 function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]&&(a==='walk'||![0,6].includes(date(x[0]).getDay()))).length,total=count('am')+count('pm');return `<h1>Postępy</h1><button class="wide" onclick="specialHistory()">Zestaw specjalny · ${s.specialSessions.length} sesji ›</button><button class="wide" onclick="calHistory()">Kalistenika · ${s.sessions.filter(x=>isCal(x.kind)).length} sesji ›</button><div id="activity">${activity()}</div>${[0,1,2,6].map(k=>{let c=comparisonPanel(k);return c?'<h2>'+workoutName(k)+'</h2>'+c:''}).join('')}${mStatus()}<section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'}　Kalistenika ${l.cal?'✓':'–'} · ${(l.n0||0)+(l.n1||0)+(l.ncal||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
-function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Muzyka podczas treningu</label><select aria-label="Muzyka" id="musicKind">${musicOptions()}</select><label><input id="voice" type="checkbox" ${s.voice?'checked':''}> Polski głos trenera</label><p>Głos zależy od syntezatora mowy na urządzeniu.</p><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p><label><input type="checkbox" ${s.signal?'checked':''} onchange="toggleSignals('signal',this.checked)"> Sygnał zmiany ćwiczenia</label><label><input type="checkbox" ${s.vibrate?'checked':''} onchange="toggleSignals('vibrate',this.checked)"> Wibracje (jeśli obsługiwane)</label></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form>${toolsPanel()}<p>Do formy 3.3.1 · Zapis lokalny, bez synchronizacji z zegarkiem. Filmy zewnętrzne wymagają internetu.</p>`}
+function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Muzyka podczas treningu</label><select aria-label="Muzyka" id="musicKind">${musicOptions()}</select><label><input id="voice" type="checkbox" ${s.voice?'checked':''}> Polski głos trenera</label><p>Głos zależy od syntezatora mowy na urządzeniu.</p><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p><label><input type="checkbox" ${s.signal?'checked':''} onchange="toggleSignals('signal',this.checked)"> Sygnał zmiany ćwiczenia</label><label><input type="checkbox" ${s.vibrate?'checked':''} onchange="toggleSignals('vibrate',this.checked)"> Wibracje (jeśli obsługiwane)</label></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form>${toolsPanel()}<p>Do formy 3.4.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Filmy zewnętrzne wymagają internetu.</p>`}
 function config(e){e.preventDefault();Object.assign(s,{track:+$('musicKind').value,voice:$('voice').checked,music:$('sound').checked,start:monday($('start').value),goal:+$('goal').value,kg:+$('kg').value});track.src=tracks[s.track];save();pick(current())}
 let draft=[],filter=-1,viewMove=null,scope='date',previewFrame
 let editA=0
@@ -783,46 +783,117 @@ function newKBCoach(j,f,rep,canvas){
 
 
 /* Original monochrome anatomical coach, inspired by hand-drawn training diagrams. */
-const CBASE={h:[170,145],s:[170,75],kl:[153,185],kr:[187,185],fl:[151,229],fr:[189,229],el:[143,111],er:[197,111],wl:[145,146],wr:[195,146]};
-const CP=o=>({...CBASE,...o});
-const CST=CP({}),CSQ=CP({h:[170,184],s:[179,117],kl:[135,195],kr:[205,195],fl:[129,229],fr:[211,229],el:[150,123],er:[207,123],wl:[150,96],wr:[207,96]});
-const CGL=CP({h:[170,177],s:[170,109],kl:[124,182],kr:[212,210],fl:[111,229],fr:[237,229],el:[144,141],er:[196,141],wl:[151,177],wr:[190,177]});
-const CRL=CP({...CGL,kl:[147,185],kr:[217,211],fl:[140,229],fr:[245,229]});
-const CPL=CP({h:[134,147],s:[210,128],kl:[90,184],kr:[104,186],fl:[48,229],fr:[62,229],el:[198,177],er:[229,177],wl:[188,229],wr:[235,229]});
-const CPU=CP({...CPL,h:[135,186],s:[210,194],kl:[89,205],kr:[102,208],el:[167,185],er:[247,188],wl:[188,229],wr:[235,229]});
-const CKN=CP({...CPL,h:[145,151],kl:[103,223],kr:[115,225],fl:[65,212],fr:[77,213]});
-const CKD=CP({...CKN,h:[145,190],s:[210,194],el:[170,181],er:[246,187]});
-const CQU=CP({h:[128,159],s:[205,154],kl:[116,223],kr:[142,224],fl:[78,228],fr:[103,229],el:[192,190],er:[220,190],wl:[185,229],wr:[231,229]});
-const CBE=CP({h:[145,219],s:[209,219],kl:[110,175],kr:[124,181],fl:[75,229],fr:[91,229],el:[175,228],er:[202,228],wl:[141,228],wr:[176,228]});
-const CBH=CP({...CBE,h:[143,185],el:[178,216],er:[204,226]});
-const CPR=CP({h:[135,220],s:[207,219],kl:[91,222],kr:[103,225],fl:[47,227],fr:[60,229],el:[235,219],er:[234,225],wl:[270,218],wr:[271,225]});
+
+/* Calisthenics anatomical motion rig: fixed bone lengths, locked view, two-bone IK.
+   The facing direction never flips between repetitions. Alternation changes only limbs. */
+const C_BONE={torso:62,thigh:44,shin:44,upper:34,fore:30};
+const cRad=a=>a*Math.PI/180;
+const cAdd=(p,q)=>[p[0]+q[0],p[1]+q[1]],cMul=(p,n)=>[p[0]*n,p[1]*n];
+const cVec=(a,n)=>[Math.sin(cRad(a))*n,-Math.cos(cRad(a))*n];
+const cDown=(a,n)=>[Math.sin(cRad(a))*n,Math.cos(cRad(a))*n];
+const cMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const cLen=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const cPair=(a,b)=>[a,b];
+const CFront={view:'front',h:[170,143],theta:0,feet:[[147,229],[193,229]],hands:[[137,143],[203,143]],knee:[1,-1],elbow:[1,-1],footMode:'stand'};
+const CSide={view:'side',h:[165,144],theta:0,feet:[[159,229],[171,229]],hands:[[151,142],[179,142]],knee:[-1,-1],elbow:[1,1],footMode:'stand'};
+const CF=(p,o)=>({...p,...o});
+const CStand=CSide;
+const CSquat=CF(CSide,{h:[139,170],theta:29,hands:[[203,123],[208,131]]});
+const CLunge=CF(CSide,{h:[166,178],theta:9,feet:[[218,229],[112,229]],hands:[[164,179],[178,180]]});
+const CReverse=CF(CSide,{h:[158,177],theta:7,feet:[[174,229],[103,229]],hands:[[157,177],[180,176]]});
+const CPlank={view:'side',h:[122,194],theta:67,feet:[[43,229],[51,229]],hands:[[176,231],[186,231]],knee:[-1,-1],elbow:[1,1],footMode:'plank'};
+const CPushLow=CF(CPlank,{h:[130,215],theta:80});
+const CKneeHigh=CF(CPlank,{h:[132,201],theta:62,feet:[[72,219],[80,220]],knees:[[99,230],[108,230]],hands:[[188,231],[198,231]]});
+const CKneeLow=CF(CKneeHigh,{h:[142,221],theta:80});
+const CQuad={view:'side',h:[124,182],theta:91,feet:[[85,229],[93,230]],knees:[[119,225],[129,225]],hands:[[181,231],[191,231]],knee:[-1,-1],elbow:[1,1],footMode:'kneel'};
+const CBed={view:'side',h:[140,219],theta:90,feet:[[79,230],[91,230]],hands:[[195,230],[210,231]],knee:[1,1],elbow:[-1,-1],footMode:'supine'};
+const CBridge=CF(CBed,{h:[144,193],theta:116});
+const CDead=CF(CBed,{feet:[[96,161],[107,162]],hands:[[198,157],[210,157]]});
+const CProne={view:'side',h:[140,220],theta:90,feet:[[53,224],[60,226]],hands:[[261,222],[271,224]],knee:[-1,-1],elbow:[1,1],footMode:'prone'};
+const CSidePlank=CF(CPlank,{h:[124,216],theta:73,hands:[[214,232],[177,139]],feet:[[43,229],[51,229]],elbow:[-1,-1],armFK:[[180,90],[0,0]],footMode:'sideplank'});
+const cFore=CF(CPlank,{h:[122,211],theta:78,hands:[[211,232],[220,232]],elbow:[1,1],armFK:[[180,90],[180,90]]});
 const CPOSES={
- squat:[CST,CSQ],reverse:[CST,CRL],lunge:[CST,CGL],split:[CP({...CST,kl:[135,174],kr:[209,184],fl:[111,229],fr:[237,229]}),CGL],
- side:[CST,CP({...CSQ,h:[227,173],s:[215,106],kl:[125,190],kr:[250,192],fl:[81,229],fr:[266,229],el:[190,132],er:[241,132],wl:[197,100],wr:[233,100]})],
- sumo:[CP({kl:[132,185],kr:[208,185],fl:[113,229],fr:[227,229]}),CP({...CSQ,kl:[121,193],kr:[219,193],fl:[113,229],fr:[227,229]})],
- calf:[CST,CP({h:[170,130],s:[170,60],kl:[153,170],kr:[187,170],fl:[150,215],fr:[190,215],el:[143,96],er:[197,96],wl:[145,131],wr:[195,131]})],
- hinge:[CP({el:[146,97],er:[194,97],wl:[160,86],wr:[180,86]}),CP({h:[132,149],s:[196,126],kl:[146,187],kr:[183,187],el:[172,153],er:[209,152],wl:[187,132],wr:[198,127]})],
- march:[CST,CP({kl:[123,145],fl:[124,190],el:[148,130],er:[196,99],wl:[147,162],wr:[172,79]})],
- stepjack:[CST,CP({kl:[126,184],fl:[108,229],el:[123,48],er:[217,48],wl:[103,19],wr:[237,19]})],
- jack:[CST,CP({h:[170,131],s:[170,61],kl:[118,178],kr:[222,178],fl:[94,221],fr:[246,221],el:[129,38],er:[211,38],wl:[109,9],wr:[231,9]})],
- jump:[CSQ,CP({h:[170,116],s:[170,47],kl:[153,159],kr:[187,159],fl:[151,201],fr:[189,201],el:[138,40],er:[202,40],wl:[126,13],wr:[214,13]})],
- push:[CPL,CPU],kneepush:[CKN,CKD],closepush:[CP({...CPL,el:[206,177],er:[217,177],wl:[207,229],wr:[219,229]}),CP({...CPU,el:[179,188],er:[225,188],wl:[207,229],wr:[219,229]})],
- pike:[CP({...CPL,h:[128,105],s:[208,155],kl:[92,168],kr:[108,168],fl:[65,229],fr:[82,229]}),CP({...CPL,h:[128,109],s:[213,187],kl:[92,169],kr:[108,169],fl:[65,229],fr:[82,229],el:[179,190],er:[241,191]})],
- tap:[CPL,CP({...CPL,er:[236,154],wr:[205,133]})],
- climber:[CPL,CP({...CPL,kr:[176,169],fr:[111,205]})],
- updown:[CPL,CP({...CPL,h:[134,172],s:[210,162],el:[209,225],er:[225,225],wl:[251,229],wr:[266,229]})],
- sideplank:[CP({...CPL,h:[135,176],s:[210,155],kl:[96,205],kr:[108,206],fl:[51,228],fr:[64,228],el:[210,225],wl:[254,229],er:[210,105],wr:[210,65]}),CP({...CPL,h:[135,146],s:[210,136],kl:[96,187],kr:[108,187],fl:[51,228],fr:[64,228],el:[210,225],wl:[254,229],er:[210,86],wr:[210,46]})],
- bridge:[CBE,CBH],onebridge:[CP({...CBE,kr:[140,166],fr:[140,125]}),CP({...CBH,kr:[140,133],fr:[140,90]})],
- bird:[CQU,CP({...CQU,kr:[82,160],fr:[38,164],er:[246,151],wr:[282,146]})],
- deadbug:[CP({...CBE,kl:[113,167],kr:[136,164],fl:[75,167],fr:[98,164],el:[207,181],er:[220,181],wl:[207,145],wr:[220,145]}),CP({...CBE,kl:[102,210],kr:[136,164],fl:[56,212],fr:[98,164],el:[235,206],er:[220,181],wl:[273,213],wr:[220,145]})],
- legraise:[CP({...CBE,kl:[105,218],kr:[113,225],fl:[61,228],fr:[70,229]}),CP({...CBE,kl:[138,172],kr:[151,176],fl:[133,126],fr:[146,130]})],
- bike:[CP({...CBE,s:[200,193],kl:[109,211],kr:[146,168],fl:[66,213],fr:[105,171],el:[180,163],er:[222,167],wl:[213,177],wr:[224,181]}),CP({...CBE,s:[192,182],kl:[145,165],kr:[109,211],fl:[104,170],fr:[66,213],el:[157,173],er:[220,153],wl:[204,163],wr:[213,167]})],
- crunch:[CP({...CBE,el:[180,194],er:[230,194],wl:[218,199],wr:[240,200]}),CP({...CBE,s:[194,184],el:[164,175],er:[217,167],wl:[204,171],wr:[224,174]})],
- superman:[CPR,CP({...CPR,h:[135,217],s:[207,198],kl:[92,204],kr:[103,210],fl:[47,186],fr:[60,191],el:[235,189],er:[234,195],wl:[270,171],wr:[271,179]})],
- burpee:[CST,CP({...CSQ,h:[146,178],s:[192,166],el:[179,197],er:[212,197],wl:[180,229],wr:[222,229]}),CPL],
- cross:[CP({el:[136,82],er:[204,82],wl:[152,55],wr:[188,55]}),CP({h:[175,148],s:[165,91],kl:[201,126],fl:[201,175],el:[125,105],er:[186,91],wl:[146,68],wr:[180,65]})]
+ squat:[CStand,CSquat],
+ reverse:[CStand,CReverse],
+ lunge:[CStand,CLunge],
+ split:[CF(CSide,{feet:[[218,229],[112,229]],h:[166,158],theta:8}),CLunge],
+ side:[CFront,CF(CFront,{h:[195,163],feet:[[143,229],[235,229]],hands:[[175,115],[215,115]]})],
+ sumo:[CF(CFront,{feet:[[126,229],[214,229]],hands:[[150,99],[190,99]]}),CF(CFront,{h:[170,173],feet:[[126,229],[214,229]],hands:[[150,118],[190,118]]})],
+ calf:[CStand,CF(CSide,{h:[165,132],feet:[[159,217],[171,217]],hands:[[151,130],[179,130]],footMode:'calf'})],
+ hinge:[CF(CSide,{hands:[[169,88],[182,88]]}),CF(CSide,{h:[133,146],theta:61,hands:[[204,114],[213,119]]})],
+ march:[CStand,CF(CSide,{feet:[[159,229],[181,178]],hands:[[208,70],[146,150]],knee:[-1,-1]})],
+ stepjack:[CFront,CF(CFront,{feet:[[123,229],[193,229]],hands:[[118,35],[222,35]]})],
+ jack:[CFront,CF(CFront,{h:[170,132],feet:[[121,217],[219,217]],hands:[[118,22],[222,22]]}),CF(CFront,{feet:[[121,229],[219,229]],hands:[[118,35],[222,35]]}),CF(CFront,{h:[170,132],feet:[[121,217],[219,217]],hands:[[118,22],[222,22]]}),CFront],
+ jump:[CStand,CSquat,CF(CSide,{h:[165,128],feet:[[159,214],[171,214]],armFK:[[0,0],[0,0]]}),CSquat,CStand],
+ push:[CPlank,CPushLow],
+ kneepush:[CKneeHigh,CKneeLow],
+ closepush:[CF(CPlank,{hands:[[178,231],[181,231]],elbow:[1,1]}),CF(CPushLow,{hands:[[178,231],[181,231]],elbow:[1,1]})],
+ pike:[CF(CPlank,{h:[132,147],theta:113,feet:[[108,229],[119,229]],hands:[[189,231],[200,231]]}),CF(CPlank,{h:[133,150],theta:135,feet:[[108,229],[119,229]],hands:[[189,231],[200,231]]})],
+ tap:[CPlank,CF(CPlank,{armFK:[null,[155,-15]]})],
+ climber:[CPlank,CF(CPlank,{feet:[[43,229],[135,214]],knee:[-1,-1],legFK:[null,[96,-35]]})],
+ updown:[CPlank,CF(CPlank,{h:[122,202],theta:72,armFK:[null,[180,90]]}),cFore],
+ sideplank:[CSidePlank,CF(CSidePlank,{h:[121,193],theta:94,hands:[[214,232],[177,139]]})],
+ bridge:[CBed,CBridge],
+ onebridge:[CF(CBed,{feet:[[79,230],[129,133]],legFK:[null,[-168,-168]]}),CF(CBridge,{feet:[[79,230],[129,107]],legFK:[null,[-168,-168]]})],
+ bird:[CQuad,CF(CQuad,{feet:[[85,229],[36,167]],hands:[[247,168],[191,231]],knees:[[119,225],null],legFK:[null,[-90,-90]],armFK:[[90,90],null]})],
+ deadbug:[CDead,CF(CDead,{feet:[[96,161],[56,211]],hands:[[267,210],[210,157]],legFK:[null,[-84,-84]],armFK:[[91,91],null]})],
+ legraise:[CF(CBed,{legFK:[[-85,-85],[-85,-85]]}),CF(CBed,{legFK:[[-160,-160],[-160,-160]]})],
+ bike:[CF(CDead,{theta:81,hands:[[213,193],[225,195]],legFK:[[-88,-88],[165,-55]]}),CF(CDead,{theta:68,hands:[[213,180],[223,185]],legFK:[[-172,-72],[-88,-88]]})],
+ crunch:[CF(CBed,{hands:[[211,205],[222,207]]}),CF(CBed,{theta:57,hands:[[201,180],[213,185]]})],
+ superman:[CProne,CF(CProne,{theta:78,legFK:[[-105,-97],[-105,-97]],armFK:[[75,75],[75,75]]})],
+ burpee:[CStand,CF(CSide,{h:[151,169],theta:60,feet:[[159,229],[171,229]],hands:[[201,231],[212,231]],footMode:'plank'}),CPlank],
+ cross:[CF(CFront,{armFK:[[-165,5],[165,-5]]}),CF(CFront,{h:[173,143],theta:12,feet:[[147,229],[179,178]],armFK:[[155,35],[165,-5]]})]
 };
-function calPose(j,f,rep){let m=calData[j],a=CPOSES[m.pose],n=a.length-1,progress=(1-Math.cos(2*Math.PI*f))/2*n,i=Math.min(n-1,Math.floor(progress)),t=progress-i,p={};for(let k of Object.keys(CBASE)){p[k]=a[i][k].map((x,z)=>x+(a[i+1][k][z]-x)*t);if(m.side&&rep%2===1)p[k][0]=340-p[k][0]}return p}
+// Two-circle solution. Endpoints are clamped to reachable radius; both segment lengths
+// remain exact even during transitions, and the bend side is explicit.
+function cIK(root,target,L1,L2,bend){
+ let dx=target[0]-root[0],dy=target[1]-root[1],raw=Math.hypot(dx,dy),dir=raw>1e-6?[dx/raw,dy/raw]:[0,1],d=Math.max(Math.abs(L1-L2)+.08,Math.min(L1+L2-.08,raw));
+ let along=(L1*L1-L2*L2+d*d)/(2*d),height=Math.sqrt(Math.max(0,L1*L1-along*along)),v=[-dir[1],dir[0]];
+ return [cAdd(cAdd(root,cMul(dir,along)),cMul(v,height*(bend<0?-1:1))),cAdd(root,cMul(dir,d))]
+}
+function cAnchors(h,theta,view){
+ let u=cVec(theta,1),v=[-u[1],u[0]],s=cAdd(h,cMul(u,C_BONE.torso)),hipWidth=view==='front'?10:2.5,shoulderWidth=view==='front'?17:3.5;
+ return {h,s,u,v,hl:cAdd(h,cMul(v,-hipWidth)),hr:cAdd(h,cMul(v,hipWidth)),sl:cAdd(s,cMul(v,-shoulderWidth)),sr:cAdd(s,cMul(v,shoulderWidth))}
+}
+function cKneeChain(hip,knee,foot){let a=cAngle(hip,knee),k=cPoint(hip,a,C_BONE.thigh);return [k,cPoint(k,cAngle(k,foot),C_BONE.shin)]}
+function cFramePose(fr){
+ let z=cAnchors(fr.h,fr.theta,fr.view),out={...z,view:fr.view,footMode:fr.footMode,theta:fr.theta};
+ for(let side of [0,1]){
+  let hip=side?z.hr:z.hl,sh=side?z.sr:z.sl,ks=fr.knee[side],es=fr.elbow[side],leg=fr.legFK?.[side],arm=fr.armFK?.[side],kn=fr.knees?.[side],k,f,e,w;
+  if(leg){k=cAdd(hip,cDown(leg[0],C_BONE.thigh));f=cAdd(k,cDown(leg[1],C_BONE.shin))}
+  else if(kn)[k,f]=cKneeChain(hip,kn,fr.feet[side]);
+  else [k,f]=cIK(hip,fr.feet[side],C_BONE.thigh,C_BONE.shin,ks);
+  if(arm){e=cAdd(sh,cVec(arm[0],C_BONE.upper));w=cAdd(e,cVec(arm[1],C_BONE.fore))}
+  else [e,w]=cIK(sh,fr.hands[side],C_BONE.upper,C_BONE.fore,es);
+  let t=side?'r':'l';out['k'+t]=k;out['f'+t]=f;out['e'+t]=e;out['w'+t]=w;
+ }return out
+}
+// FK and IK keyframes are interpolated as joint angles, not as floating body parts.
+// Use unwrapped angles on the shortest continuous arc; preserve the bone chain.
+function cAngle(a,b){return Math.atan2(b[1]-a[1],b[0]-a[0])}
+function cAngleMix(a,b,t){let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*t}
+function cPoint(a,ang,len){return [a[0]+Math.cos(ang)*len,a[1]+Math.sin(ang)*len]}
+function cAlternate(fr,pose){
+ if(fr.view==='front'){return {...fr,h:[340-fr.h[0],fr.h[1]],theta:-fr.theta,armFK:fr.armFK?.slice().reverse().map(q=>q?.map(a=>-a)),legFK:fr.legFK?.slice().reverse().map(q=>q?.map(a=>-a)),feet:fr.feet.slice().reverse().map(p=>[340-p[0],p[1]]),hands:fr.hands.slice().reverse().map(p=>[340-p[0],p[1]])}}
+ return {...fr,feet:fr.feet.slice().reverse(),hands:fr.hands.slice().reverse(),knee:fr.knee.slice().reverse(),elbow:fr.elbow.slice().reverse(),legFK:fr.legFK?.slice().reverse(),armFK:fr.armFK?.slice().reverse(),knees:fr.knees?.slice().reverse()}
+}
+function calPose(j,f,rep){
+ let m=calData[j],seq=CPOSES[m.pose],n=seq.length-1,progress=(['jump','jack'].includes(m.pose)?f:(1-Math.cos(2*Math.PI*f))/2)*n,i=Math.min(n-1,Math.floor(progress)),t=progress-i,t2=t*t*(3-2*t);
+ let a=seq[i],b=seq[i+1];if(m.side&&rep%2===1){a=cAlternate(a,m.pose);b=cAlternate(b,m.pose)}
+ // Interpolate root and torso together. Ground contacts use constrained IK continuously.
+ let p0=cFramePose(a),p1=cFramePose(b),theta=a.theta+(b.theta-a.theta)*t2,z=cAnchors(cMix(a.h,b.h,t2),theta,a.view),p={...z,view:a.view,theta,footMode:t2<.5?a.footMode:b.footMode};
+ for(let side of [0,1]){
+  let x=side?'r':'l',hip=side?z.hr:z.hl,sh=side?z.sr:z.sl,ka=p0['k'+x],kb=p1['k'+x],fa=p0['f'+x],fb=p1['f'+x],ea=p0['e'+x],eb=p1['e'+x],wa=p0['w'+x],wb=p1['w'+x],
+  h0=side?p0.hr:p0.hl,h1=side?p1.hr:p1.hl,s0=side?p0.sr:p0.sl,s1=side?p1.sr:p1.sl;
+  let k,f,e,w;
+  if(a.legFK?.[side]||b.legFK?.[side]){k=cPoint(hip,cAngleMix(cAngle(h0,ka),cAngle(h1,kb),t2),C_BONE.thigh);f=cPoint(k,cAngleMix(cAngle(ka,fa),cAngle(kb,fb),t2),C_BONE.shin)}
+  else if(a.knees?.[side]&&b.knees?.[side]) [k,f]=cKneeChain(hip,cMix(a.knees[side],b.knees[side],t2),cMix(a.feet[side],b.feet[side],t2));
+  else [k,f]=cIK(hip,cMix(a.feet[side],b.feet[side],t2),C_BONE.thigh,C_BONE.shin,a.knee[side]);
+  if(a.armFK?.[side]||b.armFK?.[side]){e=cPoint(sh,cAngleMix(cAngle(s0,ea),cAngle(s1,eb),t2),C_BONE.upper);w=cPoint(e,cAngleMix(cAngle(ea,wa),cAngle(eb,wb),t2),C_BONE.fore)}
+  else [e,w]=cIK(sh,cMix(a.hands[side],b.hands[side],t2),C_BONE.upper,C_BONE.fore,a.elbow[side]);
+  p['k'+x]=k;p['f'+x]=f;p['e'+x]=e;p['w'+x]=w
+ }return p
+}
 function calCoach(j,f,rep,canvas){
  if(!canvas)return;let c=canvas.getContext('2d'),p=calPose(j,f,rep),{h,s,kl,kr,fl,fr,el,er,wl,wr}=p;
  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,340,270);
@@ -840,24 +911,24 @@ function calCoach(j,f,rep,canvas){
   let g=c.createLinearGradient(...off(m,v,-w0),...off(m,v,w0));g.addColorStop(0,dark?'#79858d':'#9ba6ab');g.addColorStop(.46,dark?'#b9c3c6':'#f8faf8');g.addColorStop(1,dark?'#66757c':'#849297');c.fillStyle=g;c.fill();c.strokeStyle=ink;c.lineWidth=1.3;c.stroke();
   if(detail&&l>22){c.beginPath();c.moveTo(...off(off(a,u,l*.16),v,w0*.22));c.quadraticCurveTo(...off(m,v,-w0*.2),...off(off(b,u,-l*.18),v,w1*.16));c.strokeStyle='#6d7a80';c.lineWidth=.85;c.stroke()}
  }
- const u=norm(h,s),v=[-u[1],u[0]],sl=off(s,v,-17),sr=off(s,v,17),hl=off(h,v,-10),hr=off(h,v,10),head=off(s,u,25);
+ const {u,v,sl,sr,hl,hr}=p,head=off(s,u,23);
  oval(170,238,115,5,'#c9d1cf');line([26,239],[314,239],1.2,'#9aa8a6');
  muscle(hl,kl,15,9,true);muscle(kl,fl,10,5,true);muscle(sl,el,12,7,true);muscle(el,wl,8,4,true);
  muscle(hr,kr,15,9);muscle(kr,fr,10,5);
  // Contoured athletic torso, with engraved muscle lines and fitted shorts.
- const l=Math.hypot(s[0]-h[0],s[1]-h[1]),P=(x,y)=>off(off(h,u,l*y),v,x),M=(x,y)=>c.moveTo(...P(x,y)),L=(x,y)=>c.lineTo(...P(x,y)),Q=(x,y,X,Y)=>c.quadraticCurveTo(...P(x,y),...P(X,Y));
+ const l=Math.hypot(s[0]-h[0],s[1]-h[1]),P=(x,y)=>off(off(h,u,l*y),v,x*(p.view==='front'?1:.63)),M=(x,y)=>c.moveTo(...P(x,y)),L=(x,y)=>c.lineTo(...P(x,y)),Q=(x,y,X,Y)=>c.quadraticCurveTo(...P(x,y),...P(X,Y));
  c.beginPath();M(-14,-.045);Q(-18,.12,-13,.34);Q(-23,.58,-25,.82);Q(-27,.97,-15,1.04);Q(0,1.13,15,1.04);Q(27,.97,25,.82);Q(23,.58,13,.34);Q(18,.12,14,-.045);Q(0,-.10,-14,-.045);c.closePath();
  let tg=c.createLinearGradient(...P(-25,.55),...P(25,.55));tg.addColorStop(0,'#89969b');tg.addColorStop(.35,'#ebefed');tg.addColorStop(.65,'#fafbf9');tg.addColorStop(1,'#879398');c.fillStyle=tg;c.fill();c.strokeStyle=ink;c.lineWidth=1.5;c.stroke();
  c.strokeStyle='#76848a';c.lineWidth=1;
- for(let side of [-1,1]){c.beginPath();M(0,.92);Q(side*10,1.01,side*21,.89);Q(side*22,.72,side*10,.69);Q(side*4,.69,0,.75);c.stroke();c.beginPath();M(side*20,.68);Q(side*10,.51,side*11,.38);Q(side*10,.24,side*15,.15);c.stroke();for(let n=0;n<3;n++){let y=.21+n*.13;c.beginPath();M(side*1,y);Q(side*7,y-.035,side*10,y+.015);c.stroke()}}
- c.beginPath();M(0,.78);Q(-1,.51,0,.20);c.stroke();
+ if(p.view==='front')for(let side of [-1,1]){c.beginPath();M(0,.92);Q(side*10,1.01,side*21,.89);Q(side*22,.72,side*10,.69);Q(side*4,.69,0,.75);c.stroke();c.beginPath();M(side*20,.68);Q(side*10,.51,side*11,.38);Q(side*10,.24,side*15,.15);c.stroke();for(let n=0;n<3;n++){let y=.21+n*.13;c.beginPath();M(side*1,y);Q(side*7,y-.035,side*10,y+.015);c.stroke()}}
+ if(p.view==='front'){c.beginPath();M(0,.78);Q(-1,.51,0,.20);c.stroke()}else{c.beginPath();M(-15,.92);Q(18,.72,11,.42);Q(17,.23,8,.13);c.stroke()}
  c.beginPath();M(-15,.12);Q(0,.07,15,.12);L(16,-.13);Q(12,-.20,3,-.17);L(0,-.09);L(-3,-.17);Q(-12,-.20,-16,-.13);c.closePath();c.fillStyle='#75868b';c.fill();c.strokeStyle=ink;c.lineWidth=1.3;c.stroke();
  muscle(sr,er,12,7);muscle(er,wr,8,4);
  muscle(s,off(s,u,13),7,8,false,false);oval(head[0],head[1],13,16,'#e3e7e5',1.4,Math.atan2(u[1],u[0])+Math.PI/2);
  for(let a of [wl,wr])oval(a[0],a[1],4,6,'#bbc6c8',.8);
- for(let a of [fl,fr]){let to=[a[0]+(a[0]<170?-10:10),a[1]+3];muscle(a,to,5,4,true,false)}
+ for(let [n,a] of [fl,fr].entries()){let knee=n?kr:kl,to=p.footMode==='calf'?[a[0]+8,a[1]+12]:p.view==='front'?[a[0]+(n?9:-9),a[1]+4]:p.footMode==='stand'?[a[0]+10,a[1]+3]:p.footMode==='plank'||p.footMode==='sideplank'?[a[0]+7,a[1]+7]:[a[0]+(-norm(knee,a)[1])*9,a[1]+norm(knee,a)[0]*9];muscle(a,to,5,4,true,false)}
  // Small green orientation cue, not part of the figure.
- c.fillStyle='#267b70';c.fillRect(16,250,24,3);c.fillStyle='#526267';c.font='10px sans-serif';c.fillText('KALISTENIKA · '+(calData[j].side?(rep%2?'LEWA STRONA':'PRAWA STRONA'):'RUCH'),47,254);
+ c.fillStyle='#267b70';c.fillRect(16,250,24,3);c.fillStyle='#526267';c.font='10px sans-serif';c.fillText('KALISTENIKA · '+(calData[j].side?(rep%2?'LEWA STRONA':'PRAWA STRONA'):'RUCH')+' · '+(p.view==='front'?'PRZÓD':'BOK'),47,254);
 }
 
 function coach(j,f,rep,canvas=$('coach')){
