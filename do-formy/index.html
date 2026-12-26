@@ -50,8 +50,14 @@ input[type=range]{accent-color:var(--g);width:100%}.row select{min-width:0}input
 #teaser{position:absolute;top:7px;right:7px;width:24%;background:#fffef1e8;border-radius:12px;text-align:center;box-shadow:0 3px 14px #0002}#teaser small{color:#223127;font-weight:bold}#peek{width:100%;display:block}
 .running.focusMode #coach,:fullscreen .running #coach{height:51svh}
 @media(orientation:landscape) and (min-width:600px){.running main{max-width:none;padding-left:49vw;padding-right:3vw}.running .stage{position:fixed;left:2vw;top:2svh;width:45vw;margin:0}.running .stage #coach,.running.focusMode .stage #coach,:fullscreen .running .stage #coach{height:95svh}}
+
+.specialCard,.specialHead{background:linear-gradient(135deg,#283925,#1b231d 65%,#131a17);border:1px solid #546c3b;border-radius:22px;padding:20px;margin:12px 0}
+.specialCard h2{font-size:27px;margin:8px 0}.specialCard p{color:#d1dbc9}.specialActions{display:flex;gap:8px;margin-top:12px}.specialActions button{flex:1}
+.specialFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}.specialFacts div{background:#242b24;border-radius:12px;padding:12px 8px;text-align:center}.specialFacts b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.specialFacts small{display:block;font-size:11px}
+.specialList details{padding:10px 12px}.specialList summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:7px 0}.specialList summary::-webkit-details-marker{display:none}.specialList summary>span:nth-child(2){flex:1;font-weight:650}.specialList summary small{display:block}.specialNo{color:var(--m);font-variant-numeric:tabular-nums;font-size:12px}.specialList canvas,#specialCanvas{width:100%;height:auto;border-radius:14px;background:#dce7dc;display:block;margin:10px 0}
+.specialRunning nav,.specialRunning header{display:none}.specialRunning main{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:30px}
 </style>
-<header><span><i></i> DO FORMY <small class="accent">2.0</small></span><button onclick="go(3)">Ustawienia</button></header><main id="app"></main><nav id="nav"></nav>
+<header><span><i></i> DO FORMY <small class="accent">2.1</small></span><button onclick="go(3)">Ustawienia</button></header><main id="app"></main><nav id="nav"></nav>
 <script>
 const $=id=>document.getElementById(id),key='doformy-v1',day=86400000,fmt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),now=()=>fmt(new Date()),date=x=>new Date(x+'T12:00:00'),plus=(x,n)=>{let d=date(x);d.setDate(d.getDate()+n);return fmt(d)},monday=x=>plus(x,(8-date(x).getDay())%7),nice=(x,year=false)=>date(x).toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:year?'numeric':undefined}),num=n=>n.toLocaleString('pl-PL')
 let s={start:monday(now()),goal:0,log:{},music:true,kg:0,level:0},storage=true
@@ -263,11 +269,11 @@ function measurements(){
  <p>Wyniki są tylko w tej przeglądarce. Przed zmianą telefonu lub wyczyszczeniem danych zapisz kopię CSV.</p></div>`
 }
 
-function go(t){tab=t;document.body.className='';window.scrollTo(0,0);$('nav').innerHTML=['Dzień','13 tygodni','Postępy','Ćwiczenia','Pomiary'].map((n,k)=>`<button class="${tab===[0,1,2,4,5][k]?'accent':''}" onclick="${k===0?'i=current();':''}go(${[0,1,2,4,5][k]})"><svg viewBox="0 0 24 24"><path d="${['M3 10L12 3 21 10V21H15V14H9V21H3Z','M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21','M5 20V14M12 20V4M19 20V9','M3 6V18M6 4V20M18 4V20M21 6V18M6 12H18','M3 3V21H22M6 15L11 9L15 12L21 5M17 5H21V9'][k]}"/></svg>${n}</button>`).join('');$('app').innerHTML=[home,cycle,stats,settings,atlas,measurements][t]();if(t===0)miniatures()}
+function go(t){if(specialRun)return;specialStopAnimation();tab=t;document.body.className='';window.scrollTo(0,0);$('nav').innerHTML=['Dzień','13 tygodni','Postępy','Ćwiczenia','Pomiary'].map((n,k)=>`<button class="${tab===[0,1,2,4,5][k]?'accent':''}" onclick="${k===0?'i=current();':''}go(${[0,1,2,4,5][k]})"><svg viewBox="0 0 24 24"><path d="${['M3 10L12 3 21 10V21H15V14H9V21H3Z','M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21','M5 20V14M12 20V4M19 20V9','M3 6V18M6 4V20M18 4V20M21 6V18M6 12H18','M3 3V21H22M6 15L11 9L15 12L21 5M17 5H21V9'][k]}"/></svg>${n}</button>`).join('');$('app').innerHTML=[home,cycle,stats,settings,atlas,measurements][t]();if(t===0)miniatures()}
 function pick(n){i=n;go(0)}
 function home(){let k=w(),d=i%7,l=log(),x=dt(),heavy=true
 let html=`<div class="row"><span class="tag">Tydzień ${k+1} / 13 · ${phases[phase(k)]}</span><small>${nice(x,true)}</small></div><div class="row"><h1>${names[d]}</h1><div><button aria-label="Poprzedni tydzień" onclick="pick(i-7)" ${k?'':'disabled'}>‹</button> <button aria-label="Następny tydzień" onclick="pick(i+7)" ${k<12?'':'disabled'}>›</button></div></div><div class="days">${['Pon','Wt','Śr','Czw','Pt','Sob','Nd'].map((n,j)=>{let y=plus(s.start,k*7+j),z=s.log[y]||{};return `<button class="${d===j?'sel':''} ${j>4?'off':''}" onclick="pick(${k*7+j})"><small>${n}</small>${z.am&&z.pm?'✓':date(y).getDate()}</button>`}).join('')}</div>`
-return html+controls()+(d>4?'<p>Weekend · dzień odpoczynku. Trening opcjonalny.</p>':'')+launchCard(0,l.am)+'<button class="wide build" onclick="builder()">'+(custom()?'Edytuj mój plan':'Ułóż własny plan')+' · 50 ćwiczeń ›</button>'+launchCard(1,l.pm)+'<button class="wide build" onclick="builder(1)">'+(custom(1)?'Edytuj plan z krzesłem':'Ułóż plan z krzesłem')+' · 40 ćwiczeń ›</button>'+meters()+mStatus()+((!s.lastPic||Date.parse(now())-s.lastPic>=14*day)?'<button class="wide" onclick="gallery()">Czas na zdjęcia sylwetki ›</button>':'')+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+'<small>DO FORMY 2.0.0 · 3 serie po 8 ćwiczeń · 10 powtórzeń</small>'}
+return html+controls()+(d>4?'<p>Weekend · dzień odpoczynku. Trening opcjonalny.</p>':'')+launchCard(0,l.am)+specialCard()+'<button class="wide build" onclick="builder()">'+(custom()?'Edytuj mój plan':'Ułóż własny plan')+' · 50 ćwiczeń ›</button>'+launchCard(1,l.pm)+'<button class="wide build" onclick="builder(1)">'+(custom(1)?'Edytuj plan z krzesłem':'Ułóż plan z krzesłem')+' · 40 ćwiczeń ›</button>'+meters()+mStatus()+((!s.lastPic||Date.parse(now())-s.lastPic>=14*day)?'<button class="wide" onclick="gallery()">Czas na zdjęcia sylwetki ›</button>':'')+card(1,'Przed wieczorem','Spacer',num(l.steps||0)+(s.goal?' / '+num(s.goal):'')+' kroków','walk()')+'<small>DO FORMY 2.1.0 · 3 serie po 8 ćwiczeń · 10 powtórzeń</small>'}
 function controls(){
 return `<div class="prefs"><div class="options"><b>Kettlebell</b>${weights.map(n=>`<button aria-pressed="${s.kg===n}" onclick="s.kg=s.kg===${n}?0:${n};save();go(0)">${n} kg</button>`).join('')}</div><div class="options"><b>Tempo</b>${speedButtons()}</div></div>`
 }
@@ -302,8 +308,8 @@ function miniatures(){
 }
 function card(p,t,n,b,fn,cta){return `<button class="card" onclick="${fn}"><span class="pic" style="background-position:${p%2*100}% ${p>1?100:0}%"></span><span><span class="tag">${t}</span><h2>${n}</h2><small>${b}</small>${cta?'<span class="go">'+cta+'　→</span>':'<span class="arrow">↗</span>'}</span></button>`}
 function cycle(){return '<h1>13 tygodni</h1><p>'+nice(s.start,true)+' – '+nice(plus(s.start,90),true)+' · 65 dni treningowych</p><section>Poniedziałek–piątek · rano kettlebell, wieczorem krzesło.<p>3 serie po 8 ćwiczeń. W każdym 10 powtórzeń. Po pierwszej i drugiej serii odpocznij minutę.</p></section>'+weeks.map((r,k)=>`${[0,4,8].includes(k)?'<h2>'+phases[phase(k)]+'</h2><p>'+['Opanuj ruch bez pośpiechu.','Utrzymuj swobodne tempo.','Dbaj o technikę w każdej rundzie.'][phase(k)]+'</p>':''}<button class="week row" onclick="pick(${k*7})"><span>Tydzień ${k+1} · ${nice(plus(s.start,7*k))}<small>Kettlebell rano · krzesło wieczorem</small></span>›</button>`).join('')}
-function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]&&(a==='walk'||![0,6].includes(date(x[0]).getDay()))).length,total=count('am')+count('pm');return `<h1>Postępy</h1><div id="activity">${activity()}</div>${mStatus()}<section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'} · ${(l.n0||0)+(l.n1||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
-function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Muzyka podczas treningu</label><select aria-label="Muzyka" id="musicKind">${musicOptions()}</select><label><input id="voice" type="checkbox" ${s.voice?'checked':''}> Polski głos trenera</label><p>Głos zależy od syntezatora mowy na urządzeniu.</p><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form>${toolsPanel()}<p>Do formy 2.0.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Filmy zewnętrzne wymagają internetu.</p>`}
+function stats(){let logs=Array.from({length:91},(_,j)=>[plus(s.start,j),s.log[plus(s.start,j)]]).filter(x=>x[1]).reverse(),count=a=>logs.filter(x=>x[1][a]&&(a==='walk'||![0,6].includes(date(x[0]).getDay()))).length,total=count('am')+count('pm');return `<h1>Postępy</h1><button class="wide" onclick="specialHistory()">Zestaw specjalny · ${s.specialSessions.length} sesji ›</button><div id="activity">${activity()}</div>${mStatus()}<section><span class="tag">Ukończone treningi</span><div class="num">${total} / 130</div>${bar(total/130)}Rano ${count('am')} / 65　 ·　 Wieczór ${count('pm')} / 65</section><section><span class="tag">Zapisane kroki</span><div class="num">${num(logs.reduce((a,x)=>a+(x[1].steps||0),0))}</div>Spacery · ${count('walk')}</section><h2>Dziennik</h2>${logs.map(([x,l])=>`<button class="wide week" onclick="pick(${Math.round((date(x)-date(s.start))/day)})">${nice(x)} · ${num(l.steps||0)} kroków<small>Rano ${l.am?'✓':'–'}　Spacer ${l.walk?'✓':'–'}　Wieczór ${l.pm?'✓':'–'} · ${(l.n0||0)+(l.n1||0)} serii</small></button>`).join('')||'<p>Tu zobaczysz zapisane dni.</p>'}<p>Dane pozostają w tej przeglądarce. Usunięcie danych witryny kasuje historię.</p>`}
+function settings(){return `${back}<h1>Twój plan</h1><form onsubmit="config(event)"><section><label><input id="sound" type="checkbox" ${s.music?'checked':''}> Muzyka podczas treningu</label><select aria-label="Muzyka" id="musicKind">${musicOptions()}</select><label><input id="voice" type="checkbox" ${s.voice?'checked':''}> Polski głos trenera</label><p>Głos zależy od syntezatora mowy na urządzeniu.</p><p>Muzykę możesz wyłączyć w trakcie ćwiczeń.</p></section><section><label>Pierwszy poniedziałek<input id="start" type="date" required value="${s.start}"></label><p>Inną datę przesuniemy na najbliższy poniedziałek. Historia zostaje przy konkretnych datach.</p><label>Cel dzienny w krokach<input id="goal" type="number" min="0" max="10000" value="${s.goal}" inputmode="numeric"></label><p>0 oznacza bez celu. </p><label>Kettlebell<select id="kg"><option value="0">Bez wyboru</option>${weights.map(n=>`<option value="${n}" ${s.kg===n?'selected':''}>${n} kg</option>`).join('')}</select></label><button class="primary wide">Zapisz ustawienia</button></section></form>${toolsPanel()}<p>Do formy 2.1.0 · Zapis lokalny, bez synchronizacji z zegarkiem. Filmy zewnętrzne wymagają internetu.</p>`}
 function config(e){e.preventDefault();Object.assign(s,{track:+$('musicKind').value,voice:$('voice').checked,music:$('sound').checked,start:monday($('start').value),goal:+$('goal').value,kg:+$('kg').value});track.src=tracks[s.track];save();pick(current())}
 let draft=[],filter=-1,viewMove=null,scope='date',previewFrame
 let editA=0
@@ -783,6 +789,7 @@ function validateBackup(b){
  for(let [d,l] of Object.entries(cfg.log))ok(iso(d)&&obj(l)&&(!('steps' in l)||Number.isFinite(l.steps)))
  for(let [d,row] of Object.entries(b.measures)){ok(iso(d));for(let [k,v] of Object.entries(row))ok(metrics.some(m=>m[0]===k)&&Number.isFinite(v)&&v>0)}
  for(let r of cfg.sessions)ok(iso(r.d)&&Number.isFinite(r.sec)&&Number.isFinite(r.kg)&&r.reps===240)
+ if(cfg.specialSessions!==undefined){ok(Array.isArray(cfg.specialSessions));for(let r of cfg.specialSessions)ok(iso(r.d)&&['sec','reps','rounds','done','skips'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0))}
  for(let p of b.photos)ok(iso(p.id.slice(0,10))&&/^\d{4}-\d{2}-\d{2}-[012]$/.test(p.id)&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(p.src))
  return b
 }
@@ -843,7 +850,7 @@ function toggleRock(){
 }
 track.onplaying=track.onerror=soundLabel
 function begin(a,preview=false){
- if(run)return
+ if(run||specialRun)return
  let list=plan(a)
  run={active:0,since:performance.now(),a,preview,list,steps:timeline(list),start:performance.now(),elapsed:0,mark:null,paused:false}
  document.body.className='running'
@@ -897,5 +904,82 @@ function finish(full){
  if(full)recordSession(r)
  show('<h1>'+(full?'Koniec treningu':'Sesja przerwana')+'</h1><section>'+(full?'Odtworzono 3 serie po 8 ćwiczeń.':'Sesja nie została zaliczona.')+'</section>'+(full?sessionReport(r.a):'')+'<p>Stopniowo zwolnij i uspokój oddech.</p>')
 }
+
+const specialMoves=[
+ {name:'Wiosłowanie',en:'Rows',demo:11},
+ {name:'Zarzut kettlebell do klatki',en:'Cleans',demo:null},
+ {name:'Swing do wysokości klatki',en:'Swings',demo:22},
+ {name:'Swing nad głowę',en:'American swings',demo:null},
+ {name:'Przysiad goblet',en:'Goblet squats',demo:10},
+ {name:'Uginanie ramion',en:'Bicep curls',demo:1},
+ {name:'Prostowanie ramion na triceps',en:'Tricep extensions',demo:null},
+ {name:'Pullover',en:'Pullovers',demo:null},
+ {name:'Pompki na uchwycie kettlebell',en:'Push-ups on the kettlebell handle',demo:null}
+];
+if(!Array.isArray(s.specialSessions))s.specialSessions=[];
+let specialRun=null,specialTick=null,specialAnimation=0;
+function specialCard(){
+ const count=s.specialSessions.filter(x=>x.d===dt()).length;
+ return `<article class="specialCard"><div class="row"><span class="tag">Alternatywa · kettlebell</span>${count?'<small>Zapisano ✓</small>':''}</div><h2>Zestaw specjalny</h2><p>Atlas Complex · 9 ćwiczeń · oryginał: po 5 powtórzeń</p><div class="specialActions"><button class="primary" onclick="specialPage()">Otwórz zestaw ›</button><button onclick="specialHistory()">Historia</button></div></article>`
+}
+function specialPage(){
+ specialStopAnimation();show(`<div class="specialHead"><span class="tag">DO FORMY · KETTLEBELL</span><h1>Zestaw specjalny</h1><p>Atlas Complex · obwód całego ciała</p><div class="specialFacts"><div><b>9</b><small>ćwiczeń</small></div><div><b>5</b><small>powt. w oryginale</small></div><div><b>45</b><small>powt. / obwód</small></div></div></div>
+ <section><h2>Oryginalny zestaw</h2><p>20 minut AMRAP (maksymalna liczba obwodów) – zapis z materiału źródłowego, nie zalecenie do wykonania. Poniżej tryb bez rywalizacji, z przerwami i ręcznym zapisem.</p><p><strong>Powrót po hospitalizacji lub choroba układu krążenia:</strong> nie zaczynaj ćwiczeń z obciążeniem, dynamicznych ani nad głową, dopóki lekarz nie dopuści Cię do takiego wysiłku. Uzgodnij również zakres ruchów, ciężar i czas. Możesz pominąć każde ćwiczenie. <a href="https://www.heart.org/en/health-topics/high-blood-pressure/changes-you-can-make-to-manage-high-blood-pressure/getting-active-to-control-high-blood-pressure/" target="_blank" rel="noopener">Zalecenia AHA ↗</a></p></section>
+ <div class="specialList">${specialMoves.map((m,k)=>`<details><summary><span class="specialNo">${String(k+1).padStart(2,'0')}</span><span>${m.name}<small>${m.en}</small></span><b>×5</b></summary>${m.demo!==null?'<button class="wide" onclick="specialPreview('+k+')">▷ Zobacz animację ruchu</button><div id="specialPreview'+k+'"></div>':'<p>Pokaz tego konkretnego ruchu nie jest jeszcze dostępny. Nie zastępuj go inną animacją; naucz się techniki z trenerem.</p>'}</details>`).join('')}</div>
+ <section><h2>Uruchom według zaleceń lekarza</h2><label><input id="specialClear" type="checkbox" onchange="$('specialStart').disabled=!this.checked"> Mam zgodę lekarza na wybrane ćwiczenia i ustalony zakres wysiłku.</label><label>Maksymalny czas uzgodniony z lekarzem (min)<input id="specialLimit" type="number" min="1" max="20" inputmode="numeric" placeholder="1–20"></label><p id="specialLimitError" role="status"></p><button class="primary wide" id="specialStart" disabled onclick="specialBegin()">▶ Uruchom zestaw specjalny</button><p>Zegar kończy sesję po wybranym czasie (maks. 20 minut). To górny limit, nie cel do osiągnięcia. Zakończ wcześniej, jeżeli wymaga tego samopoczucie lub zalecenia.</p><button class="wide" onclick="specialHistory()">Historia zestawu</button></section>`)
+}
+function specialStopAnimation(){cancelAnimationFrame(specialAnimation)}
+function specialPreview(k){
+ specialStopAnimation();let box=$('specialPreview'+k);if(!box)return;
+ document.querySelectorAll('[id^="specialPreview"]').forEach(el=>{if(el!==box)el.innerHTML=''});
+ if(box.innerHTML){box.innerHTML='';return}
+ box.innerHTML='<canvas id="specialCanvas" width="680" height="540" aria-label="Animacja ćwiczenia"></canvas>'+demo(specialMoves[k].demo);
+ specialAnimate(specialMoves[k].demo);
+}
+function specialAnimate(j){
+ specialStopAnimation();let t=performance.now();
+ function frame(n){let el=$('specialCanvas');if(!el||!el.isConnected)return;let v=(n-t)/4000;coach(j,v%1,Math.floor(v)%10,el);specialAnimation=requestAnimationFrame(frame)}
+ specialAnimation=requestAnimationFrame(frame)
+}
+function specialBegin(){
+ if(run||specialRun||!$('specialClear')?.checked)return;
+ let limit=+$('specialLimit').value;if(!Number.isInteger(limit)||limit<1||limit>20){$('specialLimitError').textContent='Wpisz czas uzgodniony z lekarzem, od 1 do 20 minut.';return}
+ specialStopAnimation();specialRun={limit:limit*60,d:dt(),idx:0,rounds:0,done:0,reps:0,skips:0,roundSkips:0,elapsed:0,start:performance.now(),paused:false,between:false,kg:0};
+ specialPaint();specialTick=setInterval(specialClock,250);
+}
+function specialSeconds(){let r=specialRun;return r?Math.max(0,Math.floor((r.elapsed+(r.paused?0:performance.now()-r.start))/1000)):0}
+function specialClock(){let el=$('specialTime'),r=specialRun;if(!r)return;let left=Math.max(0,r.limit-specialSeconds());if(el)el.textContent=clock(left);if(left===0)specialFinish()}
+function specialPause(){let r=specialRun;if(!r)return;if(r.paused){r.start=performance.now();r.paused=false}else{r.elapsed+=performance.now()-r.start;r.paused=true}specialPaint()}
+function specialPaint(){
+ let r=specialRun;if(!r)return;specialStopAnimation();document.body.className='specialRunning';let m=specialMoves[r.idx];
+ $('app').innerHTML=`<div class="row"><span class="tag">Zestaw specjalny</span><b id="specialTime" aria-label="Pozostały czas">${clock(Math.max(0,r.limit-specialSeconds()))}</b></div>
+ <h1>${r.between?'Koniec obwodu':m.name}</h1>
+ <div class="specialFacts"><div><b>${r.rounds}</b><small>pełne obwody</small></div><div><b>${r.done}</b><small>zapisane ruchy</small></div><div><b>${r.reps}</b><small>powtórzenia</small></div></div>
+ ${r.between?`<section><h2>Odpocznij</h2><p>Nie musisz wykonywać kolejnego obwodu. Zakończ trening zgodnie z zaleceniami.</p><button class="wide" onclick="specialNextRound()" ${r.paused?'disabled':''}>Rozpocznij kolejny obwód</button></section>`:`<section><div class="row"><span class="tag">Ćwiczenie ${r.idx+1} / 9</span><small>${m.en}</small></div>${bar(r.idx/9)}
+ ${m.demo!==null?'<canvas id="specialCanvas" width="680" height="540" aria-label="Animacja ruchu"></canvas><details><summary>Technika</summary>'+demo(m.demo)+'</details>':'<p>Brak animacji tego ruchu. Wykonaj tylko po opanowaniu techniki i po dopuszczeniu przez lekarza; w przeciwnym razie pomiń.</p>'}
+ <p>Wpisz rzeczywistą liczbę powtórzeń. Nie musisz wykonać pięciu ani ćwiczyć w tempie animacji.</p><label>Wykonane powtórzenia<input id="specialReps" type="number" min="1" max="99" inputmode="numeric" placeholder="Wpisz liczbę"></label>
+ <button class="primary wide" onclick="specialAdvance(false)" ${r.paused?'disabled':''}>Zapisz ćwiczenie i przejdź dalej</button><button class="wide" onclick="specialAdvance(true)" ${r.paused?'disabled':''}>Pomiń ćwiczenie</button><p id="specialError" role="status"></p></section>`}
+ <div class="specialActions"><button onclick="specialPause()">${r.paused?'Wznów':'Pauza'}</button><button class="primary" onclick="specialFinish()">Zakończ i zapisz</button></div><p>Przerwij wysiłek, jeśli pojawią się niepokojące objawy. Odpoczywaj tak długo, jak potrzebujesz.</p>`;
+ if(!r.between&&m.demo!==null){if(r.paused)coach(m.demo,0,0,$('specialCanvas'));else specialAnimate(m.demo)}
+}
+function specialAdvance(skip){
+ let r=specialRun;if(!r||r.paused||r.between)return;
+ if(skip){r.skips++;r.roundSkips++}else{let n=+$('specialReps').value;if(!Number.isInteger(n)||n<1||n>99){$('specialError').textContent='Wpisz liczbę wykonanych powtórzeń (1–99).';return}r.done++;r.reps+=n}
+ if(r.idx===8){if(!r.roundSkips)r.rounds++;r.between=true}else r.idx++;
+ specialPaint();window.scrollTo(0,0)
+}
+function specialNextRound(){let r=specialRun;if(!r||r.paused||!r.between)return;r.idx=0;r.roundSkips=0;r.between=false;specialPaint();window.scrollTo(0,0)}
+function specialFinish(){
+ let r=specialRun;if(!r)return;let sec=Math.min(r.limit,specialSeconds());clearInterval(specialTick);specialStopAnimation();specialRun=null;document.body.className='';
+ if(r.done){s.specialSessions.push({d:r.d,sec,reps:r.reps,rounds:r.rounds,done:r.done,skips:r.skips});save()}
+ show(`<h1>${r.done?'Zestaw zapisany':'Zestaw zakończony'}</h1><section><p>${r.done?'Zapisano osobno w historii, bez zmieniania planu 13 tygodni.':'Nie zapisano pustej sesji.'}</p><div class="specialFacts"><div><b>${clock(sec)}</b><small>czas</small></div><div><b>${r.rounds}</b><small>pełne obwody</small></div><div><b>${r.reps}</b><small>powtórzenia</small></div></div></section><button class="primary wide" onclick="specialHistory()">Historia zestawu</button><button class="wide" onclick="go(0)">Wróć do planu dnia</button>`)
+}
+function specialHistory(){
+ specialStopAnimation();let sessions=s.specialSessions.slice().reverse();
+ show(`<h1>Historia · zestaw specjalny</h1><div class="specialFacts"><div><b>${sessions.length}</b><small>sesje</small></div><div><b>${sessions.reduce((a,x)=>a+x.rounds,0)}</b><small>pełne obwody</small></div><div><b>${sessions.reduce((a,x)=>a+x.reps,0)}</b><small>powtórzenia</small></div></div>${sessions.map(x=>`<section><div class="row"><strong>${nice(x.d,true)}</strong><small>${clock(x.sec)}</small></div><p>${x.done} ćwiczeń · ${x.reps} powt. · ${x.rounds} pełnych obwodów · ${x.skips} pominiętych</p></section>`).join('')||'<p>Brak zapisanych treningów.</p>'}<button class="primary wide" onclick="specialPage()">Zestaw specjalny</button>`)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&specialRun&&!specialRun.paused)specialPause()});
+window.addEventListener('pagehide',()=>{if(specialRun&&!specialRun.paused)specialPause()});
+
 go(0)
 </script></html>
