@@ -1,4 +1,4 @@
-const nameCache='do-formy-2-1-0',assets=['index.html','form.webmanifest','form.svg','rock.mp3','pulse.mp3','drive.mp3']
+const nameCache='do-formy-2-1-1',assets=['index.html','form.webmanifest','form.svg','rock.mp3','pulse.mp3','drive.mp3']
 const link=f=>new URL(f,self.registration.scope).href
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(nameCache)
@@ -16,7 +16,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 async function serve(req,file){
  const c=await caches.open(nameCache),url=link(file)
  if(file==='index.html'){
- try{let res=await fetch(req);if(res.ok){await c.put(url,res.clone());return res}}catch{}
+ try{let res=await fetch(req,{cache:'no-store'});if(res.ok){await c.put(url,res.clone());return res}}catch{}
  }
  let res=await c.match(url)
  if(!res)return fetch(req)
