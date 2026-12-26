@@ -1,4 +1,4 @@
-const nameCache='do-formy-2-7-0',assets=['index.html','form.webmanifest','form.svg','rock.mp3','pulse.mp3','drive.mp3']
+const nameCache='do-formy-2-8-0',assets=['index.html','form.webmanifest','form.svg','rock.mp3','pulse.mp3','drive.mp3']
 const link=f=>new URL(f,self.registration.scope).href
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(nameCache)
