@@ -7,4 +7,111 @@
 <header><div><div class="logo"><img src="icon.svg" alt="">Fotokarty</div><div class="actions"><button id="browse" class="mobile">☰ Karty</button><button id="favorites">☆ Ulubione</button><button class="desktop" onclick="print()">Drukuj</button></div></div></header>
 <main><aside id="side"><div class="row"><h2>Biblioteka</h2><small id="count"></small><button id="close">Zamknij</button></div><input id="q" type="search" placeholder="Szukaj techniki lub sceny…" aria-label="Szukaj"><div class="actions"><select id="category" aria-label="Kategoria"><option value="">Wszystkie kategorie</option></select><button id="clear" aria-label="Wyczyść filtry" title="Wyczyść filtry">×</button></div><div id="list"></div></aside>
 <article id="card"></article></main>
-<script src="data.js"></script><script src="guide.js"></script><script src="exif.js"></script><script src="tools.js?v=37"></script><script src="main.js?v=37"></script></html>
+<script src="data.js"></script><script src="guide.js"></script><script src="exif.js"></script><script src="tools.js?v=37"></script><script src="main.js?v=37"></script><style>/* Atlas — field guide */
+:root{--atlas-bg:#f5f5f1;--atlas-ink:#172522;--atlas-muted:#5b6661;--atlas-line:#dce1db;--atlas-accent:#a15630;--atlas-green:#244b42}
+body.atlas-mode{background:var(--atlas-bg)}
+header .logo{letter-spacing:-.7px}header #atlasToggle{background:#f1eee8;color:#182723;border-color:#f1eee8}
+body.atlas-mode #atlasToggle{background:#324740;color:#fff;border-color:#54665e}
+header .actions{flex-wrap:nowrap}
+#atlas{max-width:1180px;margin:0 auto;padding:26px 26px 60px;color:var(--atlas-ink)}
+#atlas[hidden],#legacyMain[hidden]{display:none!important}
+.atlas-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;border-bottom:1px solid var(--atlas-line);padding:4px 0 22px}
+.atlas-head h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.055em;font-weight:650;margin:5px 0 8px;line-height:1.04}
+.atlas-head p{font-size:16px;color:var(--atlas-muted);max-width:500px;line-height:1.5}.atlas-kicker{font-size:13px;font-weight:750;color:var(--atlas-accent);letter-spacing:.045em}
+.atlas-search{min-width:215px;width:28%;padding-bottom:3px}.atlas-search input{border:1px solid var(--atlas-line);border-radius:8px;padding:12px;width:100%;font-size:15px}
+.atlas-cats{display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;padding:15px 0 19px}
+.atlas-cats button{border:1px solid #d5dad3;background:#fff;color:#536058;font-size:14px;min-height:40px;padding:9px 14px;white-space:nowrap;border-radius:6px;flex-shrink:0}
+.atlas-cats button[aria-pressed=true]{background:var(--atlas-green);border-color:var(--atlas-green);color:#fff}
+.atlas-section-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:3px 0 13px}.atlas-section-head h2{font-size:24px;letter-spacing:-.6px}.atlas-section-head small{color:var(--atlas-muted);font-size:13px}
+.atlas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.atlas-tile{padding:0;text-align:left;background:#fff;border:1px solid var(--atlas-line);border-radius:11px;overflow:hidden;position:relative;display:flex;flex-direction:column;min-width:0;box-shadow:none}
+.atlas-tile[aria-pressed=true]{border:2px solid var(--atlas-accent);box-shadow:0 0 0 2px #a1563020}
+.atlas-photo{display:block;width:100%;aspect-ratio:2/1;background-image:var(--img);background-size:300% 400%;background-position:var(--p);position:relative;overflow:hidden}
+.atlas-photo:after{content:'';position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#07151090);pointer-events:none}
+.atlas-values{position:absolute;bottom:9px;left:8px;right:8px;z-index:1;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.atlas-values span{background:#111c19d9;color:white;font-size:12px;font-variant-numeric:tabular-nums;padding:4px 7px;border-radius:4px;line-height:1.3}
+.atlas-tile-body{padding:11px 12px 13px;flex:1}.atlas-tile-body b{display:block;font-size:17px;font-weight:700;letter-spacing:-.2px;line-height:1.25;color:var(--atlas-ink)}
+.atlas-tile-body small{font-size:13px;line-height:1.4;margin-top:5px;color:var(--atlas-muted)}
+.atlas-tile[aria-pressed=true] .atlas-tile-body b{color:#8e4425}
+.atlas-technical{margin-top:24px;border-top:1px solid var(--atlas-line);padding-top:19px}
+.atlas-tech-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.atlas-tech-head h2{font-size:25px;letter-spacing:-.6px}.atlas-tech-head small{color:var(--atlas-muted);font-size:13px;margin-top:2px}
+.atlas-open{background:var(--atlas-green);color:white;border-color:var(--atlas-green);white-space:nowrap;min-height:43px;border-radius:7px}
+.atlas-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.atlas-guide-card{min-width:0;background:#fff;border:1px solid var(--atlas-line);border-radius:9px;padding:13px;display:flex;flex-direction:column;gap:8px}
+.atlas-guide-title{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px}
+.atlas-symbol{border:1px solid #aeb9b1;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;flex:none;font-size:12px;font-weight:750;color:var(--atlas-green)}
+.atlas-recommend{font-size:27px;font-weight:700;letter-spacing:-.9px;line-height:1.2;color:var(--atlas-green)}
+.atlas-guide-card p{font-size:14px;color:#46554f;line-height:1.5}
+.atlas-guide-card .atlas-mini{font-size:13px;color:var(--atlas-muted);border-top:1px solid #e8ebe6;padding-top:7px;margin-top:auto}
+.atlas-guide-card.dark{background:var(--atlas-green);border-color:var(--atlas-green);color:#fff}
+.atlas-guide-card.dark .atlas-symbol{color:#fff;border-color:#87a194}.atlas-guide-card.dark .atlas-recommend,.atlas-guide-card.dark p,.atlas-guide-card.dark .atlas-mini{color:#fff}
+.atlas-guide-card.dark .atlas-mini{border-color:#5b796f}
+.atlas-pro{display:grid;grid-template-columns:auto 1fr;gap:13px;background:#e6ebe2;border-left:4px solid var(--atlas-green);margin-top:13px;padding:15px;border-radius:6px;align-items:start}
+.atlas-pro strong{font-size:14px;color:var(--atlas-green)}.atlas-pro p{font-size:15px;line-height:1.45}
+.atlas-examples{margin-top:20px;display:flex;flex-wrap:wrap;gap:7px}.atlas-examples button{font-size:13px;border-radius:6px;border-color:var(--atlas-line);background:#fff;text-align:left}
+.atlas-notice{margin:14px 0;color:var(--atlas-muted);font-size:13px}
+.atlas-empty{grid-column:1/-1;color:var(--atlas-muted);padding:25px;background:#fff;border:1px solid var(--atlas-line);border-radius:8px}
+body.atlas-mode #side.open{display:flex;position:fixed;inset:0;height:100dvh;background:var(--atlas-bg);z-index:10;padding:18px}
+body.atlas-mode #legacyMain:has(#side.open){display:block!important;position:fixed;inset:0;z-index:10}body.atlas-mode #legacyMain:has(#side.open) #card{display:none}
+@media(min-width:781px){body.atlas-mode #side.open #close{display:block}}
+@media(max-width:780px){
+ header .logo{font-size:18px}header #atlasToggle{min-width:70px}header button{font-size:13px}header #favorites{font-size:0}header #favorites:before{content:'☆';font-size:24px}
+ #atlas{padding:16px 13px 36px}.atlas-head{display:block;padding:0 0 16px}.atlas-head h1{font-size:36px;margin-bottom:7px}.atlas-head p{font-size:15px}.atlas-search{width:100%;min-width:0;margin-top:12px}.atlas-search input{font-size:16px}
+ .atlas-cats{padding:12px 0 15px}.atlas-section-head h2{font-size:20px}.atlas-section-head small{font-size:12px}
+ .atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.atlas-tile{border-radius:7px}.atlas-photo{aspect-ratio:1.35}.atlas-values{left:4px;right:4px;bottom:5px;gap:3px}.atlas-values span{font-size:10px;padding:3px 4px;white-space:nowrap}.atlas-tile-body{padding:7px}.atlas-tile-body b{font-size:13px;line-height:1.3}.atlas-tile-body small{display:none}
+ .atlas-technical{margin-top:18px;padding-top:15px}.atlas-tech-head{align-items:flex-start;flex-wrap:wrap}.atlas-tech-head h2{font-size:21px}.atlas-open{width:100%;font-size:14px}
+ .atlas-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.atlas-guide-card{padding:10px;gap:6px}.atlas-guide-title{font-size:13px;gap:5px}.atlas-symbol{width:25px;height:25px;font-size:10px}.atlas-recommend{font-size:22px}.atlas-guide-card p{font-size:13px}.atlas-guide-card .atlas-mini{font-size:12px}
+ .atlas-pro{gap:7px;grid-template-columns:1fr;padding:12px}.atlas-pro p{font-size:14px}
+}
+@media(max-width:360px){header #browse{display:none}.atlas-values span{font-size:9px;padding:3px}.atlas-tile-body b{font-size:12px}}
+@media print{body.atlas-mode #atlas{padding:0}.atlas-cats,.atlas-search,.atlas-open,.atlas-examples{display:none!important}.atlas-guide-card,.atlas-tile{break-inside:avoid}.atlas-photo{print-color-adjust:exact}.atlas-guide-card.dark{background:white;color:black}.atlas-guide-card.dark *{color:black!important}.atlas-grid,.atlas-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style><script>/* Atlas fotograficzny: zachowuje dotychczasowe ustawienia, narzędzia i zapisy. */
+;(function(){
+ const legacy=document.querySelector('main');legacy.id='legacyMain';
+ const head=document.querySelector('header .actions');
+ const toggle=document.createElement('button');toggle.id='atlasToggle';toggle.textContent='Symulator';head.prepend(toggle);
+ const atlas=document.createElement('section');atlas.id='atlas';atlas.setAttribute('aria-label','Atlas fotograficzny');legacy.before(atlas);
+ const escaped=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const baseTitle=g=>g.i===2?'Złota godzina w górach':g.title;
+ let category='Na start',selected=guides[0],query='';
+ const starter=[guides[0],guides[3],guides[2]],catalog=['Na start',...groups,'Wszystkie'];
+ const thumb=g=>'--img:'+img(g.i)+';--p:'+point(g.i);
+ function guideList(){let rows=category==='Na start'?starter:category==='Wszystkie'?guides:guides.filter(g=>g.cat===category);let q=norm(query.trim());if(q)rows=guides.filter(g=>norm([baseTitle(g),g.cat,g.light,...g.examples.map(x=>x.name)].join(' ')).includes(q));return rows}
+ function present(){document.body.classList.add('atlas-mode');legacy.hidden=true;atlas.hidden=false;toggle.textContent='Symulator';$('side').classList.remove('open');renderAtlas();window.scrollTo(0,0)}
+ function simulate(id){document.body.classList.remove('atlas-mode');legacy.hidden=false;atlas.hidden=true;toggle.textContent='Atlas';originalOpen(id)}
+ const originalOpen=openCard;
+ openCard=function(id){simulate(id)};
+ toggle.onclick=()=>atlas.hidden?present():simulate(selected.id);
+ const originalBrowse=$('browse').onclick,originalFav=$('favorites').onclick;
+ $('browse').onclick=()=>{originalBrowse();};
+ $('favorites').onclick=()=>{originalFav();};
+ function detail(g){
+  let [f,t,iso,wb]=g.base,tripod='TNML'.includes(g.kind),action='CP'.includes(g.kind),af=action?'AF-C':('NMHL'.includes(g.kind)?'MF':'AF-S');
+  let aperture=f<=2.8?'Otwarta przysłona pomaga oddzielić pierwszy plan od tła.':f<=5.6?'Umiarkowana głębia ostrości. Dostosuj do odległości od obiektu.':'Przymknij przysłonę, aby uzyskać większą głębię ostrości.';
+  let shutter=t<0?'Długi czas pozwala pokazać ruch. Użyj stabilnego statywu.':t>=500?'Krótki czas pomaga zatrzymać ruch.':'Sprawdź ostrość przy fotografowaniu z ręki; uwzględnij ogniskową.';
+  let isoText=iso<=200?'Niska czułość pomaga zachować szczegóły.':iso<=1600?'Wyższa czułość pomaga utrzymać czas przy słabszym świetle.':'Wysokie ISO jest kompromisem między ostrością ruchu i szumem.';
+  let wbText=wb<=4200?'Chłodniejsze ustawienie temperatury. Dopasuj je do światła.':wb>=6000?'Cieplejsze ustawienie, przydatne w cieniu lub dla zamierzonego efektu.':'Dopasuj temperaturę do rzeczywistego oświetlenia; kontroluj neutralne kolory.';
+  let cell=(symbol,title,value,description,note,dark=false)=>'<div class="atlas-guide-card '+(dark?'dark':'')+'"><div class="atlas-guide-title"><span class="atlas-symbol">'+escaped(symbol)+'</span>'+escaped(title)+'</div><div class="atlas-recommend">'+escaped(value)+'</div><p>'+escaped(description)+'</p><div class="atlas-mini">'+escaped(note)+'</div></div>';
+  return '<div class="atlas-tech-head"><div><h2>'+escaped(baseTitle(g))+'</h2><small>'+escaped(g.light)+' · ustawienia startowe</small></div><button class="atlas-open" data-sim="'+g.id+'">Otwórz symulator i zmień parametry</button></div><div class="atlas-guide-grid">'+
+   cell('ƒ','Przysłona',fmt(f,0),aperture,'Wpływ na głębię ostrości')+
+   cell('T','Czas naświetlania',fmt(t,1),shutter,'Wpływ na ruch i jasność')+
+   cell('ISO','Czułość','ISO '+iso,isoText,'Podnoś tylko w razie potrzeby')+
+   cell('AF','Ustawienie ostrości',af,g.focus,action?'Śledzenie obiektu':af==='MF'?'Ostrość ręczna':'Pojedynczy punkt / tryb pojedynczy')+
+   cell('WB','Balans bieli',fmt(wb,3),wbText,'Przy RAW można skorygować po zdjęciu')+
+   cell('M','Zestaw startowy','Tryb M','Obiektyw '+g.lens+' mm · '+(tripod?'statyw zalecany':action?'zdjęcia seryjne':'stabilna pozycja aparatu'),fmt(f,0)+' · '+fmt(t,1)+' · ISO '+iso,true)+
+   '</div><div class="atlas-pro"><strong>Wskazówka w terenie</strong><p>'+escaped(g.advice)+'</p></div><div class="atlas-examples" aria-label="Przykłady techniki">'+g.examples.map(x=>'<button data-sim="'+x.id+'">'+escaped(x.name)+(db.likes.includes(x.id)?' ★':'')+'</button>').join('')+'</div><p class="atlas-notice">Ilustracje AI pokazują charakter techniki, a podane wartości są punktami wyjścia, nie metadanymi zdjęcia. Przykłady danej techniki korzystają z tych samych ustawień startowych.</p>';
+ }
+ function renderResults(){let rows=guideList();if(rows.length&&!rows.includes(selected))selected=rows[0];let wrap=atlas.querySelector('#atlasGrid'),section=atlas.querySelector('#atlasTechnical');atlas.querySelector('#atlasCount').textContent=rows.length+' '+(rows.length===1?'technika':rows.length%10>=2&&rows.length%10<=4&&!(rows.length%100>=12&&rows.length%100<=14)?'techniki':'technik');atlas.querySelector('#atlasSectionName').textContent=query.trim()?'Wyniki wyszukiwania':category==='Na start'?'Krajobraz w trzech odsłonach':category;
+ wrap.innerHTML=rows.map(g=>'<button class="atlas-tile" data-tech="'+g.i+'" aria-pressed="'+(g===selected)+'"><span class="atlas-photo" style="'+thumb(g)+'" role="img" aria-label="'+escaped(baseTitle(g))+'"><span class="atlas-values"><span>'+escaped(fmt(g.base[0],0))+'</span><span>'+escaped(fmt(g.base[1],1))+'</span><span>ISO '+g.base[2]+'</span></span></span><span class="atlas-tile-body"><b>'+escaped(baseTitle(g))+'</b><small>'+escaped(g.light)+'</small></span></button>').join('')||'<p class="atlas-empty">Nie znaleziono techniki. Spróbuj innego hasła.</p>';
+ section.innerHTML=rows.length?detail(selected):'';section.hidden=!rows.length;
+ }
+ function renderAtlas(){atlas.innerHTML='<div class="atlas-head"><div><span class="atlas-kicker">Fotokadry · atlas technik</span><h1>Ustaw aparat.<br>Zobacz efekt.</h1><p>Wybierz scenę, porównaj parametry i sprawdź praktyczne ustawienia przed zdjęciem.</p></div><div class="atlas-search"><input type="search" id="atlasQuery" placeholder="Szukaj sceny lub techniki" aria-label="Szukaj sceny lub techniki" value="'+escaped(query)+'"></div></div><nav class="atlas-cats" aria-label="Kategorie">'+catalog.map(x=>'<button data-category="'+escaped(x)+'" aria-pressed="'+(category===x)+'">'+escaped(x)+'</button>').join('')+'</nav><div class="atlas-section-head"><h2 id="atlasSectionName"></h2><small id="atlasCount"></small></div><div id="atlasGrid" class="atlas-grid"></div><section id="atlasTechnical" class="atlas-technical"></section>';
+ atlas.querySelector('#atlasQuery').oninput=e=>{query=e.target.value;renderResults()};
+ renderResults();
+ }
+ atlas.onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.category!=null){category=b.dataset.category;query='';atlas.querySelector('#atlasQuery').value='';atlas.querySelectorAll('[data-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderResults()}else if(b.dataset.tech!=null){selected=guides[+b.dataset.tech];renderResults();atlas.querySelector('[data-tech="'+selected.i+'"]')?.focus({preventScroll:true})}else if(b.dataset.sim!=null)simulate(+b.dataset.sim)};
+ present();
+})();
+</script></html>
+
