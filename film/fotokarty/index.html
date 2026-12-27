@@ -66,7 +66,90 @@ body.atlas-mode #legacyMain:has(#side.open){display:block!important;position:fix
 }
 @media(max-width:360px){header #browse{display:none}.atlas-values span{font-size:9px;padding:3px}.atlas-tile-body b{font-size:12px}}
 @media print{body.atlas-mode #atlas{padding:0}.atlas-cats,.atlas-search,.atlas-open,.atlas-examples{display:none!important}.atlas-guide-card,.atlas-tile{break-inside:avoid}.atlas-photo{print-color-adjust:exact}.atlas-guide-card.dark{background:white;color:black}.atlas-guide-card.dark *{color:black!important}.atlas-grid,.atlas-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style><script>/* Atlas fotograficzny: zachowuje dotychczasowe ustawienia, narzędzia i zapisy. */
+</style><style>.device-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 25px;border:1px solid var(--atlas-line);border-radius:11px;padding:5px;background:#e8ebe5}.device-tabs button{border:0;border-radius:7px;background:transparent;color:var(--atlas-green);padding:11px 8px;min-height:44px;font-size:15px}.device-tabs button[aria-pressed=true]{background:var(--atlas-green);color:#fff;box-shadow:0 2px 6px #173a3020}.device-extra{border:1px solid var(--atlas-line);border-radius:9px;padding:14px;background:white;margin-top:14px}.device-extra h3{margin:0 0 8px;font-size:16px}.device-extra ol{padding-left:22px;margin:0;line-height:1.55}.device-extra li{padding:3px 0;font-size:15px}.device-help{margin:0 0 16px}.device-help summary{padding:0;font-size:15px;color:var(--atlas-green);font-weight:700}.device-help[open] summary{margin-bottom:13px}.device-warning{border:1px solid #e6c6a9;background:#fff2df;padding:17px;border-radius:10px;color:#754325}.device-warning p{padding:8px 0 14px}.drone-lens-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.drone-lens-picker button{text-align:left;padding:11px 14px;border:1px solid var(--atlas-line);border-radius:7px;min-width:0}.drone-lens-picker button[aria-pressed=true]{border:2px solid var(--atlas-green);background:#e8efe7}.drone-lens-picker small{font-size:13px}.device-context{font-size:13px;color:var(--atlas-muted);margin:4px 0 11px}.device-on #atlasToggle,.device-on #favorites,.device-on #browse{display:none!important}.atlas-device .atlas-recommend{font-size:clamp(17px,2.4vw,25px);overflow-wrap:anywhere;line-height:1.2}.atlas-device .atlas-values span{white-space:normal}
+@media(max-width:780px){.device-tabs{margin-bottom:18px;gap:4px}.device-tabs button{font-size:13px;padding:10px 4px;line-height:1.2}.device-extra{padding:10px}.device-extra li{font-size:14px}.drone-lens-picker button{padding:8px}.drone-lens-picker small{font-size:12px}.atlas-device .atlas-values span{font-size:10px}.device-warning button{width:100%;margin-bottom:6px}.device-help summary{font-size:14px}}
+@media print{.device-tabs,.device-help,.drone-lens-picker button:not([aria-pressed=true]){display:none!important}}
+</style><script>/* Ustawienia startowe dla urządzeń. Parametry i tryby na podstawie Apple / DJI,
+   wskazówki fotograficzne są autorskimi propozycjami, nie danymi EXIF ilustracji. */
+const phoneScenes=[
+['1×','Zdjęcie','−0,3','RAW Max (jasno) / HEIF','Dotknij brzegu lub grani, przytrzymaj AE/AF; w półmroku Noc.','Włącz siatkę i poziom; chroń jasne niebo.'],
+['1×','Zdjęcie','+0,3','RAW Max / HEIF','Dotknij miejsca z teksturą śniegu; sprawdź jasne plamy.','Jeśli śnieg szarzeje, zwiększ ekspozycję; nie prześwietlaj.'],
+['5×','Zdjęcie','−0,7','HEIF 12 MP / ProRAW 12','Dotknij grzbietu; zablokuj AE/AF.','W półmroku wybierz 1× lub 2×, jeśli 5× traci detale.'],
+['1×','Live Photo','−0,3','HEIF / Live Photo','Dotknij skały, przytrzymaj telefon nieruchomo przed i po zdjęciu.','W Zdjęciach otwórz Live i wybierz Długa ekspozycja.'],
+['5×','Seria','−0,3','HEIF','Wybierz falę; śledź ją w kadrze.','Przesuń spust w lewo i przytrzymaj, nie używaj Live ani RAW.'],
+['0,5×','Zdjęcie','−0,3','HEIF Max (jasno)','Dotknij linii brzegu; wyrównaj horyzont.','Przy słabym świetle wybierz 1× dla lepszej jakości.'],
+['2×','Portret','0','HEIF','Dotknij oka; dostosuj efekt głębi po fotografowaniu.','Ustaw twarz w miękkim świetle, kontroluj kontrast.'],
+['2×','Portret','0','HEIF','Dotknij bliższego oka, nie używaj lampy.','Odsuń osobę od tła; w ciemności przejdź na 1×.'],
+['1×','Zdjęcie','0','HEIF','Ustaw ostrość na środkowej osobie.','Ustaw grupę w jednym planie; unikaj 0,5× przy twarzach.'],
+['2×','Seria','0','HEIF','Dotknij zawodnika; śledź ruch.','W hali użyj 1× gdy ciemno; seria zwiększa szansę na dobry moment.'],
+['5×','Seria','0','HEIF','Śledź konia przed skokiem; utrzymaj go w kadrze.','Korzystaj z 5× w jasnym świetle; nie wchodź na parkur.'],
+['2×','Live Photo','−0,3','HEIF / Live Photo','Prowadź aparat za autem podczas fotografowania.','Efekt smugi z Długiej ekspozycji jest eksperymentem, nie ręcznym czasem migawki.'],
+['2×','Seria','0','HEIF','Dotknij psa; trzymaj go w środkowej części kadru.','Fotografuj w jasnym miejscu, nie używaj nocy.'],
+['2×','Zdjęcie','0','HEIF','Dotknij oka kota; nie blokuj AE/AF przy ruchu.','Zbliż się ostrożnie, a przy słabym świetle użyj 1×.'],
+['5×','Seria','0','HEIF','Śledź ptaka; utrzymaj go w kadrze.','Unikaj cyfrowego powiększenia ponad 5×.'],
+['1×','Seria','0','HEIF','Dotknij twarzy; podążaj za dzieckiem.','Zadbaj o jasne oświetlenie, aby automat dobrał krótszy czas.'],
+['2×','Zdjęcie','0','HEIF / ProRAW 12','Dotknij potrawy; obniż ekspozycję przy białych talerzach.','Wyłącz lampę i wybierz naturalne światło przy oknie.'],
+['0,5×','Zdjęcie','−0,3','HEIF Max (jasno)','Dotknij ważnego elementu, użyj siatki.','Utrzymuj telefon pionowo względem ścian; 1× przy słabym świetle.'],
+['1×','Noc','0','HEIF / ProRAW 12','Na statywie dotknij odległego jasnego punktu; sprawdź gwiazdy.','Użyj najdłuższego dostępnego czasu Noc; efekt astrofoto zależy od warunków.'],
+['5×','Zdjęcie','−1,3','HEIF 12 MP / ProRAW 12','Dotknij Księżyca i zmniejsz jasność.','To mały obiekt w kadrze; nie oczekuj szczegółów jak z teleskopu.'],
+['1×','Noc','−0,3','HEIF / ProRAW 12','Ustaw ostrość na odległym punkcie; oprzyj telefon.','Jeśli zorza szybko się zmienia, wybierz krótszy dostępny czas Noc.'],
+['1×','Noc','−0,3','HEIF / ProRAW 12','Dotknij budynku lub jasnego punktu; trzymaj stabilnie.','Użyj statywu, unikaj wypalonych latarni.'],
+['1×','Noc / Zdjęcie','−0,7','HEIF / ProRAW 12','Dotknij neonu; zmniejsz ekspozycję.','Gdy ludzie się poruszają, wyłącz Noc dla mniejszego rozmycia.'],
+['1×','Zdjęcie','−0,3','RAW Max / HEIF','Dotknij kontrastowej krawędzi fasady.','Wyrównaj piony; kontroluj jasne odbicia.'],
+['1×','Zdjęcie','0','HEIF','Dotknij odległej sceny, nie szyby.','Zbliż telefon do szyby bez dotykania i unikaj odbić.'],
+['1×','Noc','−0,3','HEIF / ProRAW 12','Dotknij oświetlonej architektury; oprzyj telefon.','Wyłącz lampę; szanuj zasady fotografowania w obiekcie.'],
+['1×','Seria','0','HEIF','Dotknij osoby w ruchu; przewiduj kierunek.','Wyłącz Live i skup się na momencie.'],
+['0,5×','Makro','−0,3','HEIF Max / RAW Max (jasno)','Zbliż się i dotknij kropli; kontroluj ikonę makro.','Podpieraj telefon, unikaj cienia i wiatru.'],
+['0,5×','Makro','0','HEIF','Zbliż się do owada bez płoszenia; dotknij głowy.','Przy ruchu użyj jasnego światła; w razie potrzeby kadruj z 2×.'],
+['0,5×','Makro','−0,3','HEIF Max / RAW Max (jasno)','Dotknij krawędzi kamienia; stabilnie oprzyj telefon.','Rozproszone światło i spokojne tło poprawią detal.'],
+['1×','Zdjęcie','−0,3','HEIF','Dotknij twarzy, nie płomienia świecy.','Włącz Noc tylko gdy wszyscy stoją nieruchomo; nie używaj lampy.'],
+['2×','Zdjęcie','−0,7','HEIF','Dotknij wykonawcy; chroń oświetloną twarz.','W ciemności 1×; nie używaj lampy ani długiego czasu Noc podczas ruchu.'],
+['1×','Live Photo','−0,7','HEIF / Live Photo','Dotknij odległego jasnego punktu; ustabilizuj telefon.','Spróbuj efektu Długa ekspozycja w Zdjęciach; nie jest to Bulb.'],
+['1×','Live Photo','−0,3','HEIF / Live Photo','Zablokuj AE/AF na nieruchomym obiekcie.','Z bezpiecznego miejsca wykonaj Live i zastosuj Długą ekspozycję.'],
+['1×','Live Photo','−0,7','HEIF / Live Photo','Oprzyj telefon, dotknij miejsca rysowania światłem.','Efekt Długa ekspozycja ma ograniczenia czasowe, nie zastępuje ręcznego Bulb.'],
+['1×','Live Photo','−0,3','HEIF / Live Photo','Zablokuj ostrość na nieruchomej skale, nie na ruchomej wodzie.','Na statywie użyj Długiej ekspozycji w Zdjęciach; efekt będzie orientacyjny.']
+];
+// [zalecana kamera, czas 24 mm, ISO 24 mm, czas 70 mm, ISO 70 mm, MP, tryb, kompozycja / ograniczenie]
+const droneScenes=[
+['24','1/320',100,'1/125',100,48,'Single','Pokaż góry i odbicie w jeziorze; 70 mm wyizoluje grzbiet.'],
+['24','1/1600',100,'1/640',100,48,'Single','Chroń fakturę śniegu, kontroluj prześwietlenia.'],
+['70','1/250',100,'1/100',100,48,'AEB 3','Wykorzystaj kompresję perspektywy, kadruj warstwy gór.'],
+['24','1/2',100,'1/2',100,12,'Single · ND','Tylko w stabilnym zawisie i z odpowiednim ND; 70 mm pokazuje bezpiecznie odległą kaskadę.'],
+['70','1/2000',100,'1/1600',200,12,'Burst 3','Fotografuj rozprysk z bezpiecznego dystansu.'],
+['24','1/320',100,'1/125',100,48,'Single','Utrzymuj poziomy horyzont; szeroka panorama brzegu.'],
+['70','1/800',100,'1/500',200,12,'Single','Alternatywa: szeroki kadr sylwetki w krajobrazie, z bezpiecznej odległości. Nie rób bliskiego portretu dronem.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Nie lataj przy oknie ani w ciasnym wnętrzu; użyj iPhone’a lub aparatu.'],
+['70','1/640',100,'1/500',200,12,'Single','Alternatywa: odległa kompozycja plenerowa, wyłącznie w bezpiecznym i dozwolonym miejscu, bez przelotu nad grupą.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Hala sportowa i osoby w ruchu: użyj aparatu z ziemi.'],
+['70','1/1600',100,'1/1250',200,12,'Burst 3','Najlepiej zdjęcie szerokiego terenu z dala od koni; nie zbliżaj się do zwierząt ani zawodników.'],
+['70','1/1000',100,'1/800',200,12,'Burst 3','Zamiast panoramowania z bliska, pokaż drogę z odpowiedniej odległości; bez śledzenia ruchu na drodze.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Do zdjęć psa w biegu użyj aparatu z ziemi; nie ścigaj zwierzęcia dronem.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Scena domowa – użyj telefonu lub aparatu.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Nie ścigaj ptaków dronem. Fotografia z ziemi jest lepsza do tej sceny.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Fotografowanie dzieci w domu wymaga aparatu z ziemi.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Jedzenie z bliska – użyj iPhone’a lub aparatu.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Nie używaj Air 3 w ciasnym wnętrzu.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Air 3 nie jest dobrym narzędziem do astrofotografii; czas zdjęcia jest ograniczony, a zawis nie zastąpi statywu.'],
+[null,null,null,null,null,0,'Nieodpowiednie','70 mm nie zastąpi długiego teleobiektywu. Księżyc będzie niewielki; użyj aparatu z ziemi.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Długie zdjęcia nocnego nieba z ziemi zapewnią stabilniejszy rezultat.'],
+['24','1/30',400,'1/60',1600,12,'AEB 3','Pokaż rzekę i zabudowę z legalnego miejsca; 70 mm na detale. W wietrze skróć czas.'],
+['24','1/60',400,'1/125',1600,12,'Single','Alternatywa: szeroki widok świateł miasta, nie lot między ludźmi lub fasadami.'],
+['70','1/640',100,'1/250',100,48,'Single','Z bezpiecznego dystansu komponuj geometryczne elewacje.'],
+['24','1/800',100,'1/500',200,48,'Single','Alternatywa: widok krajobrazu z bezpiecznej lokalizacji, bez zbliżania się do torów i pociągów.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Zamiast wnętrza sfotografuj budowlę z zewnątrz w dozwolonym miejscu.'],
+['24','1/800',100,'1/500',200,12,'Single','Alternatywa: urbanistyka z dystansu, unikaj przelotów nad przechodniami.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Air 3 nie ma obiektywu makro. Minimalna ostrość to 1 m / 3 m.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Fotografuj owady z ziemi, nie zbliżaj do nich drona.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Zdjęcia produktowe i makro wykonaj aparatem z ziemi.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Nie używaj drona przy torcie, gościach ani we wnętrzu.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Koncert i tłum – użyj aparatu z ziemi.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Nie lataj w pobliżu fajerwerków; fotografuj z ziemi.'],
+['24','1/2',100,'1/2',200,12,'Single · ND','Z legalnego i bezpiecznego miejsca pokaż odległe smugi świateł. Dłuższy czas tylko przy stabilnym zawisie.'],
+[null,null,null,null,null,0,'Nieodpowiednie','Malowanie światłem najlepiej wykonać z aparatem na statywie.'],
+['24','1/2',100,'1/2',100,12,'Single · ND','Miękkie fale i szeroki kadr wybrzeża; kontroluj ostrość i wiatr, użyj odpowiedniego ND.']
+];
+
+/* Atlas fotograficzny: zachowuje dotychczasowe ustawienia, narzędzia i zapisy. */
 ;(function(){
  const legacy=document.querySelector('main');legacy.id='legacyMain';
  const head=document.querySelector('header .actions');
@@ -76,10 +159,73 @@ body.atlas-mode #legacyMain:has(#side.open){display:block!important;position:fix
  const baseTitle=g=>g.i===2?'Złota godzina w górach':g.title;
  let category='Na start',selected=guides[0],query='';
  const starter=[guides[0],guides[3],guides[2]],catalog=['Na start',...groups,'Wszystkie'];
+  const deviceLabels={'camera':'Aparat','iphone':'iPhone 16 Pro','drone':'DJI Air 3'};
+ let device='camera';try{let stored=localStorage.getItem('fotokadry-device');if(stored in deviceLabels)device=stored}catch(e){}
+ let droneChoice={};
+ function iphoneLens(lens){
+  return {'0,5×':['13 mm','f/2,2','48 MP ultraszeroki'], '1×':['24 mm','f/1,78','48 MP Fusion'], '2×':['48 mm','f/1,78','kadr 12 MP z Fusion (nie osobny obiektyw)'], '5×':['120 mm','f/2,8','12 MP teleobiektyw']}[lens];
+ }
+ function deviceCell(symbol,title,value,description,note='',dark=false){
+  return '<div class="atlas-guide-card '+(dark?'dark':'')+'"><div class="atlas-guide-title"><span class="atlas-symbol">'+escaped(symbol)+'</span>'+escaped(title)+'</div><div class="atlas-recommend">'+escaped(value)+'</div><p>'+escaped(description)+'</p>'+(note?'<div class="atlas-mini">'+escaped(note)+'</div>':'')+'</div>';
+ }
+ function phoneCards(g){
+  let [lens,mode,ev,format,focus,tip]=phoneScenes[g.i], [mm,ap,physical]=iphoneLens(lens);
+  const modes={'Zdjęcie':'Aparat → Zdjęcie','Noc':'Zdjęcie → ikona Noc, jeśli dostępna','Seria':'Zdjęcie → przeciągnij spust w lewo i przytrzymaj','Live Photo':'Zdjęcie → włącz Live','Portret':'Aparat → Portret','Makro':'Zdjęcie → zbliż się i kontroluj ikonę kwiatu','Noc / Zdjęcie':'Zdjęcie → Noc, gdy scena nieruchoma'};
+  const rawMode=!['Portret','Seria','Live Photo'].includes(mode);
+  return '<div class="atlas-tech-head"><div><h2>'+escaped(baseTitle(g))+'</h2><small>iPhone 16 Pro · aplikacja Aparat · zdjęcia</small></div></div><div class="atlas-guide-grid">'+
+   deviceCell('L','Obiektyw',lens+' · '+mm,physical,ap+' · przysłona fizycznie stała')+
+   deviceCell('M','Tryb',mode,modes[mode]||mode,'Wybierz przed zrobieniem zdjęcia')+
+   deviceCell('EV','Korekta ekspozycji',ev+' EV','Użyj narzędzia Ekspozycja lub dotknij kadru i przesuń ikonę słońca. Skoryguj według podglądu.','Wartość orientacyjna, nie ustawienie migawki')+
+   deviceCell('AF','Ostrość','Dotknij kadru',focus,'AE/AF: przytrzymaj, aby zablokować')+
+   deviceCell('RAW','Format',format,rawMode?'Włącz ProRAW i kontrolę rozdzielczości w Ustawienia → Aparat → Formaty, jeśli potrzebujesz RAW.':'W tym trybie użyj HEIF/JPEG, bez ProRAW.','Tryby i oświetlenie mogą ograniczać rozdzielczość')+
+   deviceCell('A','Migawka i ISO','Automatyczne','Standardowa aplikacja Aparat dobiera czas, ISO i balans bieli. Dodatkowa aplikacja manualna może oferować własną kontrolę.','Przysłona nie jest regulowana',true)+
+   '</div><div class="atlas-pro"><strong>Wskazówka w terenie</strong><p>'+escaped(tip)+'</p></div><div class="device-extra"><h3>Jak to ustawić?</h3><ol><li>Otwórz Aparat i wybierz: '+escaped(mode)+'.</li><li>Użyj '+escaped(lens)+' i ustaw korektę '+escaped(ev)+' EV jako punkt wyjścia.</li><li>'+escaped(focus)+'</li><li>Sprawdź efekt na ekranie. '+escaped(tip)+'</li></ol></div><p class="atlas-notice">Zdjęcie jest ilustracją AI techniki, nie zdjęciem z iPhone’a. Nie sterujemy aparatem telefonu. W słabym świetle telefon może automatycznie wybrać inny fizyczny aparat.</p>';
+ }
+ function droneCards(g){
+  let [rec,t24,iso24,t70,iso70,mp,mode,note]=droneScenes[g.i];
+  if(!rec)return '<div class="atlas-tech-head"><div><h2>'+escaped(baseTitle(g))+'</h2><small>DJI Air 3 · ograniczenie urządzenia lub sceny</small></div></div><div class="device-warning"><strong>Lepiej użyć aparatu z ziemi</strong><p>'+escaped(note)+'</p><button class="atlas-open" data-device="iphone">Zobacz ustawienia iPhone’a</button> <button data-device="camera">Zobacz aparat klasyczny</button></div><p class="atlas-notice">Nie podajemy fikcyjnych parametrów dla scen, do których Air 3 nie jest odpowiedni.</p>';
+  let lens=droneChoice[g.i]||rec, isTele=lens==='70', time=isTele?t70:t24, iso=isTele?iso70:iso24, wb=g.base[3], lensName=isTele?'3× · 70 mm':'1× · 24 mm', aperture=isTele?'f/2,8':'f/1,7';
+  let modeHelp=mode.includes('AEB')?'Seria trzech ekspozycji, co 0,7 EV; w Pro dobierz ekspozycję środkową.':mode.includes('Burst')?'Wybierz zdjęcia seryjne 3 klatki w 12 MP; unikaj smużenia.':mode.includes('ND')?'Zdjęcie pojedyncze; użyj właściwego filtra ND tylko jeżeli światło wymaga wydłużenia czasu.':'Pojedyncze zdjęcie. Dostosuj ekspozycję na histogramie.';
+  return '<div class="atlas-tech-head"><div><h2>'+escaped(baseTitle(g))+'</h2><small>DJI Air 3 · DJI Fly / RC 2 · ekspozycja Pro</small></div></div><div class="drone-lens-picker" aria-label="Wybór aparatu drona">'+['24','70'].map(k=>'<button data-drone-lens="'+k+'" aria-pressed="'+(k===lens)+'"><strong>'+(k==='24'?'1× · 24 mm':'3× · 70 mm')+'</strong><small>'+(k==='24'?'Szeroki · f/1,7':'Tele · f/2,8')+(k===rec?' · zalecany':'')+'</small><small>'+escaped(k==='24'?t24:t70)+' s · ISO '+(k==='24'?iso24:iso70)+'</small></button>').join('')+'</div><div class="atlas-guide-grid">'+
+   deviceCell('L','Aparat',lensName,isTele?'Zawężony kadr; kompresja perspektywy.':'Szeroki widok przestrzeni.','Obie matryce 1/1,3″ · '+aperture+' stała')+
+   deviceCell('T','Czas',time+' s','W trybie Pro ustaw czas. Z kadrów i histogramu oceń ostrość i prześwietlenia.','Punkt startowy, zmień dla światła i wiatru')+
+   deviceCell('ISO','Czułość','ISO '+iso,'Zacznij możliwie nisko. Jeśli ruch wymaga krótszego czasu, zwiększ ISO.','Zakres '+(mp===48?'100–3200 (48 MP)':'100–6400 (12 MP)'))+
+   deviceCell('WB','Balans bieli',wb+' K','Ustaw temperaturę ręcznie lub Auto, jeśli światło szybko się zmienia.','Stały WB ułatwia spójność serii')+
+   deviceCell('AF','Ostrość','AF / MF','Dotknij ważnego elementu; przy statycznych kadrach można przełączyć na MF i sprawdzić ostrość.',isTele?'Minimum ostrzenia 3 m':'Minimum ostrzenia 1 m')+
+   deviceCell('M','Tryb i rozdzielczość',mode,modeHelp,mp+' MP · JPEG + RAW (jeśli dostępne)',true)+
+   '</div><div class="atlas-pro"><strong>Wskazówka w terenie</strong><p>'+escaped(note)+'</p></div><div class="device-extra"><h3>Ustawienia w DJI Fly</h3><ol><li>Wybierz tryb Foto, aparat '+escaped(lensName)+' i rozdzielczość '+mp+' MP.</li><li>Przełącz Auto na Pro, ustaw czas '+escaped(time)+' s, ISO '+iso+' i WB '+wb+' K.</li><li>'+escaped(modeHelp)+'</li><li>Sprawdź ostrość, histogram i warunki przed wykonaniem zdjęcia.</li></ol></div><p class="atlas-notice">Ilustracja AI przedstawia rodzaj sceny, nie rzeczywisty widok z drona. Czasy i ISO to orientacyjny punkt wyjścia. Nie sterujemy dronem; lataj wyłącznie w dozwolonych, bezpiecznych warunkach.</p>';
+ }
+ function deviceValues(g){
+  if(device==='camera')return [fmt(g.base[0],0),fmt(g.base[1],1),'ISO '+g.base[2]];
+  if(device==='iphone'){let a=phoneScenes[g.i];return [a[0],a[1],a[2]+' EV']}
+  let a=droneScenes[g.i];if(!a[0])return ['Z ziemi'];let k=droneChoice[g.i]||a[0];return [k==='24'?'1× 24 mm':'3× 70 mm',a[k==='24'?1:3]+' s','ISO '+a[k==='24'?2:4]];
+ }
+ function deviceHelp(){
+  if(device==='camera')return '';
+  const phone=device==='iphone';
+  let items=phone?[
+   ['Noc','1×, statyw lub stabilna pozycja; stuknij ikonę Noc i wybierz dostępny czas. Tryb pojawia się automatycznie przy słabym świetle.'],
+   ['Długa ekspozycja','Wykonaj Live Photo, potem otwórz zdjęcie w aplikacji Zdjęcia i wybierz Długa ekspozycja.'],
+   ['Makro','Zbliż się do obiektu. Kontroluj automatyczne przełączanie na ultraszeroki aparat ikoną kwiatu.'],
+   ['Portret','Wybierz Portret, dotknij oka i ustaw efekt głębi; to rozmycie obliczeniowe, nie fizyczna zmiana przysłony.'],
+   ['ProRAW / 48 MP','Ustawienia → Aparat → Formaty → ProRAW i kontrola rozdzielczości. 48 MP tylko w obsługiwanych warunkach, 5× to 12 MP.'],
+   ['Panorama i serie','W trybie Panorama prowadź zgodnie z linią; w Zdjęciu przeciągnij spust w lewo i przytrzymaj, by wykonać serię.']
+  ]:[
+   ['Panorama','Wybierz Pano: sfera, 180°, szeroka lub pionowa. Użyj szerokiego aparatu 1×; dostępność sprawdź w DJI Fly.'],
+   ['AEB','Automatyczny bracketing 3 lub 5 klatek w odstępach 0,7 EV; dostępny 12 i 48 MP. Połącz zdjęcia przy obróbce.'],
+   ['Seria','12 MP: 3, 5 lub 7 zdjęć; 48 MP: 3 lub 5. Świetne do wyboru momentu.'],
+   ['Timed','Zdjęcia w interwale: 12 MP od 2 s, 48 MP od 5 s; dostępne opcje zależą od trybu.'],
+   ['Długa ekspozycja','12 MP: czasy 2,5–8 s są symulowaną długą ekspozycją. Fizyczna migawka maks. 2 s; dobierz ND i stabilny zawis.'],
+   ['Hyperlapse / QuickShots','To oddzielne tryby tworzenia filmów, nie ustawienia pojedynczego zdjęcia. Nie uruchamiaj automatycznych manewrów przy przeszkodach lub osobach.']
+  ];
+  return '<details class="device-extra device-help"><summary>Funkcje '+deviceLabels[device]+' – poradnik</summary><div class="atlas-guide-grid">'+items.map(([title,desc])=>'<div class="atlas-guide-card"><h3>'+escaped(title)+'</h3><p>'+escaped(desc)+'</p></div>').join('')+'</div><p class="atlas-notice">Dane techniczne: '+(phone?'<a href="https://support.apple.com/pl-pl/121031" target="_blank" rel="noopener">Apple – iPhone 16 Pro</a> · <a href="https://support.apple.com/guide/iphone/use-camera-tools-iph3dc593597/ios" target="_blank" rel="noopener">narzędzia Aparatu</a>':'<a href="https://www.dji.com/air-3/specs" target="_blank" rel="noopener">DJI Air 3 – dane techniczne</a> · <a href="https://www.dji.com/support/product/air-3" target="_blank" rel="noopener">instrukcje i wsparcie DJI</a>')+'</p></details>';
+ }
+ function selectDevice(next){if(!Object.hasOwn(deviceLabels,next))return;device=next;try{localStorage.setItem('fotokadry-device',device)}catch(e){}renderAtlas()}
+
  const thumb=g=>'--img:'+img(g.i)+';--p:'+point(g.i);
  function guideList(){let rows=category==='Na start'?starter:category==='Wszystkie'?guides:guides.filter(g=>g.cat===category);let q=norm(query.trim());if(q)rows=guides.filter(g=>norm([baseTitle(g),g.cat,g.light,...g.examples.map(x=>x.name)].join(' ')).includes(q));return rows}
  function present(){document.body.classList.add('atlas-mode');legacy.hidden=true;atlas.hidden=false;toggle.textContent='Symulator';$('side').classList.remove('open');renderAtlas();window.scrollTo(0,0)}
- function simulate(id){document.body.classList.remove('atlas-mode');legacy.hidden=false;atlas.hidden=true;toggle.textContent='Atlas';originalOpen(id)}
+ function simulate(id){device='camera';document.body.classList.remove('atlas-mode','device-on');legacy.hidden=false;atlas.hidden=true;toggle.textContent='Atlas';originalOpen(id)}
  const originalOpen=openCard;
  openCard=function(id){simulate(id)};
  toggle.onclick=()=>atlas.hidden?present():simulate(selected.id);
@@ -103,14 +249,14 @@ body.atlas-mode #legacyMain:has(#side.open){display:block!important;position:fix
    '</div><div class="atlas-pro"><strong>Wskazówka w terenie</strong><p>'+escaped(g.advice)+'</p></div><div class="atlas-examples" aria-label="Przykłady techniki">'+g.examples.map(x=>'<button data-sim="'+x.id+'">'+escaped(x.name)+(db.likes.includes(x.id)?' ★':'')+'</button>').join('')+'</div><p class="atlas-notice">Ilustracje AI pokazują charakter techniki, a podane wartości są punktami wyjścia, nie metadanymi zdjęcia. Przykłady danej techniki korzystają z tych samych ustawień startowych.</p>';
  }
  function renderResults(){let rows=guideList();if(rows.length&&!rows.includes(selected))selected=rows[0];let wrap=atlas.querySelector('#atlasGrid'),section=atlas.querySelector('#atlasTechnical');atlas.querySelector('#atlasCount').textContent=rows.length+' '+(rows.length===1?'technika':rows.length%10>=2&&rows.length%10<=4&&!(rows.length%100>=12&&rows.length%100<=14)?'techniki':'technik');atlas.querySelector('#atlasSectionName').textContent=query.trim()?'Wyniki wyszukiwania':category==='Na start'?'Krajobraz w trzech odsłonach':category;
- wrap.innerHTML=rows.map(g=>'<button class="atlas-tile" data-tech="'+g.i+'" aria-pressed="'+(g===selected)+'"><span class="atlas-photo" style="'+thumb(g)+'" role="img" aria-label="'+escaped(baseTitle(g))+'"><span class="atlas-values"><span>'+escaped(fmt(g.base[0],0))+'</span><span>'+escaped(fmt(g.base[1],1))+'</span><span>ISO '+g.base[2]+'</span></span></span><span class="atlas-tile-body"><b>'+escaped(baseTitle(g))+'</b><small>'+escaped(g.light)+'</small></span></button>').join('')||'<p class="atlas-empty">Nie znaleziono techniki. Spróbuj innego hasła.</p>';
- section.innerHTML=rows.length?detail(selected):'';section.hidden=!rows.length;
+ wrap.innerHTML=rows.map(g=>'<button class="atlas-tile" data-tech="'+g.i+'" aria-pressed="'+(g===selected)+'"><span class="atlas-photo" style="'+thumb(g)+'" role="img" aria-label="'+escaped(baseTitle(g))+'"><span class="atlas-values">'+deviceValues(g).map(value=>'<span>'+escaped(value)+'</span>').join('')+'</span></span><span class="atlas-tile-body"><b>'+escaped(baseTitle(g))+'</b><small>'+escaped(g.light)+'</small></span></button>').join('')||'<p class="atlas-empty">Nie znaleziono techniki. Spróbuj innego hasła.</p>';
+ section.innerHTML=rows.length?(device==='iphone'?phoneCards(selected):device==='drone'?droneCards(selected):detail(selected)):'';section.hidden=!rows.length;
  }
- function renderAtlas(){atlas.innerHTML='<div class="atlas-head"><div><span class="atlas-kicker">Fotokadry · atlas technik</span><h1>Ustaw aparat.<br>Zobacz efekt.</h1><p>Wybierz scenę, porównaj parametry i sprawdź praktyczne ustawienia przed zdjęciem.</p></div><div class="atlas-search"><input type="search" id="atlasQuery" placeholder="Szukaj sceny lub techniki" aria-label="Szukaj sceny lub techniki" value="'+escaped(query)+'"></div></div><nav class="atlas-cats" aria-label="Kategorie">'+catalog.map(x=>'<button data-category="'+escaped(x)+'" aria-pressed="'+(category===x)+'">'+escaped(x)+'</button>').join('')+'</nav><div class="atlas-section-head"><h2 id="atlasSectionName"></h2><small id="atlasCount"></small></div><div id="atlasGrid" class="atlas-grid"></div><section id="atlasTechnical" class="atlas-technical"></section>';
+ function renderAtlas(){document.body.classList.toggle('device-on',device!=='camera');atlas.classList.toggle('atlas-device',device!=='camera');atlas.innerHTML='<nav class="device-tabs" aria-label="Urządzenie">'+Object.entries(deviceLabels).map(([k,label])=>'<button data-device="'+k+'" aria-pressed="'+(device===k)+'">'+label+'</button>').join('')+'</nav><div class="atlas-head"><div><span class="atlas-kicker">Fotokadry · '+deviceLabels[device]+'</span><h1>'+({'camera':'Ustaw aparat.<br>Zobacz efekt.','iphone':'Fotografuj<br>iPhone’em 16 Pro.','drone':'Fotografuj<br>z DJI Air 3.'}[device])+'</h1><p>'+({'camera':'Wybierz scenę, porównaj parametry i sprawdź praktyczne ustawienia przed zdjęciem.','iphone':'Wybierz scenę i zobacz ustawienia dostępne w aparacie iPhone’a.','drone':'Wybierz scenę, porównaj 24 mm i 70 mm oraz ustawienia DJI Fly.'}[device])+'</p></div><div class="atlas-search"><input type="search" id="atlasQuery" placeholder="Szukaj sceny lub techniki" aria-label="Szukaj sceny lub techniki" value="'+escaped(query)+'"></div></div><nav class="atlas-cats" aria-label="Kategorie">'+catalog.map(x=>'<button data-category="'+escaped(x)+'" aria-pressed="'+(category===x)+'">'+escaped(x)+'</button>').join('')+'</nav>'+deviceHelp()+'<div class="atlas-section-head"><h2 id="atlasSectionName"></h2><small id="atlasCount"></small></div><div id="atlasGrid" class="atlas-grid"></div><section id="atlasTechnical" class="atlas-technical"></section>';
  atlas.querySelector('#atlasQuery').oninput=e=>{query=e.target.value;renderResults()};
  renderResults();
  }
- atlas.onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.category!=null){category=b.dataset.category;query='';atlas.querySelector('#atlasQuery').value='';atlas.querySelectorAll('[data-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderResults()}else if(b.dataset.tech!=null){selected=guides[+b.dataset.tech];renderResults();atlas.querySelector('[data-tech="'+selected.i+'"]')?.focus({preventScroll:true})}else if(b.dataset.sim!=null)simulate(+b.dataset.sim)};
+ atlas.onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.device!=null){selectDevice(b.dataset.device)}else if(b.dataset.droneLens!=null){droneChoice[selected.i]=b.dataset.droneLens;renderResults()}else if(b.dataset.category!=null){category=b.dataset.category;query='';atlas.querySelector('#atlasQuery').value='';atlas.querySelectorAll('[data-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderResults()}else if(b.dataset.tech!=null){selected=guides[+b.dataset.tech];renderResults();atlas.querySelector('[data-tech="'+selected.i+'"]')?.focus({preventScroll:true})}else if(b.dataset.sim!=null)simulate(+b.dataset.sim)};
  present();
 })();
 </script></html>
