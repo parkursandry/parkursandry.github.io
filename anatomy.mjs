@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {createNoise2D} from './vendor/simplex-noise.mjs';
-import {points,faces} from './warmblood.mjs';
+import {points,faces} from './assets/horse/full.mjs';
 import * as lowMesh from './assets/horse/low.mjs';
 
 const decode=str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer;
@@ -125,7 +125,7 @@ const coat=new T.MeshPhysicalMaterial({vertexColors:true,map:grain,roughness:.44
 export function bindHorse(model,horse,build){
     const {body,neck,head,legs}=model;
     const joints=[body,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.hoof])];
-    // Preserve the original mesh for Auto/High/Ultra. Low is an explicit choice.
+    // Use the repaired Blender mesh for Auto/High/Ultra; Low uses the lighter version.
     const detail=globalThis.document?.getElementById('quality')?.value==='low'?'low':'full';
     const skin=new T.SkinnedMesh(surface(horse,build,detail),coat);
     skin.castShadow=skin.receiveShadow=true;skin.frustumCulled=false;
@@ -133,6 +133,7 @@ export function bindHorse(model,horse,build){
     body.updateWorldMatrix(true,true);
     skin.bind(new T.Skeleton(joints));
     model.skin=skin;
+    model.meshDetail=detail;
 }
 
 // Tapered bundles, grouped so a swish propagates across the tail.

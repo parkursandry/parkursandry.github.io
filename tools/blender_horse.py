@@ -45,6 +45,11 @@ def errors(a,b):
     bv=tree(b)
     d=sorted(bv.find_nearest(v.co)[3] for v in a.data.vertices)
     return {'p95_mm':round(d[int(.95*(len(d)-1))]*1000,3),'max_mm':round(d[-1]*1000,3)}
+def runtime_mesh(o,name):
+    o.data.calc_loop_triangles()
+    p=b''.join(struct.pack('<hhh',round(v.co.x*10000),round(v.co.z*10000),round(-v.co.y*10000)) for v in o.data.vertices)
+    f=b''.join(struct.pack('<HHH',*tri.vertices) for tri in o.data.loop_triangles)
+    (OUT/name).write_text('// Generated from warmblood.mjs with Blender; do not edit.\nexport const points="'+base64.b64encode(p).decode()+'";\nexport const faces="'+base64.b64encode(f).decode()+'";\n')
 def export(o,name):
     select(o)
     for p in o.data.polygons:p.use_smooth=True
@@ -66,6 +71,7 @@ b.to_mesh(obj.data);b.free();obj.data.update()
 report['repaired']=stats(obj)
 report['repaired']['glb_bytes']=export(obj,'horse-repaired.glb')
 assert report['repaired']['nonmanifold_edges']==0 and report['repaired']['degenerate_faces']==0
+runtime_mesh(obj,'full.mjs')
 for name,ratio in [('mid',.60),('low',.35)]:
     o=obj.copy();o.data=obj.data.copy();o.name='Parkur '+name
     bpy.context.collection.objects.link(o);select(o)
@@ -77,9 +83,7 @@ for name,ratio in [('mid',.60),('low',.35)]:
     st['eligible']=st['nonmanifold_edges']<=report['source']['nonmanifold_edges'] and st['degenerate_faces']==0 and st['source_to_lod']['p95_mm']<=5 and st['source_to_lod']['max_mm']<=25
     report['lods'][name]=st
     if name=='low' and st['eligible']:
-        p=b''.join(struct.pack('<hhh',round(v.co.x*10000),round(v.co.z*10000),round(-v.co.y*10000)) for v in o.data.vertices)
-        f=b''.join(struct.pack('<HHH',*tri.vertices) for tri in o.data.loop_triangles)
-        (OUT/'low.mjs').write_text('// Generated from warmblood.mjs with Blender; do not edit.\nexport const points="'+base64.b64encode(p).decode()+'";\nexport const faces="'+base64.b64encode(f).decode()+'";\n')
+        runtime_mesh(o,'low.mjs')
     bpy.data.objects.remove(o,do_unlink=True)
 select(obj)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'horse-source.blend'))

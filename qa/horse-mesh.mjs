@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {surface} from '../anatomy.mjs';
+import * as fullSource from '../assets/horse/full.mjs';
+import * as lowSource from '../assets/horse/low.mjs';
 import {foot,headMotion,jumpLeg,impulse} from '../stride.mjs';
 import {readFileSync} from 'node:fs';
 const report=JSON.parse(readFileSync(new URL('../assets/horse/audit.json',import.meta.url)));
@@ -8,7 +10,7 @@ const build={muzzle:0x674634,barrel:1,head:1,length:1,legs:1,neck:1,white:.4,soc
 for(const detail of ['full','low']){
   const geo=surface(horse,build,detail);
   const a=geo.attributes, n=a.position.count;
-  assert.equal(geo.index.count/3,detail==='full'?report.source.triangles:report.lods.low.triangles);
+  assert.equal(geo.index.count/3,detail==='full'?report.repaired.triangles:report.lods.low.triangles);
   assert.ok([...geo.index.array].every(i=>i<n));
   for(const name of ['position','normal','color','skinWeight','skinIndex','uv']){
     assert.equal(a[name].count,n);
@@ -41,3 +43,25 @@ for(let gait=1;gait<=3;gait++){
   }
 }
 console.log('12 gait combinations × 1001 phase samples; continuity, finite values and nonnegative hoof lift OK');
+
+for(const [detail,data] of Object.entries({full:fullSource,low:lowSource})){
+  const coords=new Int16Array(Uint8Array.from(atob(data.points),c=>c.charCodeAt(0)).buffer);
+  const faces=new Uint16Array(Uint8Array.from(atob(data.faces),c=>c.charCodeAt(0)).buffer);
+  const edges=new Map();
+  for(let i=0;i<faces.length;i+=3){
+    const [a,b,c]=faces.slice(i,i+3);
+    const u=[0,1,2].map(j=>coords[b*3+j]-coords[a*3+j]);
+    const v=[0,1,2].map(j=>coords[c*3+j]-coords[a*3+j]);
+    assert.ok([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]].some(x=>x!==0));
+    for(const [x,y] of [[a,b],[b,c],[c,a]]){
+      const k=Math.min(x,y)+':'+Math.max(x,y);edges.set(k,(edges.get(k)||0)+1);
+    }
+  }
+  assert.ok([...edges.values()].every(n=>n===2));
+  console.log(detail,'quantized mesh: every triangle has area; every edge has two faces');
+}
+const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+const precache=JSON.parse(sw.match(/const FILES=(\[[^;]+\])/)[1]);
+assert.ok(precache.includes('./assets/horse/full.mjs')&&precache.includes('./assets/horse/low.mjs'));
+for(const path of precache)if(path!=='./')readFileSync(new URL('../'+path,import.meta.url));
+console.log(precache.length,'offline precache paths available');

@@ -99,6 +99,8 @@ const assert=require('node:assert/strict');
     const rendered=await page.locator('#arena').evaluate(e=>({...e.dataset}));
     assert.equal(rendered.scene,scene,title);
     assert.ok(Number(rendered.calls)>0);
+    assert.equal(rendered.meshDetail,'low');
+    assert.equal(Number(rendered.meshTriangles),10422);
     if(title)assert.equal(rendered.course,title);
     console.log('Ride OK',scene,rendered.course);
  };
