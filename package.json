@@ -1,1 +1,1 @@
-{"type":"module","scripts":{"test":"node qa/rides.mjs"}}
+{"type":"module","scripts":{"test":"node qa/rides.mjs && node qa/stride.mjs"}}

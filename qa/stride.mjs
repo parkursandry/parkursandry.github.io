@@ -53,3 +53,44 @@ for(const gait of [1,2,3]){
  assert.ok(values.every((v,i)=>!i||Math.abs(v-values[i-1])<.08));
 }
 console.log('Three IMU pulse loops OK');
+
+// Verify contact-target travel against displacement at low speed and while
+// backing, before terrain transforms and reach constraints.
+import {visualTravel,solveLeg} from '../stride.mjs';
+let cases=0,unclipped=0,oldError=0,newError=0;
+for(const [gait,speed,backing] of [[1,.7,false],[1,1.8,false],[2,1.5,false],[2,3.7,false],[1,0,true]]){
+ for(const back of [false,true])for(const size of [.86,1,1.15]){
+    const travel=visualTravel(gait,speed,3.45,backing);
+    const strength=backing?.65:Math.min(1,speed/(gait===1?1.4:3));
+    const phase=.1,delta=.1;
+    const old=(foot(phase+delta,gait,back,.04,strength,0,size)[0]-foot(phase,gait,back,.04,strength,0,size)[0])*size;
+    const improved=(foot(phase+delta,gait,back,.04,strength,travel.stride,size,travel.weight)[0]-foot(phase,gait,back,.04,strength,travel.stride,size,travel.weight)[0])*size;
+    const expected=travel.stride*delta;
+    oldError+=Math.abs(expected-old);newError+=Math.abs(expected-improved);
+    // The existing anatomical reach cap can still limit the target.
+    const stance=gait===1?(back?.60:.62):(back?.405:.415);
+    const capped=Math.min(expected,.525*2*size/stance*delta);
+    assert.ok(Math.abs(capped-improved)<1e-10);
+    if(Math.abs(expected-capped)<1e-10)unclipped++;
+    cases++;
+ }
+}
+assert.equal(visualTravel(0,0,0).weight,0);
+assert.equal(visualTravel(1,.25,0).weight,0);
+let ik=0,oldMax=0,newMax=0;
+for(const back of [false,true])for(const scale of [.85,1,1.1]){
+ const U=(back?.60:.55)*scale,L=(back?.58:.588)*scale;
+ for(let down=.4;down<U+L-.01;down+=.025)for(let reach=-.8;reach<=.8;reach+=.05){
+    const p=solveLeg(U,L,back,reach,down);
+    const y=U*Math.cos(p.hip)+L*Math.cos(p.hip+p.knee);
+    const z=-U*Math.sin(p.hip)-L*Math.sin(p.hip+p.knee);
+    assert.ok(Math.abs(y-down)<1e-10);
+    assert.ok(Math.abs(z-p.reach)<1e-10);
+    const oldY=down*Math.min(1,(U+L-.002)/Math.hypot(reach,down));
+    oldMax=Math.max(oldMax,Math.abs(down-oldY));
+    newMax=Math.max(newMax,Math.abs(down-y));ik++;
+ }
+}
+assert.ok(newError<oldError);
+console.log(cases,'straight stance target checks,',unclipped,'unclipped; aggregate slide error before/after:',oldError.toFixed(5),newError.toFixed(5),'m');
+console.log(ik,'two-bone IK checks, max vertical target error before/after:',oldMax.toFixed(5),newMax.toFixed(5),'m');

@@ -1,6 +1,10 @@
-# Parkur Sandry · 6.2.0
+# Parkur Sandry · 6.3.0-rc1
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
+
+## Wersja przedprodukcyjna 6.3.0-rc1
+
+Poprawiono cele animacji podporu i kinematykę kończyn. [Audyt, dowody i warunki odbioru](qa/REALISM-6.3.md). Nie zmieniono zapisów i zasad rozgrywki.
 
 ## Postać i sprzęt w 6.2.0
 

@@ -16,12 +16,12 @@ function curve(keys,t){
     const l=left*d>0?2*left*d/(left+d):0,r=right*d>0?2*right*d/(right+d):0;
     return a+f*(l+f*(3*d-2*l-r+f*(l+r-2*d)));
 }
-export function foot(phase,gait,back,contact,strength,stride,size){
+export function foot(phase,gait,back,contact,strength,stride,size,travelWeight=strength){
     const g=profiles[gait]||profiles[1],idx=+back;
     const lead=gait===3&&contact>(back?.12:.30);
     const stance=g.stance[idx]+(lead?.021:0);
     const metres=stride>0?stride:gait===3?3.45:gait===2?2.1:1.55;
-    const reach=Math.min(.525,metres*stance/(2*size))*strength;
+    const reach=Math.min(.525,metres*stance/(2*size))*travelWeight;
     if(phase<=stance)return [reach*(2*phase/stance-1),0,-.095*strength*Math.sin(Math.PI*phase/stance)**2];
     const t=(phase-stance)/(1-stance),arc=curve(g.swing,t),flex=curve(g.fold,t);
     const p=t*t*(3-2*t);
@@ -29,6 +29,30 @@ export function foot(phase,gait,back,contact,strength,stride,size){
     const lift=g.peak[idx]*arc*strength*(lead?1.055:1);
     return [reach*sweep,lift,flex*strength*(back?-.31:.62)];
 }
+// Renderer only. Rhythm is distance-driven for walk/trot/backing; matching
+// that distance reduces artificial sliding in the straight-line stance target.
+export function visualTravel(gait, speed, canterStride, backing=false){
+    if(backing)return {stride:.8,weight:1};
+    if(!gait||speed<=.25)return {stride:0,weight:0};
+    const t=Math.min(1,(speed-.25)/.25);
+    return {stride:gait===1?1.55:gait===2?2.1:canterStride,weight:t*t*(3-2*t)};
+}
+
+// Two-bone sagittal IK with vertical priority. Previously clipping radial
+// distance shortened both axes, lifting the sole on a reachable ground plane.
+// Clip horizontal reach first, preserving requested height whenever possible.
+export function solveLeg(upper,lower,back,reach,down){
+    const max=upper+lower-.002;
+    const min=Math.abs(upper-lower)+.002;
+    const y=Math.min(max,Math.max(min,down));
+    const maxX=Math.sqrt(Math.max(0,max*max-y*y));
+    const z=Math.max(-maxX,Math.min(maxX,reach));
+    const d2=z*z+y*y;
+    const knee=Math.acos(Math.max(-1,Math.min(1,(d2-upper*upper-lower*lower)/(2*upper*lower))))*(back?1:-1);
+    const hip=Math.atan2(-z,y)-Math.atan2(lower*Math.sin(knee),upper+lower*Math.cos(knee));
+    return {hip,knee,reach:z,down:y};
+}
+
 // Vertical head excursion, sampled once per stride, not once per frame.
 const nod=[
     [0,0],[.1,.64,.98,.44,-.54,-1,-.38,.29,.86,.54,-.58,-.92,.1],

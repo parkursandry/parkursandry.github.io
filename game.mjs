@@ -1,5 +1,5 @@
 import {riderFace,ridingHat,character,coatShape} from './rider.mjs';
-import {foot,headMotion,jumpLeg,impulse} from './stride.mjs';
+import {foot,headMotion,jumpLeg,impulse,visualTravel,solveLeg} from './stride.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,mane,tailHair,timber} from './anatomy.mjs';
@@ -3888,10 +3888,9 @@ function mixHorseColor(base, tint, weight) {
 function poseGroundLeg(leg, reach, lift, rise) {
     const { hip, knee, hoof, upper, lower } = leg;
     const down = Math.max(0.35, leg.standing + rise - lift);
-    const distance = Math.min(upper + lower - 0.002, Math.hypot(reach, down));
-    const kneeAngle = Math.acos(Math.max(-1, Math.min(1, (distance * distance - upper * upper - lower * lower) / (2 * upper * lower)))) * (leg.back ? 1 : -1);
-    hip.rotation.x = Math.atan2(-reach, down) - Math.atan2(lower * Math.sin(kneeAngle), upper + lower * Math.cos(kneeAngle));
-    knee.rotation.x = kneeAngle;
+    const pose=solveLeg(upper,lower,leg.back,reach,down);
+    hip.rotation.x=pose.hip;
+    knee.rotation.x=pose.knee;
     hoof.rotation.x = -hip.rotation.x - kneeAngle + lift * (leg.back ? -0.5 : 0.8);
 }
 function animateGroundLeg(leg, cycle, contact, gait, strength, rise, stride=0, size=1) {
@@ -5212,6 +5211,7 @@ class World {
             strand.rotation.x=-.04*strength*Math.sin(this.phase-i*.55);
         }
         const animatedGait = ride.backRemaining>0 ? 1 : ride.gait;
+        const travel=visualTravel(ride.gait,ride.speed,ride.strideLength,ride.backRemaining>0);
         const contacts = legFootfalls(animatedGait, ride.lead);
         const motion=ride.backRemaining>0?-1:animatedGait===3?3*ride.lead:animatedGait;
         const changed=model.motion!==undefined&&motion!==model.motion;
@@ -5232,7 +5232,7 @@ class World {
                 continue;
             }
             const phase=(1+ride.rhythm-contacts[i])%1;
-            const [reach,stepHeight,flex]=foot(phase,animatedGait,back,contacts[i],strength,ride.strideLength,ride.horse.size);
+            const [reach,stepHeight,flex]=foot(phase,animatedGait,back,contacts[i],animatedGait?strength:0,travel.stride,ride.horse.size,travel.weight);
             const localX=hip.position.x*ride.horse.size,localZ=(leg.z+reach)*ride.horse.size;
             const X=ride.x+Math.cos(ride.a)*localX-Math.sin(ride.a)*localZ;
             const Z=ride.z+Math.sin(ride.a)*localX+Math.cos(ride.a)*localZ;
