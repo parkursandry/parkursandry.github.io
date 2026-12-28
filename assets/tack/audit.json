@@ -1,0 +1,109 @@
+{
+  "blender": "4.3.2",
+  "source": "original Parkur horse skin, fitted by ray casting",
+  "units": "m",
+  "parts": {
+    "pad": {
+      "vertices": 1058,
+      "triangles": 2112,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "binding": {
+      "vertices": 384,
+      "triangles": 768,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "seat": {
+      "vertices": 630,
+      "triangles": 1256,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "flaps": {
+      "vertices": 984,
+      "triangles": 1952,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "straps": {
+      "vertices": 600,
+      "triangles": 1184,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "metal": {
+      "vertices": 180,
+      "triangles": 360,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "tread": {
+      "vertices": 156,
+      "triangles": 304,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "girth": {
+      "vertices": 348,
+      "triangles": 692,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    }
+  },
+  "glb_bytes": 215604,
+  "triangles": 8628,
+  "low_parts": {
+    "pad": {
+      "vertices": 445,
+      "triangles": 886,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "binding": {
+      "vertices": 249,
+      "triangles": 498,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "seat": {
+      "vertices": 265,
+      "triangles": 526,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "flaps": {
+      "vertices": 417,
+      "triangles": 818,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "straps": {
+      "vertices": 256,
+      "triangles": 496,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "metal": {
+      "vertices": 116,
+      "triangles": 232,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "tread": {
+      "vertices": 67,
+      "triangles": 126,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    },
+    "girth": {
+      "vertices": 147,
+      "triangles": 290,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0
+    }
+  },
+  "low_triangles": 3872,
+  "low_glb_bytes": 101484
+}
