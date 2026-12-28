@@ -16,10 +16,14 @@ function curve(keys,t){
     const l=left*d>0?2*left*d/(left+d):0,r=right*d>0?2*right*d/(right+d):0;
     return a+f*(l+f*(3*d-2*l-r+f*(l+r-2*d)));
 }
+export function stanceDuration(gait,back,contact){
+    const g=profiles[gait]||profiles[1];
+    return g.stance[+back]+(gait===3&&contact>(back?.12:.30)?.021:0);
+}
 export function foot(phase,gait,back,contact,strength,stride,size){
     const g=profiles[gait]||profiles[1],idx=+back;
     const lead=gait===3&&contact>(back?.12:.30);
-    const stance=g.stance[idx]+(lead?.021:0);
+    const stance=stanceDuration(gait,back,contact);
     const metres=stride>0?stride:gait===3?3.45:gait===2?2.1:1.55;
     const reach=Math.min(.525,metres*stance/(2*size))*strength;
     if(phase<=stance)return [reach*(2*phase/stance-1),0,-.095*strength*Math.sin(Math.PI*phase/stance)**2];

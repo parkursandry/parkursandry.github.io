@@ -1,5 +1,6 @@
 import {riderFace,ridingHat,character,coatShape} from './rider.mjs';
-import {foot,headMotion,jumpLeg,impulse} from './stride.mjs';
+import {foot,headMotion,jumpLeg,impulse,stanceDuration} from './stride.mjs';
+import {plantedTarget,reachDrop,solveContact} from './contact-ik.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,syncHorseLOD,mane,tailHair,timber} from './anatomy.mjs';
@@ -14,6 +15,7 @@ import {venues,venue,horizon} from './venues.mjs';
 import * as Three from './vendor/three.module.min.js';
 import {batch,sky,quality,padInput,railPose,breeds,generate,readLayout,feedback,rivals} from './riding.mjs';
 const classic=new URLSearchParams(location.search).has('classic');
+const diagnostics=new URLSearchParams(location.search).has('diagnostics');
 const T = classic ? (() => {
 // Small WebGL renderer used when the Three.js package is unavailable at build time.
 const DoubleSide = 2, SRGBColorSpace = 'srgb', RepeatWrapping = 1000, PCFShadowMap = 1, ACESFilmicToneMapping = 4;
@@ -5216,8 +5218,62 @@ class World {
         const motion=ride.backRemaining>0?-1:animatedGait===3?3*ride.lead:animatedGait;
         const changed=model.motion!==undefined&&motion!==model.motion;
         model.motion=motion;
+        // Plant the visible hoof in world space while it bears weight. A
+        // small bounded release allows tight turns and prevents impossible IK.
+        const useContact=!classic&&!ride.flight;
+        let targets=[];
+        if(useContact){
+            model.body.updateWorldMatrix(true,false);
+            let required=0;
+            const size=ride.horse.size,still=strength<.025;
+            for(const [i,leg] of model.legs.entries()){
+                const phase=(1+ride.rhythm-contacts[i])%1;
+                const stride=ride.backRemaining>0?.8:ride.strideLength;
+                const [reach,lift,flex]=still?[0,0,0]:foot(phase,animatedGait,leg.back,contacts[i],strength,stride,size);
+                const support=still||phase<=stanceDuration(animatedGait,leg.back,contacts[i]);
+                const localX=leg.hip.position.x*size,localZ=(leg.z+reach)*size;
+                const nominal={x:ride.x+Math.cos(ride.a)*localX-Math.sin(ride.a)*localZ,z:ride.z+Math.sin(ride.a)*localX+Math.cos(ride.a)*localZ};
+                const plant=plantedTarget(leg.contactAnchor,nominal,support,snap||changed||still||!leg.contactSupport,.22*size);
+                leg.contactAnchor=plant.anchor;leg.contactSupport=support;
+                const {x,z}=plant.point;
+                const grade=ride.course.valley?Math.atan(valley.grade(x,z,ride.a)):0;
+                // The hoof pivot sits just above the sole. Terrain slope rotates the hoof below.
+                const point=v(x,altitude(x,z)+size*(.077*Math.cos(grade)+lift),z);
+                const local=model.body.worldToLocal(point.clone()).sub(leg.hip.position);
+                if(support)required=Math.max(required,reachDrop(local.x,local.y,local.z,leg.upper,leg.lower));
+                targets.push({point,support,flex,lift,grade});
+            }
+            const drop=Math.min(.14,required);
+            model.contactDrop=snap?drop:Math.max(drop,(model.contactDrop||0)*Math.exp(-Math.max(0,dt)*12));
+            model.body.position.y-=model.contactDrop;
+            model.body.updateWorldMatrix(true,false);
+        }else{
+            model.contactDrop=0;
+            for(const leg of model.legs){leg.contactAnchor=null;leg.contactSupport=false;leg.lastContactPoint=null;}
+        }
+        let maxContactGap=0,maxContactSlip=0,supportCount=0;
         for (const [i, leg] of model.legs.entries()){
             const { hip, knee, hoof, back } = leg;
+            if(useContact){
+                const target=targets[i],local=model.body.worldToLocal(target.point.clone()).sub(hip.position);
+                const solution=solveContact(local.x,local.y,local.z,leg.upper,leg.lower,back);
+                hip.rotation.set(solution.pitch,0,solution.roll,'ZXY');
+                knee.rotation.x=solution.knee;
+                if(target.support){
+                    const desired=new T.Quaternion().setFromEuler(new T.Euler(target.grade,-ride.a,0,'YXZ'));
+                    hoof.quaternion.copy(knee.getWorldQuaternion(new T.Quaternion()).invert().multiply(desired));
+                    const actual=hoof.getWorldPosition(v(0,0,0));
+                    maxContactGap=Math.max(maxContactGap,Math.abs(actual.y-target.point.y));
+                    if(leg.lastContactPoint&&!snap&&!changed)maxContactSlip=Math.max(maxContactSlip,Math.hypot(actual.x-leg.lastContactPoint.x,actual.z-leg.lastContactPoint.z));
+                    leg.lastContactPoint=actual;supportCount++;
+                }else{
+                    hoof.rotation.set(-solution.pitch-solution.knee+target.lift*(back?-.5:.8)+target.flex+target.grade-model.body.rotation.x,0,-solution.roll);
+                    leg.lastContactPoint=null;
+                }
+                leg.blend=null;
+                continue;
+            }
+            if(!classic){hip.rotation.z=0;hoof.rotation.z=0;hoof.rotation.y=0;}
             if(changed)leg.blend={angles:[hip.rotation.x,knee.rotation.x,hoof.rotation.x],time:0};
             if(snap||ride.flight)leg.blend=null;
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
@@ -5412,7 +5468,33 @@ class World {
             }else if(this.camera.view?.enabled)this.camera.clearViewOffset();
         }
         this.renderer.render(this.scene, this.camera);
+        if(!classic){
+            canvas.dataset.contactSupport=String(supportCount);
+            canvas.dataset.contactGapMm=String(Math.round(maxContactGap*1000));
+            canvas.dataset.contactSlipMm=String(Math.round(maxContactSlip*1000));
+        }
         if(!classic&&snap){canvas.dataset.calls=this.renderer.info.render.calls;canvas.dataset.meshDetail=model.meshDetail;canvas.dataset.meshTriangles=String(model.skin.geometry.index.count/3);}
+        if(diagnostics&&!classic){
+            const output=document.getElementById('ride-diagnostics');
+            const now=performance.now(),active=view==='ride'&&!snap&&dt>0;
+            output.hidden=!active;
+            if(active){
+                const frames=this.diagnosticFrames??(this.diagnosticFrames=[]);
+                const interval=now-(this.diagnosticLast??now);
+                if(interval>0&&interval<1000){frames.push(interval);if(frames.length>120)frames.shift();}
+                this.diagnosticLast=now;
+                if(frames.length>=10&&now-(this.diagnosticRefresh||0)>500){
+                    const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.ceil(sorted.length*.95)-1];
+                    const fps=1000/(frames.reduce((sum,n)=>sum+n,0)/frames.length);
+                    const gap=Number(canvas.dataset.contactGapMm),slip=Number(canvas.dataset.contactSlipMm);
+                    output.textContent=`FPS ${fps.toFixed(1)} · P95 ${p95.toFixed(1)} ms
+LOD ${model.meshDetail} · ${model.skin.geometry.index.count/3} trójkątów
+Podparcie ${supportCount}/4 · błąd celu ${gap} mm
+Przesuw kopyta/klatkę ${slip} mm`;
+                    this.diagnosticRefresh=now;
+                }
+            }else{this.diagnosticFrames=[];this.diagnosticLast=null;}
+        }
     }
 }
 

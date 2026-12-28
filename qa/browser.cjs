@@ -26,6 +26,7 @@ const assert=require('node:assert/strict');
  }finally{release()}
  await navigation;
  assert.equal(await page.locator('#startup').count(),0);
+ assert.equal(await page.locator('#ride-diagnostics').isHidden(),true);
  assert.equal(await page.locator('#menu').evaluate(e=>e.inert),false);
  console.log('Cold start with delayed lobby OK');
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
@@ -103,6 +104,9 @@ const assert=require('node:assert/strict');
     assert.ok(Number(rendered.calls)>0);
     assert.equal(rendered.meshDetail,'low');
     assert.equal(Number(rendered.meshTriangles),10422);
+    assert.ok(Number.isFinite(Number(rendered.contactGapMm)));
+    assert.ok(Number(rendered.contactSupport)>=0&&Number(rendered.contactSupport)<=4);
+    assert.ok(Number.isFinite(Number(rendered.contactSlipMm)));
     if(title)assert.equal(rendered.course,title);
     console.log('Ride OK',scene,rendered.course);
  };
