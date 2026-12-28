@@ -2,7 +2,7 @@ import {riderFace,ridingHat,character,coatShape} from './rider.mjs';
 import {foot,headMotion,jumpLeg,impulse} from './stride.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
-import {bindHorse,mane,tailHair,timber} from './anatomy.mjs';
+import {bindHorse,syncHorseLOD,mane,tailHair,timber} from './anatomy.mjs';
 import {contact,fenceShade,ground as shadeGround} from './finish.mjs';
 import {eventCard,pacer,yard} from './series.mjs';
 import {archive,sample,routeKey,trackCoach} from './academy.mjs';
@@ -5394,6 +5394,11 @@ class World {
         this.camera.lookAt(this.target);
         if(!classic){
             sky(this,ride,dt);
+            // Do not change the mesh while airborne. Pixel ratio changes are already averaged by sky().
+            if(!ride.flight){
+                syncHorseLOD(model,this.q,this.renderer.getPixelRatio(),touchDevice);
+                syncHorseLOD(this.companion,this.q,this.renderer.getPixelRatio(),touchDevice);
+            }
             shadeGround(this.shadow,model,Math.max(0,ride.y),ride.course.valley?valley.elevation:null,this.renderer.shadowMap.enabled);
             venue(this,arenaVenue);
             this.extra.visible=!ride.course.trail;

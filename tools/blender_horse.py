@@ -82,8 +82,8 @@ for name,ratio in [('mid',.60),('low',.35)]:
     st['glb_bytes']=export(o,'horse-'+name+'.glb')
     st['eligible']=st['nonmanifold_edges']<=report['source']['nonmanifold_edges'] and st['degenerate_faces']==0 and st['source_to_lod']['p95_mm']<=5 and st['source_to_lod']['max_mm']<=25
     report['lods'][name]=st
-    if name=='low' and st['eligible']:
-        runtime_mesh(o,'low.mjs')
+    if st['eligible']:
+        runtime_mesh(o,name+'.mjs')
     bpy.data.objects.remove(o,do_unlink=True)
 select(obj)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'horse-source.blend'))

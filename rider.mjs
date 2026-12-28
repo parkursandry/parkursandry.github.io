@@ -97,8 +97,12 @@ export const characters=[
  ['Adam','#cd9070','#39271c','#5a412b',.015,1.055,.006,0,'31',0x372520],
  ['Filip','#ebb48c','#724d33','#527887',.045,1.02,.003,8,'',0x855634],
  ['Leon','#995b3f','#302120','#391f16',-.03,1.06,.004,0,'69',0x211916],
- ['Michał','#dda580','#47281e','#415b45',.06,1.04,.008,0,'19',0x49322a]
-].map(([name,skin,brow,iris,jaw,width,nose,freckles,beard,hair],id)=>({name,skin,brow,iris,jaw,width,nose,freckles,beard,hair,male:id>=4,id}));
+ ['Michał','#dda580','#47281e','#415b45',.06,1.04,.008,0,'19',0x49322a],
+ ['Zofia','#f3c4a4','#775643','#5c7883',.13,1.01,.003,7,'',0x745038],
+ ['Nadia','#a97856','#392724','#57422e',.08,.96,.006,0,'',0x251d1a],
+ ['Oskar','#e6a980','#704535','#61704a',.025,.99,.004,12,'25',0x68422b],
+ ['Aleksander','#b67c56','#362820','#3c3028',.01,1.08,.007,0,'45',0x302721]
+].map(([name,skin,brow,iris,jaw,width,nose,freckles,beard,hair],id)=>({name,skin,brow,iris,jaw,width,nose,freckles,beard,hair,male:(id>=4&&id<=7)||id>=10,id}));
 const key='parkur-avatar-v1';
 export let character=characters[0];
 try{character=characters[Number(localStorage.getItem(key))]||characters[0]}catch{}
