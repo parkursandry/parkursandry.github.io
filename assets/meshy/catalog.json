@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "status": "awaiting_meshy",
+  "horseAssets": [
+    {
+      "breedIndex": 0,
+      "existingName": "Luna",
+      "breed": "Wielkopolski",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Polish sport warmblood, balanced athletic frame, bay. Preserve existing horse coat (Siwa) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Siwa"
+    },
+    {
+      "breedIndex": 1,
+      "existingName": "Kasztan",
+      "breed": "Małopolski",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Polish Anglo-Arab type, refined athletic head, chestnut. Preserve existing horse coat (Kasztanowaty) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Kasztanowaty"
+    },
+    {
+      "breedIndex": 2,
+      "existingName": "Orion",
+      "breed": "Fryzyjski",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Friesian, powerful arched neck, black coat, restrained feathering. Preserve existing horse coat (Kary) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Kary"
+    },
+    {
+      "breedIndex": 3,
+      "existingName": "Atlas",
+      "breed": "Holsztyński",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Holsteiner, powerful sport jumping build, dark bay. Preserve existing horse coat (Duży gniady) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Duży gniady"
+    },
+    {
+      "breedIndex": 4,
+      "existingName": "Nela",
+      "breed": "Hanowerski",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Hanoverian, harmonious warmblood conformation, chestnut. Preserve existing horse coat (Duża bułana) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Duża bułana"
+    },
+    {
+      "breedIndex": 5,
+      "existingName": "Figa",
+      "breed": "Kuc sportowy",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: adult sport pony, compact athletic proportions, grey. Preserve existing horse coat (Kucyk) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Kucyk"
+    },
+    {
+      "breedIndex": 6,
+      "existingName": "Iskra",
+      "breed": "Arabski",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Arabian, refined concave profile, high tail carriage, grey. Preserve existing horse coat (Gniada) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Gniada"
+    },
+    {
+      "breedIndex": 7,
+      "existingName": "Hektor",
+      "breed": "KWPN",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Dutch warmblood, athletic jumping conformation, bay. Preserve existing horse coat (Kary) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Kary"
+    },
+    {
+      "breedIndex": 8,
+      "existingName": "Perła",
+      "breed": "Selle Français",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: French sport warmblood, strong hindquarters, grey. Preserve existing horse coat (Izabelowata) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Izabelowata"
+    },
+    {
+      "breedIndex": 9,
+      "existingName": "Rubin",
+      "breed": "Pełna krew",
+      "prompt": "Photorealistic anatomically accurate adult equine 3D asset. Use authorized multi-view reference photographs. Correct skeletal proportions, joints, shoulder, pelvis, tendons, hooves, eyes, ears and muzzle. Neutral standing pose with four separated legs, natural weight distribution. Separate mane, tail, eyes and hooves. Clean deformation-friendly topology, UV mapping, PBR coat, quadruped rigging ready. Full body, no ground, no rider, no tack, no baked shadows. Reject cartoon, toy, plastic, merged or extra limbs, malformed joints. Breed and coat: Thoroughbred, lean long-legged athletic build, dark bay. Preserve existing horse coat (Ciemnogniady) as a selectable variant.",
+      "status": "awaiting_generation",
+      "source": null,
+      "license": null,
+      "existingCoat": "Ciemnogniady"
+    }
+  ],
+  "riderAssets": [
+    {
+      "avatarId": 0,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, woman, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 1,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, woman, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 2,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, woman, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 3,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, woman, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 4,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, man, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 5,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, man, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 6,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, man, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 7,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, man, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 8,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, woman, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 9,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, woman, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 10,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, man, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    },
+    {
+      "avatarId": 11,
+      "status": "awaiting_generation",
+      "prompt": "Original photorealistic adult equestrian athlete, man, natural proportions, distinct face and build, fitted riding clothing, separate helmet and boots, neutral rigging pose, clean UV and deformation-ready topology, PBR, no horse or background."
+    }
+  ],
+  "propAssets": [
+    {
+      "name": "jump saddle",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian jump saddle, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "bridle and reins",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian bridle and reins, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "stirrups",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian stirrups, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "saddle pad",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian saddle pad, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "protective boots",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian protective boots, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "stable stall",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian stable stall, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "paddock fence",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian paddock fence, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "indoor arena",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian indoor arena, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "grandstand",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian grandstand, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "judges booth",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian judges booth, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "vertical jump",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian vertical jump, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "oxer",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian oxer, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "triple bar",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian triple bar, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "wall jump",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian wall jump, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "water tray",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian water tray, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "cross-country obstacle",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian cross-country obstacle, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "tree",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian tree, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "shrub",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian shrub, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "rock",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian rock, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    },
+    {
+      "name": "bridge",
+      "status": "awaiting_generation",
+      "prompt": "Original realistic modular equestrian bridge, correct real-world scale, clean UV and topology, PBR materials, independent game-ready GLB, no scene or background."
+    }
+  ]
+}

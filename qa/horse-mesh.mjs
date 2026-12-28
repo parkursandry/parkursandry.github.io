@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import {surface} from '../anatomy.mjs';
+import {surface,bindHorse,syncHorseLOD,chooseHorseLOD} from '../anatomy.mjs';
+import * as T from '../vendor/three.module.min.js';
+import {characters,chooseCharacter,character} from '../rider.mjs';
+import * as midSource from '../assets/horse/mid.mjs';
 import * as fullSource from '../assets/horse/full.mjs';
 import * as lowSource from '../assets/horse/low.mjs';
 import {foot,headMotion,jumpLeg,impulse} from '../stride.mjs';
@@ -7,10 +10,10 @@ import {readFileSync} from 'node:fs';
 const report=JSON.parse(readFileSync(new URL('../assets/horse/audit.json',import.meta.url)));
 const horse={name:'Luna',color:0x9b6244,mane:0x392215};
 const build={muzzle:0x674634,barrel:1,head:1,length:1,legs:1,neck:1,white:.4,socks:[true,false,false,true]};
-for(const detail of ['full','low']){
+for(const detail of ['full','mid','low']){
   const geo=surface(horse,build,detail);
   const a=geo.attributes, n=a.position.count;
-  assert.equal(geo.index.count/3,detail==='full'?report.repaired.triangles:report.lods.low.triangles);
+  assert.equal(geo.index.count/3,detail==='full'?report.repaired.triangles:report.lods[detail].triangles);
   assert.ok([...geo.index.array].every(i=>i<n));
   for(const name of ['position','normal','color','skinWeight','skinIndex','uv']){
     assert.equal(a[name].count,n);
@@ -44,7 +47,7 @@ for(let gait=1;gait<=3;gait++){
 }
 console.log('12 gait combinations × 1001 phase samples; continuity, finite values and nonnegative hoof lift OK');
 
-for(const [detail,data] of Object.entries({full:fullSource,low:lowSource})){
+for(const [detail,data] of Object.entries({full:fullSource,mid:midSource,low:lowSource})){
   const coords=new Int16Array(Uint8Array.from(atob(data.points),c=>c.charCodeAt(0)).buffer);
   const faces=new Uint16Array(Uint8Array.from(atob(data.faces),c=>c.charCodeAt(0)).buffer);
   const edges=new Map();
@@ -62,6 +65,31 @@ for(const [detail,data] of Object.entries({full:fullSource,low:lowSource})){
 }
 const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const precache=JSON.parse(sw.match(/const FILES=(\[[^;]+\])/)[1]);
-assert.ok(precache.includes('./assets/horse/full.mjs')&&precache.includes('./assets/horse/low.mjs'));
+assert.ok(precache.includes('./assets/horse/full.mjs')&&precache.includes('./assets/horse/low.mjs')&&precache.includes('./assets/horse/mid.mjs'));
 for(const path of precache)if(path!=='./')readFileSync(new URL('../'+path,import.meta.url));
 console.log(precache.length,'offline precache paths available');
+
+assert.equal(chooseHorseLOD('auto',1,true),'mid');
+assert.equal(chooseHorseLOD('auto',1,false),'full');
+assert.equal(chooseHorseLOD('auto',.78,true,'mid'),'low');
+assert.equal(chooseHorseLOD('auto',1.01,true,'low'),'low');
+assert.equal(chooseHorseLOD('auto',1.06,true,'low'),'mid');
+assert.equal(chooseHorseLOD('auto',1.20,true,'mid'),'mid');
+assert.equal(chooseHorseLOD('auto',1.39,true,'mid'),'full');
+assert.equal(chooseHorseLOD('balanced',2,false),'mid');
+const body=new T.Bone(),neck=new T.Bone(),head=new T.Bone();
+body.add(neck);neck.add(head);
+const legs=Array.from({length:4},()=>{const hip=new T.Bone(),knee=new T.Bone(),hoof=new T.Bone();body.add(hip);hip.add(knee);knee.add(hoof);return {hip,knee,hoof}});
+const model={body,neck,head,legs};bindHorse(model,horse,build);
+const skeleton=model.skin.skeleton;model.skin.morphTargetInfluences[0]=.61;
+for(const [q,detail] of [['balanced','mid'],['low','low'],['high','full']]){
+ assert.equal(syncHorseLOD(model,q,1,true),true);
+ assert.equal(model.meshDetail,detail);assert.equal(model.skin.skeleton,skeleton);
+ assert.equal(model.skin.morphTargetInfluences[0],.61);
+}
+assert.equal(syncHorseLOD(model,'high',2,false),false);
+assert.equal(characters.length,12);assert.equal(characters.filter(c=>c.male).length,6);
+assert.equal(characters.filter(c=>!c.male).length,6);
+assert.deepEqual(characters.slice(0,8).map(c=>c.name),['Sandra','Maja','Lena','Julia','Adam','Filip','Leon','Michał']);
+globalThis.localStorage={setItem:(k,v)=>assert.equal(v,'9')};assert.ok(chooseCharacter(9));assert.equal(character.name,'Nadia');
+console.log('LOD switching preserves skeleton and breathing; 12 avatars, old ID mapping intact');

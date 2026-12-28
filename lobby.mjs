@@ -93,7 +93,7 @@ function previewRider(changed=false){
  for(const [i,b] of [...sex.children].entries())b.setAttribute('aria-pressed',String(i===Number(a.male)))
  for(const b of turns.children)b.setAttribute('aria-pressed',String((b.dataset.angle===''?null:Number(b.dataset.angle))===yaw))
  for(const [i,b] of [...options.children].entries()){
-   const item=characters[i+Number(a.male)*4]
+   const item=characters.filter(c=>c.male===a.male)[i]
    b.textContent=item.name;b.dataset.avatar=item.id
    b.setAttribute('aria-pressed',String(item===a))
    b.style.setProperty('--swatch',item.skin)
@@ -107,7 +107,7 @@ function pick(id){
  previewRider(true)
 }
 for(const [i,label] of ['Kobieta','Mężczyzna'].entries())sex.append(button(label,()=>pick(last[i])))
-for(let i=0;i<4;i++)options.append(button('',e=>pick(Number(e.currentTarget.dataset.avatar))))
+for(let i=0;i<6;i++)options.append(button('',e=>pick(Number(e.currentTarget.dataset.avatar))))
 for(const [label,angle] of [['Przód',180],['Półprofil',142],['Profil',90],['Sylwetka',null]]){
  const b=button(label,()=>{yaw=angle;previewRider()});b.dataset.angle=angle===null?'':angle;turns.append(b)
 }

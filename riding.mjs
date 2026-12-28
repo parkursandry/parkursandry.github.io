@@ -21,7 +21,7 @@ export function batch(root){
 }
 export function quality(w){
   const level=value('quality')||'auto';
-  const ratios={low:.72,auto:matchMedia('(pointer:coarse)').matches?1.2:1.3,high:1.6,ultra:2};
+  const ratios={low:.72,balanced:1,auto:matchMedia('(pointer:coarse)').matches?1.2:1.3,high:1.6,ultra:2};
   w.renderer.setPixelRatio(Math.min(devicePixelRatio,ratios[level]));
   w.q=level;w.times=0;w.frames=0;
 }

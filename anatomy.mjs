@@ -2,12 +2,15 @@ import * as T from './vendor/three.module.min.js';
 import {createNoise2D} from './vendor/simplex-noise.mjs';
 import {points,faces} from './assets/horse/full.mjs';
 import * as lowMesh from './assets/horse/low.mjs';
+import * as midMesh from './assets/horse/mid.mjs';
 
 const decode=str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer;
 const sourceMesh={xyz:new Int16Array(decode(points)),triangles:new Uint16Array(decode(faces))};
 const mobileMesh={xyz:new Int16Array(decode(lowMesh.points)),triangles:new Uint16Array(decode(lowMesh.faces))};
+const balancedMesh={xyz:new Int16Array(decode(midMesh.points)),triangles:new Uint16Array(decode(midMesh.faces))};
+const meshes={full:sourceMesh,mid:balancedMesh,low:mobileMesh};
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-const caches={full:new Map(),low:new Map()};
+const caches={full:new Map(),mid:new Map(),low:new Map()};
 let patternSeed=133;
 const fleck=createNoise2D(()=>((patternSeed=Math.imul(patternSeed,1664525)+1013904223>>>0)/4294967296));
 const fur=new Uint8Array(256*256*4);
@@ -25,8 +28,8 @@ grain.generateMipmaps=true;grain.needsUpdate=true;
 // Bind coordinates are relative to the centre of the rib cage. Blend the
 // shoulder and thigh gradually into the trunk while keeping the cannon rigid.
 export function surface(horse,b,detail='full'){
-    const mode=detail==='low'?'low':'full';
-    const cache=caches[mode],{xyz,triangles}=mode==='low'?mobileMesh:sourceMesh;
+    const mode=Object.hasOwn(meshes,detail)?detail:'full';
+    const cache=caches[mode],{xyz,triangles}=meshes[mode];
     if(cache.has(horse))return cache.get(horse);
     const geo=new T.BufferGeometry(),pos=[],colors=[],bones=[],weights=[],uv=[];
     const roots=new T.Color(horse.mane).multiplyScalar(.64);
@@ -125,8 +128,8 @@ const coat=new T.MeshPhysicalMaterial({vertexColors:true,map:grain,roughness:.44
 export function bindHorse(model,horse,build){
     const {body,neck,head,legs}=model;
     const joints=[body,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.hoof])];
-    // Use the repaired Blender mesh for Auto/High/Ultra; Low uses the lighter version.
-    const detail=globalThis.document?.getElementById('quality')?.value==='low'?'low':'full';
+    const quality=globalThis.document?.getElementById('quality')?.value||'auto';
+    const detail=chooseHorseLOD(quality,1,globalThis.matchMedia?.('(pointer:coarse)').matches??false);
     const skin=new T.SkinnedMesh(surface(horse,build,detail),coat);
     skin.castShadow=skin.receiveShadow=true;skin.frustumCulled=false;
     body.add(skin);
@@ -134,6 +137,31 @@ export function bindHorse(model,horse,build){
     skin.bind(new T.Skeleton(joints));
     model.skin=skin;
     model.meshDetail=detail;
+    model.horseAsset={horse,build};
+}
+// Hysteresis preserves detail until a meaningful resolution change; never changes the skeleton.
+export function chooseHorseLOD(quality,ratio,mobile,current){
+    if(quality==='low')return 'low';
+    if(quality==='balanced')return 'mid';
+    if(quality==='high'||quality==='ultra')return 'full';
+    if(!current)return mobile?'mid':'full';
+    if(current==='low')return ratio>=1.05?'mid':'low';
+    if(current==='full')return ratio<.93?'mid':'full';
+    if(ratio<.79)return 'low';
+    if(ratio>=(mobile?1.38:1.15))return 'full';
+    return 'mid';
+}
+export function syncHorseLOD(model,quality,ratio,mobile){
+    if(!model?.skin||!model.horseAsset)return false;
+    const next=chooseHorseLOD(quality,ratio,mobile,model.meshDetail);
+    if(next===model.meshDetail)return false;
+    const breath=model.skin.morphTargetInfluences?.[0]??0;
+    const {horse,build}=model.horseAsset;
+    model.skin.geometry=surface(horse,build,next);
+    model.skin.updateMorphTargets();
+    model.skin.morphTargetInfluences[0]=breath;
+    model.meshDetail=next;
+    return true;
 }
 
 // Tapered bundles, grouped so a swish propagates across the tail.
