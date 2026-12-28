@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import * as T from '../vendor/three.module.min.js';
+import {atlasGeometry} from '../atlas-preview.mjs';
+const g=atlasGeometry(T);
+assert.equal(g.attributes.position.count,11039);
+assert.equal(g.index.count,21999*3);
+assert.equal(g.attributes.color.count,11039);
+assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+assert.ok(g.attributes.position.array.every(Number.isFinite));
+assert.ok(g.attributes.normal.array.every(Number.isFinite));
+assert.ok(Math.abs(g.boundingBox.min.y)<.01);
+assert.ok(Math.abs(g.boundingBox.max.y-2.4)<.02);
+console.log('Atlas TripoSR: 11,039 vertices; 21,999 triangles; coordinates/indices/colors and height verified');

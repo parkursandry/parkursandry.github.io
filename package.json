@@ -1,1 +1,1 @@
-{"type":"module","scripts":{"test":"node qa/rides.mjs && node qa/horse-mesh.mjs"}}
+{"type":"module","scripts":{"test":"node qa/rides.mjs && node qa/horse-mesh.mjs && node qa/atlas-preview.mjs"}}
