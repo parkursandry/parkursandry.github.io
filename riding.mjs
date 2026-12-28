@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {nextRatio} from './performance.mjs';
 export const breeds=['Wielkopolski','Małopolski','Fryzyjski','Holsztyński','Hanowerski','Kuc sportowy','Arabski','KWPN','Selle Français','Pełna krew'];
 const value=id=>document.getElementById(id)?.value;
 export function batch(root){
@@ -23,19 +24,15 @@ export function quality(w){
   const level=value('quality')||'auto';
   const ratios={low:.72,auto:matchMedia('(pointer:coarse)').matches?1.2:1.3,high:1.6,ultra:2};
   w.renderer.setPixelRatio(Math.min(devicePixelRatio,ratios[level]));
-  w.q=level;w.times=0;w.frames=0;
+  w.q=level;
 }
 const light={day:[0xa4c5dc,0xffefd9,1.63,3.04],sunset:[0xf6c29d,0xffb278,1.55,2.65],night:[0x283b61,0xc3deff,1.84,1.92],dawn:[0xd6c6d6,0xffd0ab,1.8,1.9]};
 export function sky(w,r,dt){
   if(w.q!==value('quality'))quality(w);
-  if(dt>0&&w.q==='auto'){
-    w.times+=dt;w.frames++;
-    if(w.times>3){
-      const fps=w.frames/w.times,ratio=w.renderer.getPixelRatio();
-      const next=Math.max(.65,Math.min(devicePixelRatio,1.45,ratio+(fps<28?-.12:fps>54?.08:0)));
-      if(next!==ratio)w.renderer.setPixelRatio(next);
-      w.times=w.frames=0;
-    }
+  if(w.q==='auto'&&w.frameReport&&w.frameReport!==w.adaptedReport){
+    w.adaptedReport=w.frameReport;
+    const ratio=w.renderer.getPixelRatio(),next=nextRatio(ratio,devicePixelRatio,w.frameReport);
+    if(Math.abs(next-ratio)>.001)w.renderer.setPixelRatio(next);
   }
   const time=value('daytime')||'day', weather=value('weather'), scene=w.scene;
   if(w.skyKey!==time+weather+w.q){

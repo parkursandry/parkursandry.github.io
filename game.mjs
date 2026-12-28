@@ -1,5 +1,7 @@
 import {riderFace,ridingHat,character,coatShape} from './rider.mjs';
 import {foot,headMotion,jumpLeg,impulse,visualTravel,solveLeg} from './stride.mjs';
+import {pasternAngle,solveDistalLeg,solveLimb} from './rig.mjs';
+import {FrameMeter} from './performance.mjs';
 import {sand as sandFinish,photo as terrainPhoto} from './materials.mjs';
 import {woodland,soil,verges,perimeter,fenceDetails,ridge} from './landscape.mjs';
 import {bindHorse,mane,tailHair,timber} from './anatomy.mjs';
@@ -3885,18 +3887,19 @@ function mixHorseColor(base, tint, weight) {
         0
     ].reduce((color, shift)=>color | Math.round((base >> shift & 255) * (1 - weight) + (tint >> shift & 255) * weight) << shift, 0);
 }
-function poseGroundLeg(leg, reach, lift, rise) {
+function poseGroundLeg(leg, reach, lift, rise, flex=0) {
     const { hip, knee, hoof, upper, lower } = leg;
     const down = Math.max(0.35, leg.standing + rise - lift);
-    const pose=solveLeg(upper,lower,leg.back,reach,down);
+    const pose=leg.fetlock?solveDistalLeg(upper,lower,leg.pastern,leg.back,reach,down,pasternAngle(lift,flex,leg.back)):solveLeg(upper,lower,leg.back,reach,down);
     hip.rotation.x=pose.hip;
     knee.rotation.x=pose.knee;
-    hoof.rotation.x = -hip.rotation.x - kneeAngle + lift * (leg.back ? -0.5 : 0.8);
+    if(leg.fetlock)leg.fetlock.rotation.x=pose.pastern;
+    hoof.rotation.x = (leg.fetlock?pose.hoof:-hip.rotation.x-knee.rotation.x) + lift * (leg.back ? -0.5 : 0.8);
 }
 function animateGroundLeg(leg, cycle, contact, gait, strength, rise, stride=0, size=1) {
     const phase = ((cycle - contact) % 1 + 1) % 1;
     const [reach,lift,flex]=foot(phase,gait,leg.back,contact,strength,stride,size);
-    poseGroundLeg(leg,reach,lift,rise);
+    poseGroundLeg(leg,reach,lift,rise,flex);
     leg.hoof.rotation.x+=flex;
 }
 function parentPoint(node, point) {
@@ -3919,19 +3922,23 @@ function poseReins(model) {
         const side = i ? 1 : -1;
         const limb=model.limbs[i], lean=Math.max(0,-model.rider.rotation.x);
         const follow=.047*Math.sin(model.neck.rotation.x);
-        const hand=v(side*(.205+.049*lean),.31+.085*lean-follow,-.31-.148*lean+follow);
+        let hand=v(side*(.205+.049*lean),.31+.085*lean-follow,-.31-.148*lean+follow);
         // Keep the forearm aimed towards the bit as the hip closes.
         const shoulder=character.male?.211:.188;
-        const elbow=v(side*(shoulder+.028),.34+.086*lean,.011-.068*lean);
-        joint(limb.upper,v(side*shoulder,.57,-.013),elbow);
+        const shoulderPoint=v(side*shoulder,.57,-.013);
+        let elbow=v(side*(shoulder+.028),.34+.086*lean,.011-.068*lean);
+        if(!classic){const a=solveLimb([shoulderPoint.x,shoulderPoint.y,shoulderPoint.z],[hand.x,hand.y,hand.z],[elbow.x,elbow.y,elbow.z],.27,.31);elbow=v(...a.joint);hand=v(...a.end);}
+        joint(limb.upper,shoulderPoint,elbow);
         joint(limb.lower,elbow,hand);
         limb.glove.rotation.x=.32+.23*lean;
         limb.foot.rotation.x=.113+.085*lean;
         limb.glove.position.set(hand.x,hand.y,hand.z);
         limb.elbow.position.set(elbow.x,elbow.y,elbow.z);
         const hip=parentPoint(model.rider,v(side*.124,.121,0));
-        const knee=v(side*.421*model.width,.315+.058*lean,-.155-.073*lean);
-        const ankle=v(side*.447*model.width,-.022,.094);
+        let knee=v(side*.421*model.width,.315+.058*lean,-.155-.073*lean);
+        let ankle=v(side*.447*model.width,-.022,.094);
+        if(!classic){const a=solveLimb([hip.x,hip.y,hip.z],[ankle.x,ankle.y,ankle.z],[knee.x,knee.y,knee.z],.425,.42);knee=v(...a.joint);ankle=v(...a.end);
+            limb.foot.position.set(ankle.x,ankle.y-.018,ankle.z-.076);}
         joint(limb.thigh,hip,knee);joint(limb.calf,knee,ankle);
         limb.knee.position.set(knee.x,knee.y,knee.z);
         const from = parentPoint(model.rider, hand);
@@ -4074,7 +4081,9 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         const z = (back ? 0.655 : -0.628) * build.length;
         const hip = bone(body, side * 0.231 * build.barrel, -0.145 * build.legs, z);
         const knee = bone(hip, 0, -upper, 0);
-        const hoof = bone(knee, 0, -lower, 0);
+        const pastern=.135*build.legs;
+        const fetlock=classic?null:bone(knee,0,-lower+pastern,0);
+        const hoof = bone(fetlock||knee, 0, fetlock?-pastern:-lower, 0);
         const sock = build.socks[Number(back) * 2 + Number(side === 1)];
         const points = horse.name === 'Atlas' || horse.name === 'Nela' ? mixHorseColor(c, m, 0.56) : mixHorseColor(c, m, 0.16);
         if(classic){
@@ -4093,6 +4102,8 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
             back,
             upper,
             lower,
+            fetlock,
+            pastern,
             standing,
             z
         };
@@ -5159,7 +5170,23 @@ class World {
         model.root.rotation.y = -ride.a;
         this.shadow?.position.set(ride.x, baseY+0.008, ride.z);
         if (classic && this.shadow) this.shadow.rotation.y = -ride.a;
-        model.body.position.y = model.standingHeight + bounce;
+        // Reduce visual torso height slightly when a supporting foot would
+        // otherwise force either an unreachable joint angle or a floating hoof.
+        // Never feed this correction into Ride or obstacle scoring.
+        let supportDrop=0;
+        if(!ride.flight&&ride.gait>0&&!classic){
+            const offsets=legFootfalls(ride.gait,ride.lead);
+            const travel=visualTravel(ride.gait,ride.speed,ride.strideLength,false);
+            for(const [i,leg] of model.legs.entries()){
+                const phase=(1+ride.rhythm-offsets[i])%1;
+                const [reach,height]=foot(phase,ride.gait,leg.back,offsets[i],strength,travel.stride,ride.horse.size,travel.weight);
+                const max=leg.upper+leg.lower-.002;
+                const required=leg.standing+bounce-height-Math.sqrt(Math.max(0,max*max-reach*reach));
+                supportDrop=Math.max(supportDrop,Math.max(0,required)*Math.max(0,1-height/.08));
+            }
+        }
+        model.supportDrop=ride.flight||snap?0:(model.supportDrop||0)+(Math.min(.075,supportDrop)-(model.supportDrop||0))*Math.min(1,dt*13);
+        model.body.position.y = model.standingHeight + bounce-(model.supportDrop||0);
         if(model.skin)model.skin.morphTargetInfluences[0]=.5+.5*Math.sin(ride.elapsed*1.72);
         model.body.rotation.x = (ride.course.valley?Math.atan(valley.grade(ride.x,ride.z,ride.a)):0) + ride.pitch + Math.sin(this.phase) * strength * 0.025;
         model.body.rotation.z = ride.bend * strength * -0.17;
@@ -5217,8 +5244,9 @@ class World {
         const changed=model.motion!==undefined&&motion!==model.motion;
         model.motion=motion;
         for (const [i, leg] of model.legs.entries()){
-            const { hip, knee, hoof, back } = leg;
-            if(changed)leg.blend={angles:[hip.rotation.x,knee.rotation.x,hoof.rotation.x],time:0};
+            const { hip, knee, hoof, back, fetlock } = leg;
+            const parts=fetlock?[hip,knee,hoof,fetlock]:[hip,knee,hoof];
+            if(changed)leg.blend={angles:parts.map(part=>part.rotation.x),time:0};
             if(snap||ride.flight)leg.blend=null;
             const p = ride.flight ? ride.flight.t / ride.flight.duration : 0;
             if (ride.flight) {
@@ -5227,8 +5255,9 @@ class World {
                 const envelope=Math.min(1,p*6,(1-p)*6);
                 const weight=envelope*envelope*(3-2*envelope);
                 const neutral=[hip.rotation.x+h,knee.rotation.x+k,hoof.rotation.x+f];
+                if(fetlock){const fold=(back?.22:-.32)*Math.sin(Math.PI*p);neutral.push(fetlock.rotation.x+fold);neutral[2]-=fold;}
                 animateGroundLeg(leg,ride.rhythm,contacts[i],animatedGait,strength,0,ride.strideLength,ride.horse.size);
-                [hip,knee,hoof].forEach((part,j)=>part.rotation.x+=(neutral[j]-part.rotation.x)*weight);
+                parts.forEach((part,j)=>part.rotation.x+=(neutral[j]-part.rotation.x)*weight);
                 continue;
             }
             const phase=(1+ride.rhythm-contacts[i])%1;
@@ -5243,13 +5272,13 @@ class World {
             const localDown=hip.position.y-(vertical*Math.cos(tilt)+depth*Math.sin(tilt))
                 + Math.sin(model.body.rotation.z)*hip.position.x;
             const reachZ=depth*Math.cos(tilt)-vertical*Math.sin(tilt)-leg.z;
-            poseGroundLeg(leg,reachZ,stepHeight,localDown-leg.standing+stepHeight);
+            poseGroundLeg(leg,reachZ,stepHeight,localDown-leg.standing+stepHeight,flex);
             const grade=ride.course.valley?Math.atan(valley.grade(X,Z,ride.a)):0;
             hoof.rotation.x+=flex+grade-tilt;
             if(leg.blend){
                 const t=Math.min(1,(leg.blend.time+=dt)/.16);
                 const weight=t*t*(3-2*t);
-                [hip,knee,hoof].forEach((part,j)=>part.rotation.x=leg.blend.angles[j]*(1-weight)+part.rotation.x*weight);
+                parts.forEach((part,j)=>part.rotation.x=leg.blend.angles[j]*(1-weight)+part.rotation.x*weight);
                 if(t>=1)leg.blend=null;
             }
         }
@@ -7150,10 +7179,22 @@ window.addEventListener('resize', ()=>{
     else if (view !== 'ride' && world) world.draw(ride, 0, view === 'menu' || wide, true, view !== 'menu' && aidToggle.checked, view !== 'menu' && showGuides());
 });
 let lastFrame = 0, accumulator = 0;
+let measuring=false;const frameMeter=new FrameMeter();
 const stepSize = 1 / 120;
 function frame(stamp) {
-    const dt = lastFrame ? Math.min((stamp - lastFrame) / 1000, 0.1) : 0;
+    const raw=lastFrame?stamp-lastFrame:0;
+    const dt=Math.min(raw/1000,.1);
     lastFrame = stamp;
+    const active=view==='ride'&&!document.hidden;
+    if(active&&measuring&&!classic){
+        const report=frameMeter.push(raw);
+        if(report&&world){
+            world.frameReport=report;const info=world.renderer.info;
+            arena.dataset.performance=JSON.stringify({...report,drawCalls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,pixelRatio:world.renderer.getPixelRatio()});
+            const output=el('performance-report');if(output)output.textContent='Ostatni pomiar jazdy: '+report.fps.toFixed(1)+' FPS · 95% klatek do '+report.p95Ms.toFixed(0)+' ms';
+        }
+    }else if(!active||!measuring){frameMeter.reset();if(world)world.frameReport=null;}
+    measuring=active;
     if (view === 'ride') {
         accumulator += dt;
         const pad=padInput(ride);

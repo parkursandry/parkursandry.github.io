@@ -61,3 +61,38 @@ Test przeglądarkowy lokalnie zablokowany (brak binarnego Chromium w środowisku
 | Ocena fachowa | niezależny instruktor i animator ocenia stęp, kłus, galop i 3 skoki, skala 1–5, minimum 4 | brak oceny |
 
 Progi są projektową propozycją, nie normą biomedyczną. Kolejność: licencje i dane 3D → rig jednego konia → walidacja holdout → przeniesienie na pozostałe konie → jeździec i skoki → teren i wydajność → test odbiorczy. Bez praw do danych przygotować własne ujęcia i pomiary. Przed main wymagana regresja i porównywalne kadry. Nie oznaczać wersji jako fotorealistycznej na podstawie samych testów matematycznych.
+
+## Etap 2 — 6.3.0-rc2
+
+Zrealizowany na tej samej gałęzi przedprodukcyjnej. Podczas testu faktycznej funkcji renderera wykryto i naprawiono odwołanie do usuniętej zmiennej `kneeAngle` z RC1; dlatego same testy matematyczne poprzedniego etapu nie były wystarczające do publikacji.
+
+- Szkielet skóry rozszerzony z 15 do 19 kości, osobna pęcina każdej kończyny, cztery znormalizowane wpływy na wierzchołek. Ruch kończyn obejmuje odrębne ugięcie pęciny, pozycję kopyta i adaptację zakresu do osiągalnego celu. W podporze ograniczona wizualna korekta wysokości tułowia, bez zmiany fizyki punktacji. Obecny limit zasięgu nadal powoduje ograniczenia podczas części ruchów.
+- Trzy autorskie typy regionalnych proporcji tułowia (sport, kompaktowy, lekki) dla dziesięciu koni. To nie jest komplet dziesięciu niezależnie zeskanowanych ras.
+- Długości ramienia/przedramienia i uda/podudzia są stałe; rozwiązanie 3D wskazuje łokieć i kolano przy dotychczasowych celach dłoni i stopy. Kontakt ze strzemieniem i wodzami musi być jeszcze sprawdzony obrazem.
+- Dodano drobne, instancjonowane kamienie na poboczach poza torem. Nie są przeszkodami ani nie zmieniają mapy kolizji.
+- Rzeczywiste odstępy requestAnimationFrame (nie ograniczony krok fizyki) mierzą FPS, medianę, p95, maksymalny czas klatki i liczniki Three.js; ustawienie jakości auto reaguje na pomiar, a ustawienia pokazują ostatni pomiar z jazdy. Nie jest to pomiar na telefonie fizycznym.
+- Testy offline obejmują 23 przechodnie importy modułów i 41 plików cache. GitHub CI ma zachowywać kadry oraz performance.json jako artefakt, jeśli test przeglądarkowy je wytworzy.
+
+### Model produkcyjny jako materiał do dalszego projektowania
+
+Autorska, dotychczasowa siatka z gry z aktualnymi wariantami i nowymi wagami została wyeksportowana przez Blender 4.3.2. Trzy skóry (Luna, Figa, Iskra), każda 14 902 wierzchołki i 29 800 trójkątów przed eksportem glTF, trzy szkielety po 19 kości i dziewięć klipów (stęp, kłus, galop). Pliki .blend i .glb zbudowano lokalnie; Blender ponownie otworzył .blend, wyrenderował podgląd, GLB zawiera trzy zestawy po 19 stawów i 9 animacji. Brak kompresora Draco w wykonanym eksporcie — GLB nie jest jeszcze zoptymalizowanym zasobem runtime. W grze nadal używany jest autorski, skórkowany model Three.js z nowymi wagami. Nie dołączamy do publicznego kodu ogromnych pośrednich plików ani surowych danych zewnętrznych. Edytowalny plik odtwarza się samodzielnie z repozytorium:
+
+```sh
+node tools/export-rig.mjs /tmp/parkur-rig.json
+blender -b --python tools/blender_rig.py -- /tmp/parkur-rig.json /tmp/parkur-rig
+blender -b --python tools/blender_preview.py -- /tmp/parkur-rig.blend /tmp/parkur-rig-preview.png
+```
+
+[Wyrenderowany podgląd samych skór](rig-preview.webp) — bez grzywy, ogona, uszu, siodła i jeźdźca, które pozostają osobnymi elementami gry. Nie jest to screenshot rozgrywki.
+
+### Materiał naukowy
+
+Praca Herring, Thompson i Jarret (1992), [DOI](https://doi.org/10.1016/S0737-0806(06)81476-0), wskazuje pomiary osobnych stawów dalszej części kończyn i kopyt podczas stępa, kłusa oraz galopu. Traktujemy ją jako uzasadnienie rozdzielenia przegubów, nie jako źródło dopasowanych krzywych. Kod PFERD ma CC BY-NC-SA 4.0, model i zbiór odrębne warunki. Próby pobrania surowych danych z VHDC (HTTP 503) i Dataverse (HTTP 403) z tego środowiska nie powiodły się. Nie wprowadzono ich do gry. Nadal trzeba pozyskać legalny zbiór pomiarowy albo nagrać autorskie pomiary.
+
+### Testy RC2
+
+- `npm test`: wszystkie zachowane testy RC1 oraz 4320 prób faktycznej funkcji renderera z macierzami Three.js. Błąd między pozycją wyliczoną i odtworzoną z macierzy < 5e-16 m, ale 1358 celów z 4320 wymagało ograniczenia zasięgu — nie mylić zgodności macierzy ze zgodnością realnego konia.
+- 606 prób ramion i 606 prób nóg jeźdźca: stałe długości członów; brak ograniczonych celów ramienia w tym zestawie. Nie jest to test wszystkich konfiguracji rzeczywistej postaci.
+- 44 706 sprawdzonych wierzchołków trzech skór: suma wag i indeksy 19 kości poprawne; próbki deformacji skończone.
+- Pięć okien ze znanym FPS i testy przerw/długich klatek oraz dopasowania rozdzielczości: PASS. 23 importy i 41 zasobów offline: PASS.
+- Brak lokalnej binarki Chromium. Test E2E, render w grze, rzeczywiste FPS i niezależna ocena instruktorów pozostają bramkami wydania. Nie publikować na main bez ich adekwatnej weryfikacji. Testy fizyczne i wywiady z użytkownikami wymagają urządzeń i osób.

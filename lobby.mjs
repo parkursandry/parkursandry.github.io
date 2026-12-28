@@ -74,7 +74,8 @@ page('career',$('career-summary'),rankHeading,$('career-achievements'),$('last-t
 page('history',historyText,field('period'),$('ai-ranking'))
 pages.ranking=ranking
 page('contract',title('Sponsor'),$('patron'),$('sponsor'))
-page('game',graphics,field('ride-style'),field('gentle-controls'),version)
+const performanceReport=node('p','room-note','Wydajność: brak pomiaru. Rozpocznij jazdę na co najmniej 3 sekundy.');performanceReport.id='performance-report';
+page('game',graphics,performanceReport,field('ride-style'),field('gentle-controls'),version)
 pages.keys=controls;pages.rules=rules;pages.profile=profile
 profile.querySelector('.accordion-body').append(status,$('stable-import'))
 const studioPage=page('avatar')

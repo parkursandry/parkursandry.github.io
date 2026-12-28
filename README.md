@@ -1,10 +1,10 @@
-# Parkur Sandry · 6.3.0-rc1
+# Parkur Sandry · 6.3.0-rc2
 
 [Gra](https://parkursandry.github.io/) · [Źródła](https://github.com/hhccc922dz-lgtm/Gra-sandry) · [Publikacja](https://github.com/parkursandry/parkursandry.github.io)
 
-## Wersja przedprodukcyjna 6.3.0-rc1
+## Wersja przedprodukcyjna 6.3.0-rc2
 
-Poprawiono cele animacji podporu i kinematykę kończyn. [Audyt, dowody i warunki odbioru](qa/REALISM-6.3.md). Nie zmieniono zapisów i zasad rozgrywki.
+Poprawiono cele animacji podporu, rozszerzono szkielet do 19 kości, dodano osobne ugięcie pęcin, trzy typy sylwetki, stałe długości segmentów kończyn jeźdźca i pomiar rzeczywistego czasu klatek. W ustawieniach pojawia się pomiar ostatniej jazdy. [Audyt, dowody i warunki odbioru](qa/REALISM-6.3.md). Nie zmieniono zapisów i zasad rozgrywki.
 
 ## Postać i sprzęt w 6.2.0
 

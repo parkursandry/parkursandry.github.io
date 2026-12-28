@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {createNoise2D} from './vendor/simplex-noise.mjs';
 import {points,faces} from './warmblood.mjs';
+import {skinInfluences,regionalShape} from './rig.mjs';
 
 const decode=str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer;
 const xyz=new Int16Array(decode(points)), triangles=new Uint16Array(decode(faces));
@@ -22,7 +23,7 @@ grain.generateMipmaps=true;grain.needsUpdate=true;
 
 // Bind coordinates are relative to the centre of the rib cage. Blend the
 // shoulder and thigh gradually into the trunk while keeping the cannon rigid.
-function surface(horse,b){
+export function surface(horse,b){
     if(cache.has(horse))return cache.get(horse);
     const geo=new T.BufferGeometry(),pos=[],colors=[],bones=[],weights=[],uv=[];
     const roots=new T.Color(horse.mane).multiplyScalar(.64);
@@ -42,11 +43,12 @@ function surface(horse,b){
         const socket=head*Math.exp(-(((hy-.093)/.038)**2+((hz-.024)/.06)**2));
         const neck=Math.max(head,smooth(.13,.66,y)*smooth(-.32,-.87,z));
         const limb=smooth(.04,-.52,y)*smooth(.26,.555,Math.abs(z))*smooth(.04,.147,Math.abs(x));
-        const knee=smooth(j+.133,j-.131,y),foot=smooth(j-.405,j-.55,y);
+        const knee=smooth(j+.133,j-.131,y),pastern=smooth(-1.04,-1.15,y),foot=smooth(-1.17,-1.28,y);
         if(limb>0){
-            const n=3+leg*3;
-            bones.push(0,n,n+1,n+2);
-            weights.push(1-limb,limb*(1-knee),limb*(knee-foot),limb*foot);
+            const n=3+leg*4;
+            const influence=skinInfluences([[0,1-limb],[n,limb*(1-knee)],
+                [n+1,limb*(knee-pastern)],[n+2,limb*(pastern-foot)],[n+3,limb*foot]]);
+            for(const [id,w] of influence){bones.push(id);weights.push(w)}
         }else{
             bones.push(0,1,2,0);weights.push(1-neck,neck-head,head,0);
         }
@@ -55,8 +57,9 @@ function surface(horse,b){
         const muscle=.057*bulge(-.03,.72,.24,.28)+.047*bulge(-.03,-.57,.28,.18)
             -.031*bulge(-.07,.33,.2,.17)+.038*bulge(-.51,.7,.15,.13)
             -.028*bulge(.04,-.36,.19,.09)+.055*bulge(.37,-.81,.18,.16);
-        pos.push(x*(b.barrel+(b.head-b.barrel)*head)*(1+muscle-.047*nasal-.053*cheek-.036*socket),
-            y*stretch-trim+.009*nasal*smooth(.018,.11,hy)+neck*(Math.min(y,.84)-.1)*(b.neck-1)+head*(y-.84)*(b.head-1),
+        const [sx,sy]=regionalShape(horse.name,x,y,z);
+        pos.push(sx*(b.barrel+(b.head-b.barrel)*head)*(1+muscle-.047*nasal-.053*cheek-.036*socket),
+            sy*stretch-trim+.009*nasal*smooth(.018,.11,hy)+neck*(Math.min(y,.84)-.1)*(b.neck-1)+head*(y-.84)*(b.head-1),
             z*b.length+neck*(z+.61)*(1-b.length)+head*(z+1.17)*(b.head-1));
         const color=base.clone();
         const dapple=horse.name==='Luna'?.075*fleck((z+x)*10,y*12)+.045*fleck(x*3+y*3,z*4):0;
@@ -120,7 +123,7 @@ function surface(horse,b){
 const coat=new T.MeshPhysicalMaterial({vertexColors:true,map:grain,roughness:.44,sheen:.53,sheenColor:0xe6d4bb,sheenRoughness:.65});
 export function bindHorse(model,horse,build){
     const {body,neck,head,legs}=model;
-    const joints=[body,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.hoof])];
+    const joints=[body,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.fetlock,l.hoof])];
     const skin=new T.SkinnedMesh(surface(horse,build),coat);
     skin.castShadow=skin.receiveShadow=true;skin.frustumCulled=false;
     body.add(skin);
