@@ -1,0 +1,8 @@
+id,typ,źródło,autor,licencja,status,zastosowanie
+01,dane,https://data.mendeley.com/datasets/c24tf9332k/3,Gmel i wsp.,CC BY 4.0,zweryfikowane źródło - nie pobrano pliku,425 koni i 28 parametrów stępa i kłusa
+02,publikacja,https://doi.org/10.1016/j.dib.2024.110764,Gmel i wsp.,CC BY 4.0,zweryfikowano opis,metoda i ograniczenia
+03,publikacja,https://doi.org/10.1111/joa.14200,autorzy artykułu,sprawdzić przed dalszym użyciem,tylko analiza,rytm chodu i galopu
+04,fotografia,https://commons.wikimedia.org/wiki/File:Eadweard_Muybridge_-_Jumping_horse.jpg,Eadweard Muybridge,public domain,zweryfikowany opis - nie pobrano,skok klatka po klatce
+05,fotografia,https://commons.wikimedia.org/wiki/File:Muybridge_horse_jumping_2.jpg,Eadweard Muybridge,public domain,zweryfikowany opis - nie pobrano,skok i pozycja jeźdźca
+06,fotografia,https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion.jpg,Eadweard Muybridge,sprawdzić kartę licencji przed pobraniem,tylko katalog,ruch konia
+07,regulamin,https://www.horsesportbg.org/documents/rules/FEI%20Jumping%20Rules%202026.pdf,FEI,tylko konsultacja dokumentu,zweryfikowano tekst artykułu 233,wymiary przeszkód
