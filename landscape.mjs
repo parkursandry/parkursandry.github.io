@@ -157,6 +157,7 @@ export function ridge(root,mountains=false,radius=101){
 }
 
 const block=new T.BoxGeometry(),flower=new T.IcosahedronGeometry(1,0),painted=new T.MeshStandardMaterial({roughness:.62});
+const stoneMaterial=new T.MeshStandardMaterial({roughness:1});
 const pennant=new T.PlaneGeometry(.37,.21,10,3);
 const cloth=pennant.attributes.position;
 for(let i=0;i<cloth.count;i++){
@@ -220,7 +221,7 @@ export function cloudMap(){
 
 // Grass tufts follow both sides of the trail, leaving the measured lane clear.
 export function verges(parent,path,elevation,wet){
-    const rows=[],blooms=[],o=new T.Object3D(),rnd=random(319),seed=random(942);
+    const rows=[],blooms=[],stones=[],o=new T.Object3D(),rnd=random(319),seed=random(942),grit=random(663);
     for(let i=1;i<path.length;i++){
         const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz);
         for(let j=0;j<d*2;j++){
@@ -229,10 +230,22 @@ export function verges(parent,path,elevation,wet){
             if(wet?.(x,z))continue;
             const h=.23+rnd()*.32;
             o.position.set(x,elevation(x,z)+h*.34,z);
-            o.scale.set(.55+rnd()*.62,h,1);o.rotation.y=rnd()*tau;
+            o.scale.set(.55+rnd()*.62,h,1);o.rotation.set(0,rnd()*tau,0);
             const yaw=o.rotation.y,dx2=Math.cos(yaw)*.5,dz2=-Math.sin(yaw)*.5;
             o.rotation.order="YXZ";o.rotation.z=Math.atan(elevation(x+dx2,z+dz2)-elevation(x-dx2,z-dz2));o.updateMatrix();
             rows.push([o.matrix.clone(),new T.Color().setHSL(.19+.035*noise(x*.17,z*.17),.25,.78+.11*seed())]);
+            // Tiny native pebbles outside the lane, with irregular clustered
+            // distribution and muted earthy colours. Cosmetic, not obstacles.
+            if(grit()<.24&&noise(x*.09,z*.09)>-.1){
+                const u=x+(grit()-.5)*.24,v=z+(grit()-.5)*.24;
+                if(!wet?.(u,v)){
+                    const r=.035+.06*grit();
+                    o.position.set(u,elevation(u,v)+r*.26,v);
+                    o.rotation.set(grit()*.19,grit()*tau,grit()*.23);
+                    o.scale.set(r*(1.1+.5*grit()),r*.47,r*.84);o.updateMatrix();
+                    stones.push([o.matrix.clone(),new T.Color().setHSL(.075+.035*grit(),.13+.14*grit(),.31+.22*grit())]);
+                }
+            }
             if(seed()<.09 && noise(x*.073,z*.073)>.05){
                 const hue=seed()<.4?0xf9cb59:0xfff1de;
                 for(let k=0;k<6;k++){
@@ -245,6 +258,7 @@ export function verges(parent,path,elevation,wet){
             }
         }
     }
+    batch(parent,flower,stoneMaterial,stones);
     batch(parent,flower,painted,blooms);
     batch(parent,board,grass,rows);
 }

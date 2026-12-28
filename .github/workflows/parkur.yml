@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node qa/rides.mjs
+      - run: npm test
       - run: npm install --no-save --ignore-scripts playwright@1.66.1
       - run: |
           export CHROME="$(command -v google-chrome)"
@@ -22,3 +22,15 @@ jobs:
           python3 -m http.server 8212 --bind 127.0.0.1 &
           node qa/browser.cjs
           node qa/legacy.cjs
+      - name: Save QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parkur-browser-evidence
+          path: |
+            phone*.png
+            barn.png
+            herd.png
+            season.png
+            performance.json
+          if-no-files-found: warn
