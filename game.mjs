@@ -1,3 +1,4 @@
+import {makeTack,syncTackLOD} from './tack.mjs';
 import {riderFace,ridingHat,character,coatShape} from './rider.mjs';
 import {foot,headMotion,jumpLeg,impulse,stanceDuration} from './stride.mjs';
 import {plantedTarget,reachDrop,solveContact} from './contact-ik.mjs';
@@ -3959,7 +3960,6 @@ const limbShapes=classic?null:[
     [[1.09,-.56],[1.15,-.36],[1.12,-.22],[.98,.14],[.86,.33],[.91,.5]],
     [[1.19,-.52],[1.21,-.46],[1.08,-.42],[1.14,-.18],[1.1,.04],[.83,.34],[.93,.52]]
 ].map(points=>new T.LatheGeometry(points.map(([x,y])=>new T.Vector2(x,y)),16));
-const girthShape=classic?null:new T.TorusGeometry(.376,.019,8,48);
 const bitShape=classic?null:new T.TorusGeometry(.032,.005,7,24);
 function horseModel(parent, horse, clothing = defaultEquipment) {
 const festive=santaMode&&santaToday();
@@ -4101,6 +4101,8 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         };
         legs.push(leg);
     }
+    const fittedTack=classic?null:makeTack(body,build,saddle,cloth);
+    if(classic){
     oval(body, saddle.leather, 0, 0.43, 0.03, 0.27 * build.barrel, 0.074, saddle.seat);
     oval(body, saddle.edge, 0, 0.48, 0.255, 0.212, 0.069, 0.13);
     for (const side of [
@@ -4122,9 +4124,8 @@ beam(head,0xc62030,v(-.12,.25,.19),v(.12,.25,.19),.022);}
         beam(stirrup, 0xb5afa5, v(0, 0.105, 0), v(0, -0.015, 0.059), 0.01);
         box(stirrup, 0x7f8882, 0, -0.019, -0.004, 0.071, 0.025, 0.14);
     }
+    }
     if(!classic){
-        const girth=new T.Mesh(girthShape,matte(saddle.leather));
-        girth.scale.set(build.barrel,1.07,1.8);girth.position.set(0,-.013,-.27);body.add(girth);
         for(const side of [-1,1]){
             const ring=new T.Mesh(bitShape,matte(0xd0b575));
             ring.rotation.y=Math.PI/2;ring.position.set(side*.14,-.061,-.327);head.add(ring);
@@ -4228,9 +4229,9 @@ oval(rider,0x242323,0,.30,-.015,.247,.043,.15);box(rider,0xe5b34d,0,.30,-.164,.0
         tail,
         legs,
         reins,
-        standingHeight
+        standingHeight,fittedTack
     };
-    if(!classic)bindHorse(model,horse,build);
+    if(!classic){bindHorse(model,horse,build);syncTackLOD(model)}
     if(!classic)head.rotation.x=-.91;
     for(const leg of legs)poseGroundLeg(leg,0,0,0);
     poseReins(model);
@@ -5454,6 +5455,7 @@ class World {
             if(!ride.flight){
                 syncHorseLOD(model,this.q,this.renderer.getPixelRatio(),touchDevice);
                 syncHorseLOD(this.companion,this.q,this.renderer.getPixelRatio(),touchDevice);
+                syncTackLOD(model);syncTackLOD(this.companion);
             }
             shadeGround(this.shadow,model,Math.max(0,ride.y),ride.course.valley?valley.elevation:null,this.renderer.shadowMap.enabled);
             venue(this,arenaVenue);
@@ -5473,7 +5475,7 @@ class World {
             canvas.dataset.contactGapMm=String(Math.round(maxContactGap*1000));
             canvas.dataset.contactSlipMm=String(Math.round(maxContactSlip*1000));
         }
-        if(!classic&&snap){canvas.dataset.calls=this.renderer.info.render.calls;canvas.dataset.meshDetail=model.meshDetail;canvas.dataset.meshTriangles=String(model.skin.geometry.index.count/3);}
+        if(!classic&&snap){canvas.dataset.calls=this.renderer.info.render.calls;canvas.dataset.meshDetail=model.meshDetail;canvas.dataset.meshTriangles=String(model.skin.geometry.index.count/3);canvas.dataset.tackLod=model.fittedTack.userData.detail;canvas.dataset.tackTriangles=String(model.fittedTack.children.reduce((sum,m)=>sum+m.geometry.index.count/3,0));}
         if(diagnostics&&!classic){
             const output=document.getElementById('ride-diagnostics');
             const now=performance.now(),active=view==='ride'&&!snap&&dt>0;
@@ -7509,6 +7511,8 @@ function yardDraw(){
         if(ai){if(atlasPreview.parent!==room)room.add(atlasPreview);atlasPreview.scale.setScalar(horse.size);atlasPreview.rotation.y=Number(el('yard-angle').value)*Math.PI/180}
     }
     stableCanvas.dataset.model=ai?'triposr':'game';
+    stableCanvas.dataset.tack=(!ai&&subject.fittedTack&&!youngster)?'fitted':'legacy';
+    stableCanvas.dataset.tackLod=subject.fittedTack?.userData.detail||'';
     const show=!ai&&!youngster&&el('in-saddle').checked;
     subject.rider.visible=show;legsVisible(subject,show);subject.reins.forEach(r=>r.visible=show);
     subject.root.rotation.y=Number(el('yard-angle').value)*Math.PI/180;
