@@ -7447,7 +7447,19 @@ window.addEventListener('parkur:young',({detail})=>{
 });
 const stableDialog=el('yard'),stableCanvas=el('yard-view'),choice=el('yard-horse');
 horses.forEach((h,i)=>choice.add(new Option(h.name,String(i))));
-let room,subject,previousHorse,queued=false;
+let room,subject,previousHorse,queued=false,atlasPreview,atlasMode=false,atlasLoading=false;
+el('atlas-compare').onclick=async()=>{
+    if(classic||youngster||horses[Number(choice.value)].name!=='Atlas'||atlasLoading)return;
+    const button=el('atlas-compare'),status=el('atlas-status');
+    if(atlasMode){atlasMode=false;yardDraw();return}
+    if(!atlasPreview){
+        atlasLoading=true;button.disabled=true;status.hidden=false;status.textContent='Wczytywanie modelu 3D…';
+        try{const {createAtlasPreview}=await import('./atlas-preview.mjs');atlasPreview=createAtlasPreview(T)}
+        catch{status.textContent='Nie udało się wczytać modelu. Spróbuj ponownie.';return}
+        finally{atlasLoading=false;button.disabled=false}
+    }
+    if(stableDialog.open&&!youngster&&horses[Number(choice.value)].name==='Atlas'){atlasMode=true;yardDraw()}
+};
 function yardDraw(){
     if(!world||!stableDialog.open)return;
     const i=Number(choice.value),horse=horses[i];
@@ -7483,7 +7495,21 @@ function yardDraw(){
         }
         previousHorse=i;
     }
-    const show=!youngster&&el('in-saddle').checked;
+    const eligible=!classic&&!youngster&&horse.name==='Atlas';
+    if(!eligible)atlasMode=false;
+    const ai=Boolean(eligible&&atlasMode&&atlasPreview);
+    el('atlas-controls').hidden=!eligible;
+    el('atlas-compare').textContent=ai?'Wróć do modelu gry':'Porównaj model TripoSR';
+    el('atlas-compare').setAttribute('aria-pressed',String(ai));
+    el('atlas-status').hidden=!ai;
+    if(ai)el('atlas-status').textContent='Rekonstrukcja statyczna: 21 999 trójkątów. Brak riggingu i pełnego ogona – niedopuszczona do jazdy.';
+    subject.root.visible=!ai;
+    if(atlasPreview){
+        atlasPreview.visible=ai;
+        if(ai){if(atlasPreview.parent!==room)room.add(atlasPreview);atlasPreview.scale.setScalar(horse.size);atlasPreview.rotation.y=Number(el('yard-angle').value)*Math.PI/180}
+    }
+    stableCanvas.dataset.model=ai?'triposr':'game';
+    const show=!ai&&!youngster&&el('in-saddle').checked;
     subject.rider.visible=show;legsVisible(subject,show);subject.reins.forEach(r=>r.visible=show);
     subject.root.rotation.y=Number(el('yard-angle').value)*Math.PI/180;
     if(room.shade)shadeGround(room.shade,subject,0,null);
@@ -7493,7 +7519,7 @@ function yardDraw(){
     camera.lookAt(0,(show?1.46:1.19)*horse.size,0);
     if(youngster){camera.position.y=1.1;camera.position.z*=subject.root.scale.y;camera.lookAt(0,subject.root.scale.y*1.14,0)}
     subject.blinkRider?.(0,0,.84);
-    if(!youngster&&el('portrait').checked){
+    if(!ai&&!youngster&&el('portrait').checked){
         const target=subject.gaze.getWorldPosition(new T.Vector3());
         target.y+=.04*horse.size;
         camera.position.set(target.x,target.y+.05, target.z+horse.size*Number(el('yard-zoom').value)/47);
@@ -7506,6 +7532,7 @@ function yardDraw(){
 function yardSchedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;yardDraw()})}
 el('photo').onclick=()=>{if(!world)return;choice.value=String(horseIndex);previousHorse=-1;stableDialog.showModal();yardDraw()};
 stableDialog.onclose=()=>{
+    atlasMode=false;
     if(youngster){
         if(subject?.junior)subject.skin.material.dispose();
         stableDialog.classList.remove('junior');
