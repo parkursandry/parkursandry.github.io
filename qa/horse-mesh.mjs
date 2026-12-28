@@ -93,3 +93,34 @@ assert.equal(characters.filter(c=>!c.male).length,6);
 assert.deepEqual(characters.slice(0,8).map(c=>c.name),['Sandra','Maja','Lena','Julia','Adam','Filip','Leon','Michał']);
 globalThis.localStorage={setItem:(k,v)=>assert.equal(v,'9')};assert.ok(chooseCharacter(9));assert.equal(character.name,'Nadia');
 console.log('LOD switching preserves skeleton and breathing; 12 avatars, old ID mapping intact');
+
+const {plantedTarget,reachDrop,solveContact,forwardContact}=await import('../contact-ik.mjs');
+let worst=0,dropBefore=0,dropAfter=0,samples=0;
+for(const back of [false,true])for(const scale of [.88,1,1.055])for(let x=-.16;x<=.161;x+=.04)for(let z=-.55;z<=.551;z+=.025){
+    const upper=(back?.60:.55)*scale,lower=(back?.58:.588)*scale;
+    const down=1.185*scale-.077;
+    const raw=forwardContact(solveContact(x,-down,z,upper,lower,back),upper,lower);
+    const drop=Math.min(.14,reachDrop(x,-down,z,upper,lower));
+    const corrected=forwardContact(solveContact(x,-down+drop,z,upper,lower,back),upper,lower);
+    dropBefore+=Math.abs(raw.y+down);dropAfter+=Math.abs(corrected.y+down-drop);
+    const error=Math.hypot(corrected.x-x,corrected.y+down-drop,corrected.z-z);
+    worst=Math.max(worst,error);samples++;
+    assert.ok(Number.isFinite(error));
+    assert.ok(error<.08);
+}
+assert.ok(dropAfter<dropBefore*.15);
+const planted=plantedTarget({x:1,z:2},{x:1.04,z:2.05},true);
+assert.deepEqual(planted.point,{x:1,z:2});
+assert.equal(plantedTarget(planted.anchor,{x:1.1,z:2},false).anchor,null);
+assert.ok(Math.abs(plantedTarget({x:1,z:2},{x:1.7,z:2},true).point.x-1.45)<1e-9);
+console.log('Contact IK:',samples,'targets; mean vertical error', (1000*dropBefore/samples).toFixed(2),'→',(1000*dropAfter/samples).toFixed(2),'mm; maximum residual', (1000*worst).toFixed(2),'mm');
+// Confirm mathematical forward solution matches the actual Three.js bones.
+for(const back of [false,true])for(const x of [-.14,0,.14])for(const z of [-.45,-.2,0,.2,.45]){
+    const hip=new T.Bone(),knee=new T.Bone(),hoof=new T.Bone(),upper=.60,lower=.58;
+    hip.add(knee);knee.add(hoof);knee.position.y=-upper;hoof.position.y=-lower;
+    const goal=solveContact(x,-1.04,z,upper,lower,back),expected=forwardContact(goal,upper,lower);
+    hip.rotation.set(goal.pitch,0,goal.roll,'ZXY');knee.rotation.x=goal.knee;
+    const actual=hoof.getWorldPosition(new T.Vector3());
+    assert.ok(actual.distanceTo(new T.Vector3(expected.x,expected.y,expected.z))<1e-8);
+}
+console.log('30 real Three.js three-bone IK transforms match analytic solution');

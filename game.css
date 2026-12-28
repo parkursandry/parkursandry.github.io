@@ -450,3 +450,5 @@ body.compact .touch-wheel,body.compact .touch-ride{transform:scale(.88);transfor
 #yard input[type=range]{width:68%;min-height:32px;accent-color:#e3bc76}
 .yard-heading h2{margin:5px 0 12px;font:1.35rem Georgia,serif}.yard-heading small{letter-spacing:.18em;color:#d9b670}
 #yard .studio{justify-content:space-between}#leave-yard,#yard #choose-yard{border-radius:10px;padding:10px;background:#dcb879;border:0;color:#142d2c;font-weight:650}
+
+#ride-diagnostics{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));top:32%;padding:7px 9px;border-radius:6px;color:#e5fff3;background:#132d24e8;font:11px/1.5 ui-monospace,monospace;white-space:pre-line;pointer-events:none;max-width:80vw}#ride-diagnostics[hidden]{display:none}
