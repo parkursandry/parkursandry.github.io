@@ -1,11 +1,13 @@
 import * as T from './vendor/three.module.min.js';
 import {createNoise2D} from './vendor/simplex-noise.mjs';
-import {points,faces} from './warmblood.mjs';
+import {points,faces} from './assets/horse/full.mjs';
+import * as lowMesh from './assets/horse/low.mjs';
 
 const decode=str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer;
-const xyz=new Int16Array(decode(points)), triangles=new Uint16Array(decode(faces));
+const sourceMesh={xyz:new Int16Array(decode(points)),triangles:new Uint16Array(decode(faces))};
+const mobileMesh={xyz:new Int16Array(decode(lowMesh.points)),triangles:new Uint16Array(decode(lowMesh.faces))};
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-const cache=new Map();
+const caches={full:new Map(),low:new Map()};
 let patternSeed=133;
 const fleck=createNoise2D(()=>((patternSeed=Math.imul(patternSeed,1664525)+1013904223>>>0)/4294967296));
 const fur=new Uint8Array(256*256*4);
@@ -22,7 +24,9 @@ grain.generateMipmaps=true;grain.needsUpdate=true;
 
 // Bind coordinates are relative to the centre of the rib cage. Blend the
 // shoulder and thigh gradually into the trunk while keeping the cannon rigid.
-function surface(horse,b){
+export function surface(horse,b,detail='full'){
+    const mode=detail==='low'?'low':'full';
+    const cache=caches[mode],{xyz,triangles}=mode==='low'?mobileMesh:sourceMesh;
     if(cache.has(horse))return cache.get(horse);
     const geo=new T.BufferGeometry(),pos=[],colors=[],bones=[],weights=[],uv=[];
     const roots=new T.Color(horse.mane).multiplyScalar(.64);
@@ -121,12 +125,15 @@ const coat=new T.MeshPhysicalMaterial({vertexColors:true,map:grain,roughness:.44
 export function bindHorse(model,horse,build){
     const {body,neck,head,legs}=model;
     const joints=[body,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.hoof])];
-    const skin=new T.SkinnedMesh(surface(horse,build),coat);
+    // Use the repaired Blender mesh for Auto/High/Ultra; Low uses the lighter version.
+    const detail=globalThis.document?.getElementById('quality')?.value==='low'?'low':'full';
+    const skin=new T.SkinnedMesh(surface(horse,build,detail),coat);
     skin.castShadow=skin.receiveShadow=true;skin.frustumCulled=false;
     body.add(skin);
     body.updateWorldMatrix(true,true);
     skin.bind(new T.Skeleton(joints));
     model.skin=skin;
+    model.meshDetail=detail;
 }
 
 // Tapered bundles, grouped so a swish propagates across the tail.

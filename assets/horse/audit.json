@@ -1,0 +1,58 @@
+{
+  "blender": "4.3.2",
+  "source_sha256": "af6ddf1f59b051d61a8d7a1193730dceba66dace8538263e0c2cf7ffa2615062",
+  "source": {
+    "vertices": 14902,
+    "triangles": 29800,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "degenerate_faces": 12,
+    "glb_bytes": 537344
+  },
+  "lods": {
+    "mid": {
+      "vertices": 8936,
+      "triangles": 17868,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0,
+      "source_to_lod": {
+        "p95_mm": 0.386,
+        "max_mm": 0.739
+      },
+      "lod_to_source": {
+        "p95_mm": 0.38,
+        "max_mm": 0.646
+      },
+      "glb_bytes": 322568,
+      "eligible": true
+    },
+    "low": {
+      "vertices": 5213,
+      "triangles": 10422,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0,
+      "source_to_lod": {
+        "p95_mm": 0.803,
+        "max_mm": 1.571
+      },
+      "lod_to_source": {
+        "p95_mm": 0.936,
+        "max_mm": 1.526
+      },
+      "glb_bytes": 188536,
+      "eligible": true
+    }
+  },
+  "units": "metres",
+  "validation": "geometry only; no anatomy or animation certification",
+  "repaired": {
+    "vertices": 14893,
+    "triangles": 29782,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "degenerate_faces": 0,
+    "glb_bytes": 537020
+  }
+}

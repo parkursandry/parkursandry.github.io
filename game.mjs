@@ -5407,7 +5407,7 @@ class World {
             }else if(this.camera.view?.enabled)this.camera.clearViewOffset();
         }
         this.renderer.render(this.scene, this.camera);
-        if(!classic&&snap)canvas.dataset.calls=this.renderer.info.render.calls;
+        if(!classic&&snap){canvas.dataset.calls=this.renderer.info.render.calls;canvas.dataset.meshDetail=model.meshDetail;canvas.dataset.meshTriangles=String(model.skin.geometry.index.count/3);}
     }
 }
 

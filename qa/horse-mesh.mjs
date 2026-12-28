@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import {surface} from '../anatomy.mjs';
+import * as fullSource from '../assets/horse/full.mjs';
+import * as lowSource from '../assets/horse/low.mjs';
+import {foot,headMotion,jumpLeg,impulse} from '../stride.mjs';
+import {readFileSync} from 'node:fs';
+const report=JSON.parse(readFileSync(new URL('../assets/horse/audit.json',import.meta.url)));
+const horse={name:'Luna',color:0x9b6244,mane:0x392215};
+const build={muzzle:0x674634,barrel:1,head:1,length:1,legs:1,neck:1,white:.4,socks:[true,false,false,true]};
+for(const detail of ['full','low']){
+  const geo=surface(horse,build,detail);
+  const a=geo.attributes, n=a.position.count;
+  assert.equal(geo.index.count/3,detail==='full'?report.repaired.triangles:report.lods.low.triangles);
+  assert.ok([...geo.index.array].every(i=>i<n));
+  for(const name of ['position','normal','color','skinWeight','skinIndex','uv']){
+    assert.equal(a[name].count,n);
+    assert.ok(a[name].array.every(Number.isFinite));
+  }
+  assert.equal(geo.morphAttributes.position[0].count,n);
+  for(let i=0;i<n;i++){
+    const w=Array.from(a.skinWeight.array.slice(i*4,i*4+4));
+    assert.ok(w.every(v=>v>=-1e-6&&v<=1+1e-6));
+    assert.ok(Math.abs(w.reduce((a,b)=>a+b,0)-1)<1e-5);
+    assert.ok(a.skinIndex.array.slice(i*4,i*4+4).every(v=>v<15));
+  }
+  geo.computeBoundingBox();
+  assert.ok(geo.boundingBox.max.y>geo.boundingBox.min.y);
+  console.log(detail,n,'vertices;',geo.index.count/3,'triangles; indices, attributes, weights and morph targets OK');
+}
+assert.ok(report.lods.low.eligible);
+assert.ok(report.lods.low.triangles/report.source.triangles<.36);
+for(let gait=1;gait<=3;gait++){
+  for(const back of [false,true])for(const offset of [0,.5]){
+    const f=p=>foot(p,gait,back,offset,1,1.8,1);
+    for(let i=0;i<=1000;i++){
+      const p=i/1000;assert.ok(f(p).every(Number.isFinite));
+      assert.ok(f(p)[1]>=0);
+      assert.ok(Number.isFinite(headMotion(p,gait)));
+      assert.ok(Number.isFinite(impulse(p,gait)));
+      assert.ok(jumpLeg(p,back,Boolean(offset)).every(Number.isFinite));
+    }
+    const a=f(0),b=f(1);assert.ok(a.every((v,i)=>Math.abs(v-b[i])<1e-8));
+  }
+}
+console.log('12 gait combinations × 1001 phase samples; continuity, finite values and nonnegative hoof lift OK');
+
+for(const [detail,data] of Object.entries({full:fullSource,low:lowSource})){
+  const coords=new Int16Array(Uint8Array.from(atob(data.points),c=>c.charCodeAt(0)).buffer);
+  const faces=new Uint16Array(Uint8Array.from(atob(data.faces),c=>c.charCodeAt(0)).buffer);
+  const edges=new Map();
+  for(let i=0;i<faces.length;i+=3){
+    const [a,b,c]=faces.slice(i,i+3);
+    const u=[0,1,2].map(j=>coords[b*3+j]-coords[a*3+j]);
+    const v=[0,1,2].map(j=>coords[c*3+j]-coords[a*3+j]);
+    assert.ok([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]].some(x=>x!==0));
+    for(const [x,y] of [[a,b],[b,c],[c,a]]){
+      const k=Math.min(x,y)+':'+Math.max(x,y);edges.set(k,(edges.get(k)||0)+1);
+    }
+  }
+  assert.ok([...edges.values()].every(n=>n===2));
+  console.log(detail,'quantized mesh: every triangle has area; every edge has two faces');
+}
+const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+const precache=JSON.parse(sw.match(/const FILES=(\[[^;]+\])/)[1]);
+assert.ok(precache.includes('./assets/horse/full.mjs')&&precache.includes('./assets/horse/low.mjs'));
+for(const path of precache)if(path!=='./')readFileSync(new URL('../'+path,import.meta.url));
+console.log(precache.length,'offline precache paths available');
